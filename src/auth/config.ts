@@ -1,3 +1,4 @@
+import { authorityAcceptable } from './authority';
 export type AuthMode = 'disabled' | 'supabase' | 'oidc';
 /** Adresse d'assistance de l'écran de connexion. Une valeur qui n'a pas la forme d'une adresse est ignorée : elle n'est jamais placée telle quelle dans un lien. */
 export function supportAddress(value: string | undefined): string {
@@ -24,14 +25,8 @@ export function configIssue(): string | null {
     if (!['oidc', 'supabase'].includes(config.authMode))
         return 'Mode d’authentification inconnu.';
     const url = config.authMode === 'oidc' ? config.authority : config.supabaseUrl;
-    try {
-        const u = new URL(url);
-        if (u.protocol !== 'https:' || u.username || u.password)
-            throw new Error();
-    }
-    catch {
+    if (!authorityAcceptable(url, import.meta.env.DEV))
         return 'L’adresse du fournisseur d’identité doit être une URL HTTPS sans identifiants.';
-    }
     if (config.authMode === 'oidc' && !config.clientId)
         return 'Le client OIDC public doit être configuré.';
     if (config.authMode === 'supabase' && !config.supabaseKey)
