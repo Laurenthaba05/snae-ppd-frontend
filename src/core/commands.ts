@@ -22,6 +22,17 @@ export function entityCommand(kind: Catalog, d: Draft, version?: number): Record
         return { ...common, nom: opt(d.nom, 150), prenom: opt(d.prenom, 150), email };
     const institutionId = id(d.institutionId), departmentId = id(d.departmentId), scope = d.scope ?? 'INSTITUTION', typeCompte = d.typeCompte ?? 'USER';
     scopeCheck(scope, institutionId, departmentId, typeCompte);
+    const missingRole = 'Choisissez le rôle du compte : il lui donne ses permissions dès la création.';
+    // l'identifiant de connexion créé avec le compte : une personne, avec son nom, son prénom et son adresse ; il n'y a pas de sub à saisir, le fournisseur d'identité le donne
+    if (d.login === 'CREATE' && typeCompte === 'USER') {
+        const nom = opt(d.nom, 150), prenom = opt(d.prenom, 150);
+        if (!nom || !prenom || !email)
+            throw new Error('Le nom, le prénom et l’adresse professionnelle sont nécessaires pour créer l’identifiant de connexion.');
+        const role = id(d.roleId), group = id(d.groupId);
+        if (!role)
+            throw new Error(missingRole);
+        return { scope, institutionId, departmentId, nom, prenom, email, roleId: role, ...(group ? { groupId: group } : {}) };
+    }
     const ssoId = text(d.ssoId ?? '', 255)!;
     if (/\s/.test(ssoId))
         throw new Error('Le sub SSO ne doit pas contenir d’espace.');
@@ -29,7 +40,7 @@ export function entityCommand(kind: Catalog, d: Draft, version?: number): Record
     // une personne reçoit son rôle, donc ses permissions, dès la création ; un compte technique n'en porte aucun
     const roleId = typeCompte === 'USER' ? id(d.roleId) : null;
     if (typeCompte === 'USER' && !roleId)
-        throw new Error('Choisissez le rôle du compte : il lui donne ses permissions dès la création.');
+        throw new Error(missingRole);
     return { scope, typeCompte, institutionId, departmentId, ssoId, nom: opt(d.nom, 150), prenom: opt(d.prenom, 150), email, ...(groupId ? { groupId } : {}), ...(roleId ? { roleId } : {}) };
 }
 export function assignmentCommand(userId: string, d: Draft): Record<string, unknown> {

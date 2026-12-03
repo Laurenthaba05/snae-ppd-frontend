@@ -15,6 +15,8 @@ export class IamApi {
     }
     get<T>(catalog: Catalog, id: string, signal?: AbortSignal): Promise<T> { return this.transport.request('/iam/' + catalog + '/' + uuid(id), { signal }); }
     async permissions(page = 0, signal?: AbortSignal, search = ''): Promise<Page<Permission>> { return parsePage<Permission>(await this.transport.request('/iam/permissions' + query({ page, size: 100, ...(search.trim()?{q:search.trim()}:{}) }), { signal })); }
+    /** L'installation permet-elle de créer l'identifiant de connexion en même temps que le compte ? */
+    loginAccounts(signal?: AbortSignal): Promise<{ enabled: boolean }> { return this.transport.request('/iam/login-accounts', { signal }); }
     /** Tous les rôles actifs, pour le choix à la création d'un compte (au-delà de 1 000 rôles, une erreur explicite plutôt qu'une liste incomplète). */
     async allActiveRoles(signal?: AbortSignal): Promise<Role[]> {
         const all: Role[] = [];

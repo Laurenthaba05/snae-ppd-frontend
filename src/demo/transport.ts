@@ -69,7 +69,18 @@ export class DemoTransport implements Transport {
         const page = (values: any[]) => { const p = Number(url.searchParams.get('page') ?? 0), s = Number(url.searchParams.get('size') ?? 20); return { items: values.slice(p * s, (p + 1) * s), page: p, size: s, hasMore: values.length > (p + 1) * s }; };
         const collection = ({ institutions: this.institutions, departments: this.departments, users: this.users, roles: this.roles, permissions: this.permissions, 'role-assignments': this.assignments, delegations: this.delegations, 'permission-changes': this.changes } as Record<string, any[]>)[kind ?? ''];
         let result: any;
-        if (kind === 'me') {
+        // un compte créé avec son identifiant de connexion : mêmes règles que la création, puis un mot de passe provisoire fictif, montré une fois
+        const withLogin = kind === 'users' && id === 'with-login' && method === 'POST';
+        if (withLogin) {
+            if (!body.nom || !body.prenom || !body.email)
+                fail(400, 'VALIDATION_ERROR', 'Nom, prénom et adresse sont requis.');
+            if (this.users.some(u => u.email?.toLowerCase() === String(body.email).toLowerCase()))
+                fail(409, 'IAM_LOGIN_EXISTS', 'Un identifiant de connexion existe déjà pour cette adresse.');
+        }
+        if (kind === 'login-accounts') {
+            result = { enabled: true };
+        }
+        else if (kind === 'me') {
             result = this.me();
         }
         else if (kind === 'users' && action === 'role-assignments') {
@@ -250,14 +261,14 @@ export class DemoTransport implements Transport {
                     result = page(items);
                 }
             }
-            else if (!id) {
+            else if (!id || withLogin) {
                 if (body.code && collection.some(x => x.code === body.code))
                     fail(409, 'DATA_INTEGRITY_CONFLICT', 'Ce code est déjà utilisé.');
                 const base = { id: crypto.randomUUID(), version: 0, status: 'ACTIF', createdAt: stamp(), updatedAt: stamp() };
                 result = { ...base, ...body };
                 if (kind === 'users') {
                     const { groupId, roleId, ...account } = body;
-                    result = { ...base, institutionId: null, departmentId: null, prenom: null, nom: null, email: null, authNotBefore: null, ...account, accountType: body.typeCompte ?? 'USER' };
+                    result = { ...base, institutionId: null, departmentId: null, prenom: null, nom: null, email: null, authNotBefore: null, ...account, accountType: body.typeCompte ?? 'USER', ...(withLogin ? { ssoId: crypto.randomUUID() } : {}) };
                     if (result.accountType !== 'USER' && roleId)
                         fail(422, 'IAM_SERVICE_ACCOUNT_ROLE', 'Un compte technique ne porte aucun rôle.');
                     if (result.accountType === 'USER') {
@@ -287,6 +298,8 @@ export class DemoTransport implements Transport {
                 if (kind === 'delegations')
                     result = { ...base, ...body, delegantId: DEMO_IDS[this.persona], startsAt: body.dateDebut ?? stamp(), endsAt: body.dateFin, sourcePermissionRevision: 1, revokedAt: null };
                 collection.push(result);
+                if (withLogin)
+                    result = { user: result, username: result.email, temporaryPassword: 'Demo-' + String(result.id).slice(0, 4) + '-provisoire' };
             }
             else {
                 const entity = collection.find(x => x.id === id);

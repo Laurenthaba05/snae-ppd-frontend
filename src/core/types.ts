@@ -27,6 +27,8 @@ export interface Department {
     status: string;
     version: number;
 }
+/** Un compte créé avec son identifiant de connexion. `temporaryPassword` n'est présent qu'à la création, jamais au rejeu de la même demande. */
+export interface CreatedLoginAccount { user: RecordEntity; username: string; temporaryPassword: string | null }
 export interface UserOverview {
     total: number; active: number; inactive: number; suspended: number; archived: number;
     human: number; service: number; missingEmail: number; missingSso: number; missingName: number;

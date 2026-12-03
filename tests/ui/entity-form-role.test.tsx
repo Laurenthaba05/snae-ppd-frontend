@@ -14,7 +14,7 @@ const platformAdmin = { user: { id: 'u1', status: 'ACTIF', accountType: 'USER', 
 const manager = { user: { id: 'u2', status: 'ACTIF', accountType: 'USER', institutionId: INSTITUTION, departmentId: null, scope: 'INSTITUTION' }, grants: [grant({ permission: 'IAM_USER_MANAGE', roleCode: 'GESTION', scope: 'INSTITUTION', institutionId: INSTITUTION })] };
 const fixture = vi.hoisted(() => ({
     me: null as unknown, epoch: 0, refresh: vi.fn(),
-    api: { command: vi.fn(), allActiveRoles: vi.fn(), rolePermissions: vi.fn(), allGroups: vi.fn() },
+    api: { command: vi.fn(), loginAccounts: vi.fn(), allActiveRoles: vi.fn(), rolePermissions: vi.fn(), allGroups: vi.fn() },
     scope: { institutionId: null, departmentId: null } as { institutionId: string | null; departmentId: string | null }
 }));
 vi.mock('../../src/auth/session', () => ({ useSession: () => fixture }));
@@ -31,6 +31,7 @@ beforeEach(() => {
     fixture.me = platformAdmin; fixture.scope = { institutionId: null, departmentId: null };
     fixture.refresh.mockReset(); fixture.api.command.mockReset().mockResolvedValue({});
     fixture.api.allGroups.mockReset().mockResolvedValue([]);
+    fixture.api.loginAccounts.mockReset().mockResolvedValue({ enabled: false });
     fixture.api.allActiveRoles.mockReset().mockResolvedValue([role(PLATFORM_ROLE, 'SNAE_PLATFORM_ADMIN', 'NATIONAL'), role(NATIONAL_ROLE, 'ARCHIVES', 'NATIONAL'),
         role(INSTITUTION_ROLE, 'AGENT', 'INSTITUTION'), role(EMPTY_ROLE, 'VIDE', 'INSTITUTION')]);
     fixture.api.rolePermissions.mockReset().mockImplementation(async (id: string) => ({ role: {}, permissions: id === EMPTY_ROLE ? []

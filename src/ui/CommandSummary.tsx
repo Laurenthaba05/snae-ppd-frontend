@@ -53,6 +53,6 @@ export function CommandSummary({ value, parent }: { value: unknown; parent?: Cat
     if (!value || typeof value !== 'object' || Array.isArray(value)) return <Value value={value} parent={parent}/>;
     const entries = Object.entries(value).filter(([key, v]) => !hidden.has(key) && v !== undefined);
     return entries.length ? <dl className="command-summary">{entries.map(([key, v]) =>
-        <div className="command-summary-row" key={key}><dt>{fieldLabel(key)}</dt><dd><Value value={v} field={key} parent={parent}/></dd></div>
+        <div className="command-summary-row" key={key}><dt>{key === 'nom' && 'prenom' in value ? 'Nom' : fieldLabel(key)}</dt><dd><Value value={v} field={key} parent={parent}/></dd></div>
     )}</dl> : <p>Cette action est prête à être confirmée.</p>;
 }
