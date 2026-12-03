@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authorityAcceptable, formLoginAllowed } from '../../src/auth/authority';
+import { authorityAcceptable, formLoginAllowed, passwordRecoveryUrl } from '../../src/auth/authority';
 
 // L’adresse du fournisseur d’identité : HTTPS, sauf HTTP vers cette machine en développement (le Keycloak local n’a pas de certificat).
 describe('adresse du fournisseur d’identité', () => {
@@ -47,5 +47,15 @@ describe('champs de connexion sur la page', () => {
     expect(formLoginAllowed('true', 'oidc', 'https://idp.exemple.gn/realms/snae', true)).toBe(false);
     expect(formLoginAllowed('true', 'oidc', 'http://127.0.0.1.exemple.gn/', true)).toBe(false);
     expect(formLoginAllowed('true', 'oidc', '', true)).toBe(false);
+  });
+});
+
+describe('page « mot de passe oublié »', () => {
+  it('est celle du royaume Keycloak, et aucune adresse n’est inventée pour un autre fournisseur', () => {
+    expect(passwordRecoveryUrl('http://127.0.0.1:8280/realms/snae', 'snae-ppd-frontend')).toBe('http://127.0.0.1:8280/realms/snae/login-actions/reset-credentials?client_id=snae-ppd-frontend');
+    expect(passwordRecoveryUrl('http://127.0.0.1:8280/realms/snae/', 'a b')).toBe('http://127.0.0.1:8280/realms/snae/login-actions/reset-credentials?client_id=a%20b');
+    expect(passwordRecoveryUrl('https://login.exemple.gn/tenant/v2.0', 'client')).toBeNull();
+    expect(passwordRecoveryUrl('', 'client')).toBeNull();
+    expect(passwordRecoveryUrl('http://127.0.0.1:8280/realms/snae', '')).toBeNull();
   });
 });

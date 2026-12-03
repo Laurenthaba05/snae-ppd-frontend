@@ -17,6 +17,7 @@ interface SessionValue extends ClientSet {
     demo: boolean;
     epoch: number;
     signIn: (email?: string, password?: string) => Promise<void>;
+    changeProvisionalPassword: (email: string, locale: string) => Promise<void>;
     logout: () => Promise<void>;
     refresh: () => Promise<void>;
     switchPersona: (persona: 'a' | 'b' | 'agent') => Promise<void>;
@@ -172,6 +173,20 @@ export function SessionProvider({ children, enabled = true }: {
             setBusy(false);
         }
     };
+    const changeProvisionalPassword = async (email: string, locale: string) => {
+        setBusy(true);
+        setError(null);
+        try {
+            await initialize();
+            await driver.current!.changeProvisionalPassword!(email, locale);
+        }
+        catch {
+            setError(new Error('Connexion SSO non aboutie. Vérifiez la configuration et recommencez.'));
+        }
+        finally {
+            setBusy(false);
+        }
+    };
     const logout = async () => {
         generation.current++;
         http.current?.abortAll();
@@ -185,5 +200,5 @@ export function SessionProvider({ children, enabled = true }: {
             setError(e);
         }
     };
-    return <StaffIdentityContext.Provider value={me}><Context.Provider value={{ me, ...clients, busy, error, demo: config.demo, epoch, signIn, logout, refresh, switchPersona, resetDemo: async () => { mock.current = null; await switchPersona('a'); } }}>{children}</Context.Provider></StaffIdentityContext.Provider>;
+    return <StaffIdentityContext.Provider value={me}><Context.Provider value={{ me, ...clients, busy, error, demo: config.demo, epoch, signIn, changeProvisionalPassword, logout, refresh, switchPersona, resetDemo: async () => { mock.current = null; await switchPersona('a'); } }}>{children}</Context.Provider></StaffIdentityContext.Provider>;
 }

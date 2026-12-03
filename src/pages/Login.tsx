@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useSession } from '../auth/session';
 import { config, configIssue } from '../auth/config';
+import { PasswordChangeRequired } from '../core/authErrors';
 import { Icon } from '../ui/icons';
 import { InstitutionalHeader } from '../ui/Institutional';
 import { ErrorNotice } from '../ui/components';
@@ -8,7 +9,7 @@ import { LanguageSwitch, useLocale } from '../ui/i18n';
 
 export function Login() {
     const session = useSession();
-    const { tr } = useLocale();
+    const { tr, locale } = useLocale();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [show, setShow] = useState(false);
@@ -23,6 +24,7 @@ export function Login() {
         finally { setPassword(''); }
     };
     const signIn = () => void session.signIn().catch(() => {});
+    const mustChange = session.error instanceof PasswordChangeRequired;
 
     return <div className="gov-login">
         <a className="skip-link" href="#login-content">{tr('Aller à la connexion')}</a>
@@ -57,11 +59,12 @@ export function Login() {
                     </div> : config.authMode === 'supabase' || config.formLogin ? <form onSubmit={submit} className="gov-credentials">
                         <label className="field"><span>Adresse e-mail professionnelle</span><div className="input-icon"><Icon name="mail" size={19} /><input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} placeholder="prenom.nom@institution.gn" disabled={session.busy || !!issue} /></div></label>
                         <label className="field"><span>Mot de passe</span><div className="input-icon"><Icon name="lock" size={19} /><input type={show ? 'text' : 'password'} autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="Saisissez votre mot de passe" disabled={session.busy || !!issue} /><button type="button" className="icon-btn" onClick={() => setShow(v => !v)} aria-pressed={show} aria-label={show ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}><Icon name="eye" size={18} /></button></div></label>
-                        <button type="button" className="credential-help" onClick={() => setHelp(true)} aria-controls="login-assistance">Un problème de connexion ?</button>
+                        <div className="credential-links">{config.recoveryUrl && <a className="credential-help" href={config.recoveryUrl}>{tr('Mot de passe oublié ?')}</a>}<button type="button" className="credential-help" onClick={() => setHelp(true)} aria-controls="login-assistance">Un problème de connexion ?</button></div>
                         <button className="btn primary full" disabled={session.busy || !!issue}>{session.busy ? 'Connexion en cours…' : 'Se connecter'}<Icon name="arrow" size={19} /></button>
                     </form> : <div className="gov-sso-access"><button className="btn primary full" disabled={session.busy || !!issue} onClick={signIn}><Icon name="building" size={20} />{session.busy ? 'Redirection…' : 'Connexion institutionnelle'}<Icon name="arrow" size={19} /></button><p>Vous serez redirigé vers votre fournisseur d’identité.</p></div>}
                     {issue && <div className="notice warning"><Icon name="info" /><p>{issue}</p></div>}
-                    {Boolean(session.error) && <ErrorNotice error={session.error} />}
+                    {mustChange ? <div className="notice warning" role="alert"><Icon name="lock" /><div><strong>{tr('Choisissez votre mot de passe')}</strong><p>{tr('Votre mot de passe est provisoire. Sur la page suivante, ressaisissez-le une fois, puis choisissez le vôtre (12 caractères au moins).')}</p><button type="button" className="btn primary" disabled={session.busy} onClick={() => void session.changeProvisionalPassword(email, locale)}>{tr('Choisir mon mot de passe')}<Icon name="arrow" size={17} /></button></div></div>
+                        : Boolean(session.error) && <ErrorNotice error={session.error} />}
                     <div className="access-security"><Icon name="shield" size={20} /><p>{tr('Utilisez votre compte nominatif. Ne partagez jamais vos identifiants ni votre mot de passe.')}</p></div>
                 </div>
                 <div className="access-assistance"><Icon name="help" size={20} /><div><strong>Besoin d’un accès ?</strong><span>Adressez-vous à l’administrateur de votre institution.</span></div>{contact

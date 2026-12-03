@@ -74,6 +74,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .gov-login .input-icon input::placeholder { color:#839288; }
 .credential-help { display:block; background:none; border:0; margin:-1px 0 9px auto; padding:3px 0; font-size:13px; color:#2a6548; }
 .credential-help:hover { text-decoration:underline; }
+.credential-links { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; column-gap:14px; margin:-1px 0 9px; }
+.credential-links .credential-help { margin:0; text-decoration:none; }
+.credential-links .credential-help:hover { text-decoration:underline; }
+.credential-links .credential-help:last-child { margin-left:auto; }
 .gov-login .btn.full { min-height:47px; justify-content:center; border-radius:5px; gap:15px; font-size:14px; margin-top:8px; }
 .gov-login .btn.full>svg:last-child { margin-left:auto; }
 .gov-login .btn.full>svg:first-child:not(:last-child) { margin-right:3px; }

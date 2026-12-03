@@ -7,7 +7,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 
 // Le fournisseur de session : tous les clients d'API sont créés une fois la connexion initialisée (jamais avant), partagent le même transport, et la démonstration n'en crée qu'un.
 const settings = vi.hoisted(() => ({ demo: false, authMode: 'oidc', apiBase: '/api/v1', formLogin: false }));
-const driver = vi.hoisted(() => ({ initialize: vi.fn(), accessToken: vi.fn(), signIn: vi.fn(), signOut: vi.fn(), subscribe: vi.fn() }));
+const driver = vi.hoisted(() => ({ initialize: vi.fn(), accessToken: vi.fn(), signIn: vi.fn(), changeProvisionalPassword: vi.fn(), signOut: vi.fn(), subscribe: vi.fn() }));
 vi.mock('../../src/auth/config', () => ({ configIssue: () => null, config: settings }));
 vi.mock('../../src/auth/driver', () => ({ createAuthDriver: async () => driver }));
 vi.mock('../../src/ui/navigation', () => ({ navigate: vi.fn() }));
@@ -114,4 +114,15 @@ it('après les champs de la page avec un fournisseur OIDC, l’identité est lue
         expect(navigate).toHaveBeenLastCalledWith('/app');
         expect(captured!.me).toBe(identity);
     } finally { settings.formLogin = false; history.replaceState(null,'','/'); }
+});
+
+it('le changement d’un mot de passe provisoire passe par le fournisseur, sans lire d’identité', async () => {
+    driver.changeProvisionalPassword.mockReset().mockResolvedValue(undefined);
+    const me = vi.spyOn(IamApi.prototype,'me');
+    me.mockClear();
+    render(<SessionProvider><Probe /></SessionProvider>);
+    await waitFor(()=>expect(captured!.busy).toBe(false));
+    await act(async()=>{await captured!.changeProvisionalPassword('staff@example.gn', 'fr');});
+    expect(driver.changeProvisionalPassword).toHaveBeenCalledWith('staff@example.gn', 'fr');
+    expect(me).not.toHaveBeenCalled();
 });

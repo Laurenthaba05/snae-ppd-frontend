@@ -1,4 +1,4 @@
-import { authorityAcceptable, formLoginAllowed } from './authority';
+import { authorityAcceptable, formLoginAllowed, passwordRecoveryUrl } from './authority';
 export type AuthMode = 'disabled' | 'supabase' | 'oidc';
 /** Adresse d'assistance de l'écran de connexion. Une valeur qui n'a pas la forme d'une adresse est ignorée : elle n'est jamais placée telle quelle dans un lien. */
 export function supportAddress(value: string | undefined): string {
@@ -16,7 +16,8 @@ export const config = {
     authority: import.meta.env.VITE_OIDC_AUTHORITY || '',
     formLogin: formLoginAllowed(import.meta.env.VITE_OIDC_FORM_LOGIN, import.meta.env.VITE_AUTH_MODE, import.meta.env.VITE_OIDC_AUTHORITY || '', import.meta.env.DEV),
     clientId: import.meta.env.VITE_OIDC_CLIENT_ID || '',
-    oidcScope: import.meta.env.VITE_OIDC_SCOPE || 'openid profile email'
+    oidcScope: import.meta.env.VITE_OIDC_SCOPE || 'openid profile email',
+    recoveryUrl: passwordRecoveryUrl(import.meta.env.VITE_OIDC_AUTHORITY || '', import.meta.env.VITE_OIDC_CLIENT_ID || '')
 };
 export function configIssue(): string | null {
     if (config.demo)

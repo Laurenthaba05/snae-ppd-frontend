@@ -4,14 +4,15 @@ import { beforeEach, expect, it, vi } from 'vitest';
 
 // L'écran de connexion : trois modes (démonstration, mot de passe, connexion institutionnelle), l'erreur du contexte de session et celle de la configuration sont dites, un mot de passe
 // n'est jamais gardé après l'envoi, et un envoi refusé ne laisse pas l'écran dans un état incohérent.
-const settings = vi.hoisted(() => ({ authMode: 'oidc' as 'oidc' | 'supabase' | 'disabled', issue: null as string | null, supportEmail: '', formLogin: false }));
-const session = vi.hoisted(() => ({ signIn: vi.fn(), busy: false, error: null as unknown, demo: false }));
+const settings = vi.hoisted(() => ({ authMode: 'oidc' as 'oidc' | 'supabase' | 'disabled', issue: null as string | null, supportEmail: '', formLogin: false, recoveryUrl: null as string | null }));
+const session = vi.hoisted(() => ({ signIn: vi.fn(), changeProvisionalPassword: vi.fn(), busy: false, error: null as unknown, demo: false }));
 vi.mock('../../src/auth/session', () => ({ useSession: () => session }));
 vi.mock('../../src/auth/config', () => ({ config: settings, configIssue: () => settings.issue }));
 import { Login } from '../../src/pages/Login';
+import { PasswordChangeRequired } from '../../src/core/authErrors';
 
 beforeEach(() => {
-    settings.authMode = 'oidc'; settings.issue = null; settings.supportEmail = ''; settings.formLogin = false;
+    settings.authMode = 'oidc'; settings.issue = null; settings.supportEmail = ''; settings.formLogin = false; settings.recoveryUrl = null; session.changeProvisionalPassword.mockReset().mockResolvedValue(undefined);
     session.signIn.mockReset().mockResolvedValue(undefined); session.busy = false; session.error = null; session.demo = false;
 });
 
@@ -41,6 +42,27 @@ it('fournisseur OIDC avec les champs sur la page (poste de développement) : ide
     fireEvent.click(screen.getByRole('button', { name: /Se connecter/ }));
     await waitFor(() => expect(session.signIn).toHaveBeenCalledWith('agent@exemple.test', 'secret'));
     await waitFor(() => expect(password.value).toBe(''));
+});
+
+it('« Mot de passe oublié ? » mène à la page du fournisseur quand il en a une, et n’existe pas sinon', () => {
+    settings.formLogin = true;
+    const view = render(<Login />);
+    expect(screen.queryByRole('link', { name: 'Mot de passe oublié ?' })).toBeNull();
+    view.unmount();
+    settings.recoveryUrl = 'http://127.0.0.1:8280/realms/snae/login-actions/reset-credentials?client_id=snae-ppd-frontend';
+    render(<Login />);
+    expect(screen.getByRole('link', { name: 'Mot de passe oublié ?' }).getAttribute('href')).toBe(settings.recoveryUrl);
+});
+
+it('un mot de passe provisoire propose d’en choisir un, avec l’adresse saisie, au lieu d’une erreur', async () => {
+    settings.formLogin = true;
+    session.error = new PasswordChangeRequired();
+    render(<Login />);
+    fireEvent.change(screen.getByLabelText(/Adresse e-mail/), { target: { value: 'agent@exemple.gn' } });
+    expect(screen.getByText('Choisissez votre mot de passe')).toBeTruthy();
+    expect(screen.queryByText('Opération non aboutie')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Choisir mon mot de passe/ }));
+    expect(session.changeProvisionalPassword).toHaveBeenCalledWith('agent@exemple.gn', 'fr');
 });
 
 it('avec un mot de passe, l’adresse et le mot de passe partent tels quels puis le mot de passe est effacé', async () => {

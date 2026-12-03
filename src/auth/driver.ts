@@ -3,6 +3,8 @@ import { config, configIssue } from './config';
 export interface AuthDriver {
     initialize(): Promise<boolean>;
     signIn(email?: string, password?: string): Promise<void>;
+    /** Mot de passe provisoire : la page du fournisseur le redemande puis fait choisir le nouveau. */
+    changeProvisionalPassword?(email: string, locale: string): Promise<void>;
     signOut(): Promise<void>;
     accessToken(): Promise<string | null>;
     subscribe(listener: () => void): () => void;
@@ -75,6 +77,10 @@ export async function createAuthDriver(): Promise<AuthDriver> {
                 catch (e) {
                     throw signInError(e);
                 }
+            },
+            async changeProvisionalPassword(email, locale) {
+                // « prompt: login » : jamais de reprise silencieuse d'une session déjà ouverte pour un autre compte dans ce navigateur.
+                await manager.signinRedirect({ login_hint: normalizeLoginEmail(email), prompt: 'login', ui_locales: locale });
             },
             async signOut() {
                 try {

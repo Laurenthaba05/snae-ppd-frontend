@@ -1,4 +1,12 @@
 /**
+ * La page « Mot de passe oublié » d'un royaume Keycloak (adresse de la forme …/realms/nom), ou `null` pour un autre fournisseur : il n'existe pas d'adresse standard.
+ */
+export function passwordRecoveryUrl(authority: string, clientId: string): string | null {
+    if (!clientId || !/\/realms\/[^/?#]+\/?$/.test(authority))
+        return null;
+    return authority.replace(/\/$/, '') + '/login-actions/reset-credentials?client_id=' + encodeURIComponent(clientId);
+}
+/**
  * Les champs « adresse e-mail et mot de passe » sur la page d’accueil, avec un fournisseur OIDC (échange du mot de passe contre un jeton) : l’application voit alors le mot de passe, ce que
  * la norme OAuth déconseille et qui exclut la double authentification. Admis seulement sur le poste de développement : réglage demandé (`VITE_OIDC_FORM_LOGIN=true`), serveur de
  * développement ET fournisseur sur cette machine. Une construction de production ignore le réglage et garde la redirection.

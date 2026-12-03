@@ -39,6 +39,16 @@ describe('connexion par les champs de la page', () => {
         await expect(driver.signIn('a@exemple.test', 'x')).rejects.toThrow('configuration');
     });
 
+    it('un mot de passe juste mais provisoire est dit comme tel, et le changement se fait sur la page du fournisseur', async () => {
+        const driver = await createAuthDriver();
+        manager.signinResourceOwnerCredentials.mockRejectedValueOnce({ error: 'invalid_grant', error_description: 'Account is not fully set up' });
+        await expect(driver.signIn('a@exemple.test', 'provisoire')).rejects.toThrow('provisoire');
+        manager.signinResourceOwnerCredentials.mockRejectedValueOnce({ error: 'invalid_grant', error_description: 'Invalid user credentials' });
+        await expect(driver.signIn('a@exemple.test', 'faux')).rejects.toThrow('Adresse e-mail ou mot de passe incorrect');
+        await driver.changeProvisionalPassword!(' Agent@Exemple.Test ', 'fr');
+        expect(manager.signinRedirect).toHaveBeenCalledWith({ login_hint: 'agent@exemple.test', prompt: 'login', ui_locales: 'fr' });
+    });
+
     it('garde un jeton encore valable sans le renouveler', async () => {
         manager.getUser.mockResolvedValue(user('actuel', 600));
         const driver = await createAuthDriver();
