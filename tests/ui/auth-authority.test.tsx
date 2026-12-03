@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authorityAcceptable } from '../../src/auth/authority';
+import { authorityAcceptable, formLoginAllowed } from '../../src/auth/authority';
 
 // L’adresse du fournisseur d’identité : HTTPS, sauf HTTP vers cette machine en développement (le Keycloak local n’a pas de certificat).
 describe('adresse du fournisseur d’identité', () => {
@@ -27,5 +27,25 @@ describe('adresse du fournisseur d’identité', () => {
     expect(authorityAcceptable('', true)).toBe(false);
     expect(authorityAcceptable('pas une adresse', true)).toBe(false);
     expect(authorityAcceptable('ftp://127.0.0.1/', true)).toBe(false);
+  });
+});
+
+// Les champs e-mail et mot de passe sur la page d’accueil : le poste de développement seulement.
+describe('champs de connexion sur la page', () => {
+  const local = 'http://127.0.0.1:8280/realms/snae';
+  it('admis seulement si demandé, en développement, avec un fournisseur OIDC sur cette machine', () => {
+    expect(formLoginAllowed('true', 'oidc', local, true)).toBe(true);
+    expect(formLoginAllowed('true', 'oidc', 'http://localhost:8280/realms/snae', true)).toBe(true);
+  });
+
+  it('refusé en production, sans le réglage, ou vers une autre machine même en HTTPS', () => {
+    expect(formLoginAllowed('true', 'oidc', local, false)).toBe(false);
+    expect(formLoginAllowed('true', 'oidc', 'https://127.0.0.1/realms/snae', false)).toBe(false);
+    expect(formLoginAllowed(undefined, 'oidc', local, true)).toBe(false);
+    expect(formLoginAllowed('1', 'oidc', local, true)).toBe(false);
+    expect(formLoginAllowed('true', 'supabase', local, true)).toBe(false);
+    expect(formLoginAllowed('true', 'oidc', 'https://idp.exemple.gn/realms/snae', true)).toBe(false);
+    expect(formLoginAllowed('true', 'oidc', 'http://127.0.0.1.exemple.gn/', true)).toBe(false);
+    expect(formLoginAllowed('true', 'oidc', '', true)).toBe(false);
   });
 });

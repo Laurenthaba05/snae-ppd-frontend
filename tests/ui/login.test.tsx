@@ -4,14 +4,14 @@ import { beforeEach, expect, it, vi } from 'vitest';
 
 // L'écran de connexion : trois modes (démonstration, mot de passe, connexion institutionnelle), l'erreur du contexte de session et celle de la configuration sont dites, un mot de passe
 // n'est jamais gardé après l'envoi, et un envoi refusé ne laisse pas l'écran dans un état incohérent.
-const settings = vi.hoisted(() => ({ authMode: 'oidc' as 'oidc' | 'supabase' | 'disabled', issue: null as string | null, supportEmail: '' }));
+const settings = vi.hoisted(() => ({ authMode: 'oidc' as 'oidc' | 'supabase' | 'disabled', issue: null as string | null, supportEmail: '', formLogin: false }));
 const session = vi.hoisted(() => ({ signIn: vi.fn(), busy: false, error: null as unknown, demo: false }));
 vi.mock('../../src/auth/session', () => ({ useSession: () => session }));
 vi.mock('../../src/auth/config', () => ({ config: settings, configIssue: () => settings.issue }));
 import { Login } from '../../src/pages/Login';
 
 beforeEach(() => {
-    settings.authMode = 'oidc'; settings.issue = null; settings.supportEmail = '';
+    settings.authMode = 'oidc'; settings.issue = null; settings.supportEmail = ''; settings.formLogin = false;
     session.signIn.mockReset().mockResolvedValue(undefined); session.busy = false; session.error = null; session.demo = false;
 });
 
@@ -29,6 +29,18 @@ it('avec une connexion institutionnelle, le bouton lance la connexion sans ident
     expect(screen.queryByLabelText(/Mot de passe/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Connexion institutionnelle/ }));
     expect(session.signIn).toHaveBeenCalledWith();
+});
+
+it('fournisseur OIDC avec les champs sur la page (poste de développement) : identifiants saisis ici, plus de bouton de redirection', async () => {
+    settings.formLogin = true;
+    render(<Login />);
+    expect(screen.queryByRole('button', { name: /Connexion institutionnelle/ })).toBeNull();
+    fireEvent.change(screen.getByLabelText(/Adresse e-mail/), { target: { value: 'agent@exemple.test' } });
+    const password = screen.getByLabelText(/^Mot de passe/) as HTMLInputElement;
+    fireEvent.change(password, { target: { value: 'secret' } });
+    fireEvent.click(screen.getByRole('button', { name: /Se connecter/ }));
+    await waitFor(() => expect(session.signIn).toHaveBeenCalledWith('agent@exemple.test', 'secret'));
+    await waitFor(() => expect(password.value).toBe(''));
 });
 
 it('avec un mot de passe, l’adresse et le mot de passe partent tels quels puis le mot de passe est effacé', async () => {

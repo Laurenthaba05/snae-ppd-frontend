@@ -158,7 +158,7 @@ export function SessionProvider({ children, enabled = true }: {
             }
             await initialize();
             await driver.current!.signIn(email, password);
-            if (config.authMode === 'supabase') {
+            if (config.authMode === 'supabase' || config.formLogin) {
                 await refresh();
                 if (current.current)
                     navigate(returnTo);

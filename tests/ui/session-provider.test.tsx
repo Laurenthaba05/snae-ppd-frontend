@@ -6,7 +6,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 // Le fournisseur de session : tous les clients d'API sont créés une fois la connexion initialisée (jamais avant), partagent le même transport, et la démonstration n'en crée qu'un.
-const settings = vi.hoisted(() => ({ demo: false, authMode: 'oidc', apiBase: '/api/v1' }));
+const settings = vi.hoisted(() => ({ demo: false, authMode: 'oidc', apiBase: '/api/v1', formLogin: false }));
 const driver = vi.hoisted(() => ({ initialize: vi.fn(), accessToken: vi.fn(), signIn: vi.fn(), signOut: vi.fn(), subscribe: vi.fn() }));
 vi.mock('../../src/auth/config', () => ({ configIssue: () => null, config: settings }));
 vi.mock('../../src/auth/driver', () => ({ createAuthDriver: async () => driver }));
@@ -99,4 +99,19 @@ it('la connexion depuis un ancien lien revient à la gestion et conserve l’ide
         expect(captured!.me).toBe(identity);
         expect(driver.initialize).toHaveBeenCalledTimes(1);
     } finally { settings.authMode='oidc';history.replaceState(null,'','/'); }
+});
+
+it('après les champs de la page avec un fournisseur OIDC, l’identité est lue et l’espace s’ouvre', async () => {
+    const identity = {user:{id:'staff',status:'ACTIF',accountType:'USER'},grants:[],truncated:false} as unknown as Me;
+    vi.spyOn(IamApi.prototype,'me').mockResolvedValue(identity);
+    settings.formLogin = true;
+    history.replaceState(null,'','/connexion');
+    try {
+        render(<SessionProvider><Probe /></SessionProvider>);
+        await waitFor(()=>expect(captured!.busy).toBe(false));
+        await act(async()=>{await captured!.signIn('staff@example.test','fixture-only');});
+        expect(driver.signIn).toHaveBeenCalledWith('staff@example.test','fixture-only');
+        expect(navigate).toHaveBeenLastCalledWith('/app');
+        expect(captured!.me).toBe(identity);
+    } finally { settings.formLogin = false; history.replaceState(null,'','/'); }
 });
