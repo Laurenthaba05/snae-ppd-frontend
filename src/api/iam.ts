@@ -5,7 +5,7 @@ import { uuid } from '../core/validation.js';
 import type { PermissionAttribution } from '../core/permissionGroups.js';
 import { parseMemberPage } from '../core/userGroups.js';
 import type { UserGroup, GroupMember } from '../core/userGroups.js';
-import type { Me, Page, Catalog, RecordEntity, RolePermissions, Permission, Assignment, Delegation, Change, Impact, Summary, DepartmentImpact } from '../core/types.js';
+import type { Me, Page, Catalog, RecordEntity, RolePermissions, Permission, Assignment, Delegation, Change, Impact, Summary, DepartmentImpact, Role } from '../core/types.js';
 export class IamApi {
     constructor(readonly transport: Transport) { }
     async me(signal?: AbortSignal): Promise<Me> { return parseMe(await this.transport.request('/iam/me', { signal })); }
@@ -15,6 +15,16 @@ export class IamApi {
     }
     get<T>(catalog: Catalog, id: string, signal?: AbortSignal): Promise<T> { return this.transport.request('/iam/' + catalog + '/' + uuid(id), { signal }); }
     async permissions(page = 0, signal?: AbortSignal, search = ''): Promise<Page<Permission>> { return parsePage<Permission>(await this.transport.request('/iam/permissions' + query({ page, size: 100, ...(search.trim()?{q:search.trim()}:{}) }), { signal })); }
+    /** Tous les rôles actifs, pour le choix à la création d'un compte (au-delà de 1 000 rôles, une erreur explicite plutôt qu'une liste incomplète). */
+    async allActiveRoles(signal?: AbortSignal): Promise<Role[]> {
+        const all: Role[] = [];
+        for (let page = 0; page < 10; page++) {
+            const result = await this.list<Role>('roles', { status: 'ACTIF', page, size: 100 }, signal);
+            all.push(...result.items);
+            if (!result.hasMore) return all;
+        }
+        throw new Error('Plus de 1 000 rôles actifs : chargement incomplet.');
+    }
     /** Le catalogue des permissions avec, pour chacune, les rôles qui la détiennent (lecture seule, 100 par page) ; `search` filtre comme `permissions`. */
     async permissionAttributions(page = 0, signal?: AbortSignal, search = ''): Promise<Page<PermissionAttribution>> { return parsePage<PermissionAttribution>(await this.transport.request('/iam/permissions/attributions' + query({ page, size: 100, ...(search.trim() ? { q: search.trim() } : {}) }), { signal })); }
     /** Toutes les pages du catalogue avec leurs attributions (jamais un tableau sans borne : au-delà de 1 000 permissions, une erreur explicite). */

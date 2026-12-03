@@ -14,7 +14,7 @@ export function GroupChoice({ institutionId, value, onChange }: { institutionId:
     const options = useMemo(() => groupsForNewAccount(q.data ?? [], institutionId), [q.data, institutionId]);
     // le choix suit l'institution : un groupe qui n'est plus proposé laisse la place au groupe par défaut
     useEffect(() => { if (value && q.data && !options.some(g => g.id === value)) onChange(''); }, [value, q.data, options, onChange]);
-    return <Field label="Groupe" hint="À défaut de choix, le compte entre dans le groupe par défaut de son institution, sinon dans le groupe national par défaut. Un groupe n’accorde aucun droit : les rôles s’attribuent à part.">
+    return <Field label="Groupe" hint="À défaut de choix, le compte entre dans le groupe par défaut de son institution, sinon dans le groupe national par défaut. Un groupe n’accorde aucun droit : les droits viennent du rôle.">
         <select aria-label="Groupe du compte" value={value} disabled={!institutionId || q.loading} onChange={ev => onChange(ev.target.value)}>
             <option value="">Groupe par défaut</option>
             {options.map(g => <option key={g.id} value={g.id}>{g.nom}{g.defaultGroup ? ' (par défaut)' : ''}</option>)}

@@ -26,7 +26,11 @@ export function entityCommand(kind: Catalog, d: Draft, version?: number): Record
     if (/\s/.test(ssoId))
         throw new Error('Le sub SSO ne doit pas contenir d’espace.');
     const groupId = typeCompte === 'USER' ? id(d.groupId) : null;
-    return { scope, typeCompte, institutionId, departmentId, ssoId, nom: opt(d.nom, 150), prenom: opt(d.prenom, 150), email, ...(groupId ? { groupId } : {}) };
+    // une personne reçoit son rôle, donc ses permissions, dès la création ; un compte technique n'en porte aucun
+    const roleId = typeCompte === 'USER' ? id(d.roleId) : null;
+    if (typeCompte === 'USER' && !roleId)
+        throw new Error('Choisissez le rôle du compte : il lui donne ses permissions dès la création.');
+    return { scope, typeCompte, institutionId, departmentId, ssoId, nom: opt(d.nom, 150), prenom: opt(d.prenom, 150), email, ...(groupId ? { groupId } : {}), ...(roleId ? { roleId } : {}) };
 }
 export function assignmentCommand(userId: string, d: Draft): Record<string, unknown> {
     const institutionId = id(d.institutionId), departmentId = id(d.departmentId);

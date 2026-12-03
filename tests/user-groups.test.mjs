@@ -65,7 +65,7 @@ test('ajouter ou retirer un membre porte le motif ; le compte est un UUID', () =
 });
 
 test('la création d’un compte humain porte le groupe choisi, sans rien changer quand on n’en choisit pas', () => {
-    const base = { scope: 'INSTITUTION', typeCompte: 'USER', institutionId: INSTITUTION, ssoId: 'sub-1', nom: 'Diallo' };
+    const base = { scope: 'INSTITUTION', typeCompte: 'USER', institutionId: INSTITUTION, ssoId: 'sub-1', nom: 'Diallo', roleId: '40000000-0000-4000-8000-000000000009' };
     const without = entityCommand('users', base);
     assert.equal('groupId' in without, false);
     const group = '60000000-0000-4000-8000-000000000009';
@@ -74,6 +74,15 @@ test('la création d’un compte humain porte le groupe choisi, sans rien change
     // un compte technique n'est dans aucun groupe : un groupe resté dans le brouillon n'est pas envoyé
     assert.equal('groupId' in entityCommand('users', { scope: 'SERVICE', typeCompte: 'SERVICE', ssoId: 'svc-1', groupId: group }), false);
     assert.throws(() => entityCommand('users', { ...base, groupId: 'pas-un-uuid' }), /UUID/);
+});
+
+test('un compte de personne ne se crée pas sans rôle ; un compte technique n’en envoie jamais', () => {
+    const base = { scope: 'INSTITUTION', typeCompte: 'USER', institutionId: INSTITUTION, ssoId: 'sub-1', nom: 'Diallo' };
+    const role = '40000000-0000-4000-8000-000000000009';
+    assert.throws(() => entityCommand('users', base), /rôle du compte/);
+    assert.throws(() => entityCommand('users', { ...base, roleId: 'pas-un-uuid' }), /UUID/);
+    assert.equal(entityCommand('users', { ...base, roleId: role }).roleId, role);
+    assert.equal('roleId' in entityCommand('users', { scope: 'SERVICE', typeCompte: 'SERVICE', ssoId: 'svc-1', roleId: role }), false);
 });
 
 test('une page de membres se reconnaît par userId ; le contrôle commun des pages (qui exige id) ne leur convient pas', () => {

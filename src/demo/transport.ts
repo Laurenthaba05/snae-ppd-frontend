@@ -41,7 +41,7 @@ export class DemoTransport implements Transport {
         body: string;
         response: unknown;
     }>();
-    constructor() { this.rolePermissionIds[this.roles[0]!.id] = this.permissions.filter(p => p.code.startsWith('IAM')).map(p => p.id); this.rolePermissionIds[DEMO_IDS.role] = this.permissions.filter(p => ['DOCUMENT_CREATE', 'DOCUMENT_READ'].includes(p.code)).map(p => p.id); this.assignments = [{ id: '60000000-0000-4000-8000-000000000001', userId: DEMO_IDS.agent, roleId: DEMO_IDS.role, scope: 'INSTITUTION', institutionId: DEMO_IDS.institution, departmentId: null, startsAt: stamp(), endsAt: null, status: 'ACTIF', revokedAt: null, version: 0 }]; }
+    constructor() { this.rolePermissionIds[this.roles[0]!.id] = this.permissions.filter(p => p.code.startsWith('IAM')).map(p => p.id); this.rolePermissionIds[DEMO_IDS.role] = this.permissions.filter(p => ['DOCUMENT_CREATE', 'DOCUMENT_READ'].includes(p.code)).map(p => p.id); this.rolePermissionIds[this.roles[2]!.id] = this.permissions.filter(p => p.code === 'DOCUMENT_READ').map(p => p.id); this.assignments = [{ id: '60000000-0000-4000-8000-000000000001', userId: DEMO_IDS.agent, roleId: DEMO_IDS.role, scope: 'INSTITUTION', institutionId: DEMO_IDS.institution, departmentId: null, startsAt: stamp(), endsAt: null, status: 'ACTIF', revokedAt: null, version: 0 }]; }
     me(): Me { const user = this.users.find(u => u.id === DEMO_IDS[this.persona])!; const central = this.persona !== 'agent'; return { user, grants: this.permissions.filter(p => central ? p.code.startsWith('IAM') : ['IAM_INSTITUTION_READ', 'IAM_DEPARTMENT_READ', 'IAM_USER_READ', 'IAM_ROLE_READ', 'DOCUMENT_READ'].includes(p.code)).map(p => ({ roleId: central ? this.roles[0]!.id : this.roles[2]!.id, roleCode: central ? 'SNAE_PLATFORM_ADMIN' : 'LECTEUR_DEMO', permission: p.code, scope: central ? 'NATIONAL' : 'DEPARTEMENT', institutionId: central ? null : DEMO_IDS.institution, departmentId: central ? null : DEMO_IDS.department, expiresAt: null, delegationId: null })), truncated: false }; }
     async request<T>(path: string, options: RequestOptions = {}): Promise<T> {
         await new Promise(r => setTimeout(r, 80));
@@ -256,9 +256,20 @@ export class DemoTransport implements Transport {
                 const base = { id: crypto.randomUUID(), version: 0, status: 'ACTIF', createdAt: stamp(), updatedAt: stamp() };
                 result = { ...base, ...body };
                 if (kind === 'users') {
-                    const { groupId, ...account } = body;
+                    const { groupId, roleId, ...account } = body;
                     result = { ...base, institutionId: null, departmentId: null, prenom: null, nom: null, email: null, authNotBefore: null, ...account, accountType: body.typeCompte ?? 'USER' };
+                    if (result.accountType !== 'USER' && roleId)
+                        fail(422, 'IAM_SERVICE_ACCOUNT_ROLE', 'Un compte technique ne porte aucun rôle.');
                     if (result.accountType === 'USER') {
+                        // une personne reçoit son rôle à la création, comme sur le serveur ; rien n'est créé si le rôle ne convient pas
+                        const role = this.roles.find(r => r.id === roleId && r.status === 'ACTIF');
+                        if (!roleId)
+                            fail(422, 'IAM_ROLE_REQUIRED', 'Choisissez le rôle du compte : un compte de personne est créé avec ses permissions.');
+                        if (!role || role.scope !== result.scope)
+                            fail(422, 'IAM_ROLE_SCOPE_MISMATCH', 'Rôle actif de même portée requis.');
+                        if (!this.rolePermissionIds[roleId]?.length)
+                            fail(422, 'IAM_EMPTY_ROLE', 'Le rôle ne contient aucune permission.');
+                        this.assignments.push({ id: crypto.randomUUID(), userId: result.id, roleId, scope: result.scope, institutionId: result.institutionId, departmentId: result.departmentId, startsAt: stamp(), endsAt: null, status: 'ACTIF', revokedAt: null, version: 0 });
                         // un compte humain entre dans un groupe dès sa création : celui qu'on choisit, sinon le groupe par défaut de son institution, sinon le groupe national par défaut
                         const chosen = groupId ? this.groups.find(g => g.id === groupId && g.status === 'ACTIF' && g.institutionId === result.institutionId) : undefined;
                         if (groupId && !chosen)
