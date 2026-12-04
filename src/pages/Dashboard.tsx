@@ -10,6 +10,7 @@ import { Card, Kpi, EmptyNote } from '../ui/DashboardParts';
 import { OTHER_COLOR, PALETTE, monthLabel, type MonthPoint, type ScopeWorkflow } from '../core/dashboard';
 import { formatLongDate, formatShortDate, monthShort } from '../core/locale';
 import { can } from '../core/policy';
+import { supportAddress } from '../auth/support';
 import { moduleVisible } from '../design/navigation';
 import type { Page, RecordDocument } from '../core/types';
 
@@ -172,10 +173,10 @@ const quickActions: Array<{ route: string; icon: string; label: string; tone: st
 ];
 const links: Array<{ route: string; icon: string; label: string }> = [
     { route: 'droits', icon: 'document', label: 'Textes de référence' },
-    { route: 'help', icon: 'book', label: 'Guide utilisateur' },
-    { route: 'help', icon: 'help', label: 'Foire aux questions' },
-    { route: 'help', icon: 'headset', label: 'Assistance technique' }
+    { route: 'help', icon: 'book', label: 'Guide utilisateur' }
 ];
+// seulement l’adresse d’assistance : l’accueil n’a pas besoin du reste de la configuration
+const assistance = () => supportAddress(import.meta.env.VITE_SUPPORT_EMAIL);
 const NA = 'Donnée non disponible avec vos droits ou dans ce périmètre';
 
 function TaskRow({ tone, icon, count, label, route, hint }: { tone: string; icon: string; count: number | null; label: string; route: string; hint?: string }) {
@@ -272,7 +273,7 @@ export function HomeView({ data, loading, name, canGo, canCreate = () => true }:
                                     <td><span className={'hm-chip ' + chip.tone}>{chip.label}</span></td></tr>; })}</tbody>
                             </table></div> : <EmptyNote>Aucun document dans ce périmètre.</EmptyNote>}
                     </Card>
-                    <Card title="Tâches et alertes" action={<button className="hm-more" onClick={() => navigate('/app/parcours')}>Voir tout<Icon name="arrow" size={15} /></button>}>
+                    <Card title="Tâches et alertes" action={canGo('taches') ? <button className="hm-more" onClick={() => navigate('/app/taches')}>Voir mes tâches<Icon name="arrow" size={15} /></button> : undefined}>
                         <ul className="hm-tasks">
                             <TaskRow tone="red" icon="download" count={loading ? null : data?.tasks.intakes ?? null} label="Versements en attente" route="versements" />
                             <TaskRow tone="amber" icon="checkCircle" count={loading ? null : data?.tasks.toControl ?? null} label="Documents à contrôler" route="controle" />
@@ -288,7 +289,7 @@ export function HomeView({ data, loading, name, canGo, canCreate = () => true }:
 
         <div className="hm-bottom">
             <section className="hm-banner"><p>« Les archives sont la mémoire vivante des nations. »</p><span className="hm-banner-rule" /><div className="hm-banner-mark"><strong>GUINÉE</strong><span>Notre histoire<br />Notre avenir</span></div></section>
-            <Card title="Liens utiles"><ul className="hm-links">{links.map(link => <li key={link.label}><button onClick={() => navigate('/app/' + link.route)}><Icon name={link.icon} size={20} />{link.label}</button></li>)}</ul></Card>
+            <Card title="Liens utiles"><ul className="hm-links">{links.filter(link => canGo(link.route)).map(link => <li key={link.label}><button onClick={() => navigate('/app/' + link.route)}><Icon name={link.icon} size={20} />{link.label}</button></li>)}{assistance() && <li><a href={'mailto:' + assistance()}><Icon name="headset" size={20} />Assistance technique</a></li>}</ul></Card>
             <Card title="Statut du système" action={<span className={'hm-state ' + (overall === 'Opérationnel' ? 'ok' : 'warn')}>{overall === 'Opérationnel' && <i />}{overall}</span>}>
                 <ul className="hm-system">{systemRows.map(([label, state]) => <li key={label}><span className={'hm-dot ' + state}><Icon name={state === 'ok' ? 'check' : state === 'warn' ? 'alert' : 'clock'} size={11} /></span><span>{label}</span><em>{state === 'ok' ? 'Opérationnel' : state === 'warn' ? 'À vérifier' : 'Non mesuré'}</em></li>)}</ul></Card>
             <section className="db-card hm-card dv-card hm-date"><div className="hm-date-top"><Icon name="calendar" size={30} /><div><strong>{weekday}</strong><span>{part('day')} {part('month')} {part('year')}</span></div></div>

@@ -30,24 +30,56 @@ export function Notice({ children, tone = 'info' }: {
     children: React.ReactNode;
     tone?: string;
 }) { return <div className={'notice ' + tone}><Icon name={tone === 'warning' ? 'alert' : 'info'}/><div>{children}</div></div>; }
-export function Modal({ title, subtitle, children, onClose, wide = false, locked = false }: {
+export function Modal({ title, subtitle, children, onClose, wide = false, locked = false, saved = false }: {
     title: string;
     subtitle?: string;
     children: React.ReactNode;
     onClose: () => void;
     wide?: boolean;
     locked?: boolean;
+    /** La saisie est déjà enregistrée : fermer ne perd rien. */
+    saved?: boolean;
 }) {
     const titleId = useId();
     const { tr } = useLocale();
     const ref = useRef<HTMLDialogElement>(null);
     const initial = useRef<Element | null>(null);
-    useEffect(() => { initial.current = document.activeElement; ref.current?.showModal(); return () => { (initial.current as HTMLElement)?.focus?.(); }; }, []);
-    return <dialog ref={ref} className={'modal ' + (wide ? 'wide' : '')} aria-labelledby={titleId} onCancel={e => {
+    useEffect(() => {
+        initial.current = document.activeElement;
+        ref.current?.showModal();
+        // le curseur sur le premier champ à remplir, pas sur la croix
+        if (!ref.current?.contains(document.activeElement) || document.activeElement?.closest('header'))
+            ref.current?.querySelector<HTMLElement>('form input:not([type="hidden"]):not([disabled]), form select:not([disabled]), form textarea:not([disabled])')?.focus();
+        return () => { (initial.current as HTMLElement)?.focus?.(); };
+    }, []);
+    // Échap ou la croix ne jettent pas une saisie sans le dire. Les boutons « Annuler » des formulaires, eux, sont un choix explicite.
+    const typed = useRef(false);
+    const [asking, setAsking] = useState(false);
+    const touched = (event: React.SyntheticEvent) => {
+        const field = event.target as HTMLInputElement;
+        if (field.form && field.type !== 'search') typed.current = true;
+    };
+    const dismiss = () => {
+        if (locked) return;
+        // sans bouton d'envoi (consultation, opération terminée), il n'y a rien à perdre
+        if (typed.current && !saved && ref.current?.querySelector('form button[type="submit"], form button:not([type])')) setAsking(true);
+        else onClose();
+    };
+    return <dialog ref={ref} className={'modal ' + (wide ? 'wide' : '')} aria-labelledby={titleId} onChangeCapture={touched} onInputCapture={touched} onKeyDown={e => {
+            if (e.key !== 'Escape' || e.defaultPrevented) return;
             e.preventDefault();
-            if (!locked)
-                onClose();
-        }}><header><div><h2 id={titleId}>{title}</h2>{subtitle && <p>{subtitle}</p>}</div><button className="icon-btn" aria-label={tr('Fermer')} disabled={locked} onClick={onClose}><Icon name="close"/></button></header>{children}</dialog>;
+            e.stopPropagation();
+            if (asking) setAsking(false);
+            else dismiss();
+        }} onCancel={e => {
+            e.preventDefault();
+            dismiss();
+        }} onClose={e => {
+            // Chrome, au second Échap d’affilée, ferme la fenêtre sans demander son avis à la page : elle resterait en mémoire, invisible. On la rouvre.
+            if (e.target === ref.current && !ref.current?.open && ref.current?.isConnected) ref.current.showModal();
+        }}><header><div><h2 id={titleId}>{title}</h2>{subtitle && <p>{subtitle}</p>}</div><button type="button" className="icon-btn" aria-label={tr('Fermer')} disabled={locked} onClick={dismiss}><Icon name="close"/></button></header>
+        {asking && <div className="modal-discard" role="alertdialog" aria-label="Fermer sans enregistrer ?"><p><strong>Fermer sans enregistrer ?</strong> Ce que vous avez saisi sera perdu.</p><div><button type="button" className="btn small primary" autoFocus onClick={() => setAsking(false)}>Continuer la saisie</button><button type="button" className="btn small danger" disabled={locked} onClick={onClose}>Fermer sans enregistrer</button></div></div>}
+        {children}</dialog>;
 }
 export function Field({ label, children, hint, error, wide = false }: {
     label: string;

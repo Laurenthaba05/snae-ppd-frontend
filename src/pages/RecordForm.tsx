@@ -7,11 +7,14 @@ import { Field, useResource, Modal, ErrorNotice } from '../ui/components';
 import { Icon } from '../ui/icons';
 import { ReferencePicker } from '../ui/ReferencePicker';
 import { InstitutionChoice } from '../ui/InstitutionChoice';
+import { DossierName } from '../ui/names';
 import { CodeField } from '../ui/CodeField';
 import { text, uuid } from '../core/validation';
 import { can } from '../core/policy';
 import type { RecordCatalog, DocumentType, Dossier, ClassificationNode } from '../core/types';
 const id = (x: string) => x.trim() ? uuid(x.trim()) : null;
+/** Un choix obligatoire non fait se dit par son nom. */
+const chosen = (x: string, message: string) => { if (!x.trim()) throw new Error(message); return uuid(x.trim()); };
 /** Un titre proposé à partir du nom du fichier : sans l’extension ni les tirets bas. */
 export const titleFromFile = (name: string) => name.replace(/\.[A-Za-z0-9]{1,8}$/, '').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500);
 function CreateDocumentTypeDialog({ onClose, onCreated }: {
@@ -87,13 +90,22 @@ export function RecordForm({ kind, parent, onClose, onCreated }: {
     };
     const types = useResource(s => kind === 'documents' ? records!.documentTypes(s) : Promise.resolve([]), 'record-form-types:' + kind);
     const build = () => {
-        const common = { reference: text(reference, 150)!, institutionId: uuid(institutionId), departmentId: id(departmentId), classificationNodeId: id(classificationNodeId), title: text(title, 500)!, description: text(description, 5000, false), confidentiality };
+        const common = { reference: text(reference, 150)!, institutionId: chosen(institutionId, 'Choisissez une institution.'), departmentId: id(departmentId), classificationNodeId: id(classificationNodeId), title: text(title, 500)!, description: text(description, 5000, false), confidentiality };
         if (kind === 'dossiers')
             return { ...common, subject: text(subject, 5000, false), parentId: parent?.id ?? null };
-        return { ...common, typeDocumentId: uuid(typeDocumentId), dossierId: id(dossierId), origin, documentDate: documentDate || null };
+        return { ...common, typeDocumentId: chosen(typeDocumentId, 'Choisissez un type de document.'), dossierId: id(dossierId), origin, documentDate: documentDate || null };
+    };
+    // la relecture montre les noms choisis, pas les identifiants envoyés
+    const node = nodes.data?.find(n => n.id === classificationNodeId);
+    const type = types.data?.find(t => t.id === typeDocumentId);
+    const names = {
+        ...(type ? { typeDocumentId: type.label } : {}),
+        ...(node ? { classificationNodeId: (node.code ? node.code + ' · ' : '') + node.libelle } : {}),
+        ...(dossierId ? { dossierId: <DossierName id={dossierId} fallback="Dossier choisi"/> } : {}),
+        ...(parent ? { parentId: parent.reference + ' · ' + parent.title } : {})
     };
     return <>
-        <CommandDialog title={kind === 'documents' ? 'Créer un document' : parent ? 'Créer un sous-dossier' : 'Créer un dossier'} description="Création dans le périmètre autorisé, sans droit implicite." path={'/' + kind} method="POST" api={records!} build={build} onClose={onClose} onSuccess={data => onCreated(data, file)}>
+        <CommandDialog names={names} title={kind === 'documents' ? 'Créer un document' : parent ? 'Créer un sous-dossier' : 'Créer un dossier'} description="Création dans le périmètre autorisé, sans droit implicite." path={'/' + kind} method="POST" api={records!} build={build} onClose={onClose} onSuccess={data => onCreated(data, file)}>
         {parent && <p className="span2"><small>Sous-dossier de <strong>{parent.reference} · {parent.title}</strong> : il reste dans la même institution et le même service, et n’est jamais moins confidentiel que lui.</small></p>}
         {kind === 'documents' && <Field label="Fichier" wide hint={file ? 'Sélectionné : ' + file.name + ' — téléversé sur la version 1 juste après la création.' : 'Facultatif. Choisi en premier, il propose le titre.'}><input type="file" onChange={e => chooseFile(e.target.files?.[0] ?? null)}/></Field>}
         <Field label="Titre *" wide><input value={title} onChange={e => setTitle(e.target.value)} required maxLength={500}/></Field>

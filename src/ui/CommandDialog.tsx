@@ -4,8 +4,8 @@ import { IntentKey } from '../core/validation';
 import { ApiError } from '../core/http';
 import { Modal, ErrorNotice, Notice } from './components';
 import { Icon } from './icons';
-import { CommandSummary } from './CommandSummary';
-export function CommandDialog({ title, description, path, method = 'POST', build, children, onClose, onSuccess, label = 'Confirmer', danger = false, api: apiOverride, reviewNote }: {
+import { CommandSummary, type Names } from './CommandSummary';
+export function CommandDialog({ title, description, path, method = 'POST', build, children, onClose, onSuccess, label = 'Confirmer', danger = false, api: apiOverride, reviewNote, names }: {
     title: string;
     description: string;
     path: string;
@@ -18,6 +18,8 @@ export function CommandDialog({ title, description, path, method = 'POST', build
     danger?: boolean;
     /** Ce que la confirmation fera en plus de ce que le résumé montre. */
     reviewNote?: string;
+    /** Les noms des éléments choisis, pour que la relecture ne montre ni identifiant ni « Élément sélectionné ». */
+    names?: Names;
     api?: {
         command<T>(path: string, body: unknown, key: string, method?: 'POST' | 'PUT'): Promise<T>;
     };
@@ -59,5 +61,5 @@ export function CommandDialog({ title, description, path, method = 'POST', build
             setBusy(false);
         }
     };
-    return <Modal title={title} subtitle={preview === null ? description : 'Vérifiez les informations avant de confirmer.'} onClose={onClose} locked={busy} wide><form ref={form} onSubmit={submit}>{preview === null ? <div className="form-grid">{children}</div> : <div className="command-review">{reviewNote && <Notice>{reviewNote}</Notice>}{danger && <Notice tone="warning">Vérifiez les informations et les conséquences de cette action avant de confirmer.</Notice>}<CommandSummary value={preview} parent={path.startsWith('/departments') ? 'departments' : undefined}/></div>}{Boolean(error) && <ErrorNotice error={error}/>}<footer className="modal-footer"><button type="button" className="btn secondary" disabled={busy} onClick={preview !== null && !stale ? () => setPreview(null) : onClose}>{stale ? 'Fermer et relire' : preview !== null ? 'Revenir au formulaire' : 'Annuler'}</button><button type="submit" className={'btn ' + (danger ? 'danger' : 'primary')} disabled={busy || stale || finished}>{busy ? <span className="spinner"/> : <Icon name={preview === null ? 'arrow' : 'check'} size={17}/>} {preview === null ? 'Continuer' : label}</button></footer></form></Modal>;
+    return <Modal title={title} subtitle={preview === null ? description : 'Vérifiez les informations avant de confirmer.'} onClose={onClose} locked={busy} saved={finished} wide><form ref={form} onSubmit={submit}>{preview === null ? <div className="form-grid">{children}</div> : <div className="command-review">{reviewNote && <Notice>{reviewNote}</Notice>}{danger && <Notice tone="warning">Vérifiez les informations et les conséquences de cette action avant de confirmer.</Notice>}<CommandSummary value={preview} parent={path.startsWith('/departments') ? 'departments' : undefined} names={names}/></div>}{Boolean(error) && <ErrorNotice error={error}/>}<footer className="modal-footer"><button type="button" className="btn secondary" disabled={busy} onClick={preview !== null && !stale ? () => setPreview(null) : onClose}>{stale ? 'Fermer et relire' : preview !== null ? 'Revenir au formulaire' : 'Annuler'}</button><button type="submit" className={'btn ' + (danger ? 'danger' : 'primary')} disabled={busy || stale || finished}>{busy ? <span className="spinner"/> : <Icon name={preview === null ? 'arrow' : 'check'} size={17}/>} {preview === null ? 'Continuer' : label}</button></footer></form></Modal>;
 }

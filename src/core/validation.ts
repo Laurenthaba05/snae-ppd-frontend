@@ -1,7 +1,7 @@
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function uuid(value: string): string {
     if (!UUID_RE.test(value) || value === '00000000-0000-0000-0000-000000000000')
-        throw new Error('Un identifiant UUID valide est requis.');
+        throw new Error('Un élément obligatoire n’est pas choisi, ou son identifiant est incorrect.');
     return value.toLowerCase();
 }
 export function code(value: string, max = 50): string {

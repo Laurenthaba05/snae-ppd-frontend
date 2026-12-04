@@ -43,7 +43,7 @@ test('la création d’un groupe normalise le code et refuse un code ou un intit
     assert.equal(createGroupCommand({ code: 'NAT', nom: 'National' }, null).institutionId, null);
     assert.throws(() => createGroupCommand({ code: '1abc', nom: 'x' }, null), /code/i);
     assert.throws(() => createGroupCommand({ code: 'OK', nom: '   ' }, null), /Texte requis/);
-    assert.throws(() => createGroupCommand({ code: 'OK', nom: 'x' }, 'pas-un-uuid'), /UUID/);
+    assert.throws(() => createGroupCommand({ code: 'OK', nom: 'x' }, 'pas-un-uuid'), /identifiant est incorrect/);
 });
 
 test('modifier ou archiver un groupe exige la version du serveur et un motif', () => {
@@ -58,7 +58,7 @@ test('modifier ou archiver un groupe exige la version du serveur et un motif', (
 test('ajouter ou retirer un membre porte le motif ; le compte est un UUID', () => {
     const user = '10000000-0000-4000-8000-000000000003';
     assert.deepEqual(addMemberCommand(user, { motif: 'Équipe projet' }), { utilisateurId: user, motif: 'Équipe projet' });
-    assert.throws(() => addMemberCommand('x', { motif: 'm' }), /UUID/);
+    assert.throws(() => addMemberCommand('x', { motif: 'm' }), /identifiant est incorrect/);
     assert.throws(() => addMemberCommand(user, {}), /Texte requis/);
     assert.deepEqual(removeMemberCommand({ reason: 'Changement d’équipe' }), { reason: 'Changement d’équipe' });
     assert.throws(() => removeMemberCommand({ reason: '' }), /Texte requis/);
@@ -73,14 +73,14 @@ test('la création d’un compte humain porte le groupe choisi, sans rien change
     assert.equal('groupId' in entityCommand('users', { ...base, groupId: '' }), false);
     // un compte technique n'est dans aucun groupe : un groupe resté dans le brouillon n'est pas envoyé
     assert.equal('groupId' in entityCommand('users', { scope: 'SERVICE', typeCompte: 'SERVICE', ssoId: 'svc-1', groupId: group }), false);
-    assert.throws(() => entityCommand('users', { ...base, groupId: 'pas-un-uuid' }), /UUID/);
+    assert.throws(() => entityCommand('users', { ...base, groupId: 'pas-un-uuid' }), /identifiant est incorrect/);
 });
 
 test('un compte de personne ne se crée pas sans rôle ; un compte technique n’en envoie jamais', () => {
     const base = { scope: 'INSTITUTION', typeCompte: 'USER', institutionId: INSTITUTION, ssoId: 'sub-1', nom: 'Diallo' };
     const role = '40000000-0000-4000-8000-000000000009';
     assert.throws(() => entityCommand('users', base), /rôle du compte/);
-    assert.throws(() => entityCommand('users', { ...base, roleId: 'pas-un-uuid' }), /UUID/);
+    assert.throws(() => entityCommand('users', { ...base, roleId: 'pas-un-uuid' }), /identifiant est incorrect/);
     assert.equal(entityCommand('users', { ...base, roleId: role }).roleId, role);
     assert.equal('roleId' in entityCommand('users', { scope: 'SERVICE', typeCompte: 'SERVICE', ssoId: 'svc-1', roleId: role }), false);
 });

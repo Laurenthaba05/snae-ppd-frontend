@@ -1,0 +1,20 @@
+1	Assistance technique
+2	Ce que vous avez saisi sera perdu.
+3	Cette gestion nécessite une connexion au serveur.
+4	Choisissez un type de document.
+5	Choisissez une institution.
+6	Comme le niveau national
+7	Continuer la saisie
+8	Écarté
+9	Écarter ce fichier
+10	Fermer sans enregistrer
+11	Fermer sans enregistrer ?
+12	Garder le fichier
+13	L’identifiant de connexion ne doit pas contenir d’espace.
+14	La connexion n’a pas abouti. Réessayez ; si cela continue, contactez l’assistance.
+15	Le fichier ne comptera plus et ne bloquera plus le scellement. Il reste enregistré et ne peut pas être repris.
+16	Le serveur n’a pas confirmé l’opération. Vérifiez qu’elle n’est pas déjà enregistrée avant de la recommencer.
+17	Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.
+18	Maître de conservation : le fichier de référence du document. Pièce jointe : un complément.
+19	Un élément obligatoire n’est pas choisi, ou son identifiant est incorrect.
+20	Voir mes tâches

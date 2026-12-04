@@ -38,7 +38,7 @@ test('Une décision invalide est refusée avant tout envoi', () => {
     assert.throws(() => policyCommand(INSTITUTION, 'TOUT', 'x', null), /Choisissez une politique/);
     assert.throws(() => policyCommand(null, 'HERITE', 'x', null), /n’hérite de rien/);
     assert.throws(() => policyCommand(INSTITUTION, 'FIABLE_SIGNALE', '   ', null), /Texte requis/);
-    assert.throws(() => policyCommand('pas-un-uuid', 'FIABLE_SIGNALE', 'x', null), /UUID/);
+    assert.throws(() => policyCommand('pas-un-uuid', 'FIABLE_SIGNALE', 'x', null), /identifiant est incorrect/);
     assert.throws(() => policyCommand(INSTITUTION, 'FIABLE_SIGNALE', 'x', -1), /Version/);
 });
 

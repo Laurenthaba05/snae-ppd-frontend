@@ -35,7 +35,7 @@ export function entityCommand(kind: Catalog, d: Draft, version?: number): Record
     }
     const ssoId = text(d.ssoId ?? '', 255)!;
     if (/\s/.test(ssoId))
-        throw new Error('Le sub SSO ne doit pas contenir d’espace.');
+        throw new Error('L’identifiant de connexion ne doit pas contenir d’espace.');
     const groupId = typeCompte === 'USER' ? id(d.groupId) : null;
     // une personne reçoit son rôle, donc ses permissions, dès la création ; un compte technique n'en porte aucun
     const roleId = typeCompte === 'USER' ? id(d.roleId) : null;

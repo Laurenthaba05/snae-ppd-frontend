@@ -85,12 +85,36 @@ export function UploadDialog({ versionId, initialFile, defaultRole = 'PIECE_JOIN
     const processing = result?.status === 'PROCESSING' && result.leaseExpired !== true;
     return <Modal title="Téléverser un fichier" subtitle="Le fichier est analysé et contrôlé par le serveur avant d’être associé à cette version." onClose={onClose} locked={busy}><form onSubmit={submit}><div className="form-grid">
         <Field label="Fichier *" wide hint={file ? 'Sélectionné : ' + file.name + ' (' + formatBytes(file.size) + ')' : 'Tous les formats sont acceptés : document, image, son, vidéo, archive…'}><input type="file" onChange={e => pick(e.target.files?.[0] ?? null)} required={!file} disabled={busy || done || processing}/></Field>
-        <Field label="Rôle"><select value={role} onChange={e => { setRole(e.target.value as typeof defaultRole); setKey(crypto.randomUUID()); setResult(null); setError(null); }} disabled={busy || done || processing}><option value="PIECE_JOINTE">Pièce jointe</option><option value="MAITRE_CONSERVATION">Maître de conservation</option></select></Field>
+        <Field label="Rôle" hint="Maître de conservation : le fichier de référence du document. Pièce jointe : un complément."><select aria-label="Rôle" value={role} onChange={e => { setRole(e.target.value as typeof defaultRole); setKey(crypto.randomUUID()); setResult(null); setError(null); }} disabled={busy || done || processing}><option value="PIECE_JOINTE">Pièce jointe</option><option value="MAITRE_CONSERVATION">Maître de conservation</option></select></Field>
         {result && result.status === 'COMPLETED' && <Notice tone="info">Dépôt terminé : {result.filename} ({formatBytes(result.size)}). Validez ensuite le fichier dans la liste pour autoriser sa consultation.</Notice>}
         {result && result.status === 'REJECTED' && <Notice tone="warning">{ingestionMessage(result)}</Notice>}
         {result && (result.status === 'RETRYABLE' || result.leaseExpired === true) && <Notice tone="warning">{ingestionMessage(result)}</Notice>}
         {processing && <Notice tone="info">Analyse en cours. Actualisez le statut pour connaître le résultat.</Notice>}
         </div>{Boolean(error) && <ErrorNotice error={error}/>}<footer className="modal-footer"><button type="button" className="btn secondary" disabled={busy} onClick={onClose}>{done ? 'Fermer' : 'Annuler'}</button>{processing ? <button type="button" className="btn primary" disabled={busy} onClick={refreshStatus}>Actualiser le statut</button> : !done && <button type="submit" className="btn primary" disabled={busy || !file || result?.status === 'REJECTED'}>{busy ? <span className="spinner"/> : <Icon name="arrow" size={17}/>} Téléverser</button>}</footer></form></Modal>;
+}
+
+/** Un fichier déposé par erreur sort du compte sans être effacé : il reste dans la liste, « Écarté », avec le motif au journal. */
+function SetAsideDialog({ file, onClose, onDone }: { file: DocumentFile; onClose: () => void; onDone: () => void }) {
+    const { records } = useSession();
+    const [reason, setReason] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<unknown>(null);
+    const key = useRef(new IntentKey());
+    const submit = async (event: React.FormEvent) => {
+        event.preventDefault();
+        if (busy || !reason.trim()) return;
+        setBusy(true); setError(null);
+        try {
+            const path = '/files/' + file.id + '/reject', body = { reason: reason.trim() };
+            await records!.command(path, body, key.current.forRequest('POST', path, body));
+            onDone();
+        }
+        catch (err) { setError(err); setBusy(false); }
+    };
+    return <Modal title="Écarter ce fichier" subtitle={file.originalFilename} onClose={onClose} locked={busy}><form onSubmit={submit}><div className="form-grid">
+        <Notice>Le fichier ne comptera plus et ne bloquera plus le scellement. Il reste enregistré et ne peut pas être repris.</Notice>
+        <Field label="Motif *" wide><textarea aria-label="Motif" value={reason} onChange={e => setReason(e.target.value)} maxLength={500} rows={3} required disabled={busy}/></Field>
+        </div>{Boolean(error) && <ErrorNotice error={error}/>}<footer className="modal-footer"><button type="button" className="btn secondary" disabled={busy} onClick={onClose}>Garder le fichier</button><button type="submit" className="btn danger" disabled={busy || !reason.trim()}>{busy ? <span className="spinner"/> : <Icon name="close" size={17}/>} Écarter</button></footer></form></Modal>;
 }
 
 export function PendingUpload({ documentId, file, onClose, onSuccess }: {
@@ -106,7 +130,8 @@ export function PendingUpload({ documentId, file, onClose, onSuccess }: {
     const version = q.data?.[0];
     if (q.error || !version)
         return <Modal title="Téléverser un fichier" onClose={onClose}><ErrorNotice error={q.error ?? new Error('Version introuvable pour ce document.')} onRetry={q.refresh}/></Modal>;
-    return <UploadDialog versionId={version.id} initialFile={file} onClose={onClose} onSuccess={onSuccess}/>;
+    // Un document qui vient d’être créé n’a aucun fichier : le sien est le maître, sans quoi il faudrait le déposer une seconde fois.
+    return <UploadDialog versionId={version.id} initialFile={file} defaultRole="MAITRE_CONSERVATION" onClose={onClose} onSuccess={onSuccess}/>;
 }
 
 function VersionTimestampCell({ versionId }: {
@@ -234,6 +259,8 @@ function FilesRow({ files, editable, onChanged }: {
     const [opened, setOpened] = useState<{ file: DocumentFile; preview: boolean } | null>(null);
     const validationKeys = useRef<Record<string, string>>({});
     const canValidate = can(me, 'FILE_VALIDATE_MASTER', scope);
+    const canIngest = can(me, 'FILE_INGEST', scope);
+    const [aside, setAside] = useState<DocumentFile | null>(null);
     const canReadContent = can(me, 'FILE_CONTENT_DOWNLOAD', scope);
     const canCheck = can(me, 'FILE_INTEGRITY_CHECK', scope);
     const canManagePreservation = can(me, 'PRESERVATION_EVENT_MANAGE', scope);
@@ -254,8 +281,9 @@ function FilesRow({ files, editable, onChanged }: {
         finally { setChecking(null); }
     };
     return <>{Boolean(error) && <ErrorNotice error={error}/>}{files.length ? <div className="table-scroll"><table><thead><tr><th>Fichier</th><th>Type</th><th>Rôle</th><th>Taille</th><th>Analyse</th><th>État</th><th>Intégrité</th><th>Actions</th></tr></thead><tbody>
-        {files.map(f => <tr key={f.id}><td>{f.originalFilename}{f.master && <small>Maître de conservation</small>}</td><td><code>{f.mediaType}</code></td><td><Badge value={f.role}/></td><td>{formatBytes(f.size)}</td><td><Badge value={f.scanStatus}/></td><td><Badge value={f.state}/>{f.state === 'QUARANTINED' && f.scanStatus === 'CLEAN' && <small>Validation requise</small>}</td><td><IntegrityCell check={integrity[f.id]}/></td><td><div className="table-actions">
+        {files.map(f => <tr key={f.id}><td>{f.originalFilename}{f.master && <small>Maître de conservation</small>}</td><td><code>{f.mediaType}</code></td><td><Badge value={f.role}/></td><td>{formatBytes(f.size)}</td><td><Badge value={f.scanStatus}/></td><td><Badge value={f.state} label={f.state === 'REJETE' ? 'Écarté' : undefined}/>{f.state === 'QUARANTINED' && f.scanStatus === 'CLEAN' && <small>Validation requise</small>}</td><td><IntegrityCell check={integrity[f.id]}/></td><td><div className="table-actions">
             {editable && f.state === 'QUARANTINED' && f.scanStatus === 'CLEAN' && !f.validatedAt && canValidate && <button className="btn small secondary" onClick={() => validate(f.id)} disabled={busy !== null}>{busy === f.id ? 'Validation…' : f.role === 'MAITRE_CONSERVATION' ? 'Valider comme maître' : 'Valider le fichier'}</button>}
+            {editable && canIngest && !f.validatedAt && !f.master && (f.state === 'QUARANTINED' || f.state === 'PENDING_SCAN') && <button className="btn small secondary" onClick={() => setAside(f)} disabled={busy !== null}>Écarter</button>}
             {fileIsReadable(f) && canReadContent && !integrity[f.id]?.blocked && <><button className="btn small primary" onClick={() => setOpened({ file: f, preview: true })}>Consulter</button><button className="btn small secondary" onClick={() => setOpened({ file: f, preview: false })}>Télécharger</button></>}
             {canCheck && <button className="btn small secondary" onClick={() => verify(f.id)} disabled={checking !== null}>{checking === f.id ? 'Vérification…' : 'Vérifier l’intégrité'}</button>}
             {canReadPreservation && <button className="btn small secondary" onClick={() => setPreservationFile(f.id)}>Conservation</button>}
@@ -263,17 +291,18 @@ function FilesRow({ files, editable, onChanged }: {
             {canReadImage && isPdfFile(f.mediaType) && <button className="btn small secondary" onClick={() => setPdfFile(f)}>PDF/A</button>}
         </div></td></tr>)}
     </tbody></table></div> : <Empty title="Aucun fichier enregistré pour cette version" icon="document"/>}
+    {aside && <SetAsideDialog file={aside} onClose={() => setAside(null)} onDone={() => { setAside(null); onChanged(); }}/>}
     {preservationFile && <PreservationDialog fileId={preservationFile} canManage={canManagePreservation} onClose={() => setPreservationFile(null)}/>}
     {opened && <FileContentDialog file={opened.file} preview={opened.preview} onClose={() => setOpened(null)}/>}
     {imageFile && <ImageTechnicalDialog fileId={imageFile.id} fileName={imageFile.originalFilename} institutionId={scope.institutionId ?? null} onClose={() => setImageFile(null)}/>}
     {pdfFile && <PdfaDialog fileId={pdfFile.id} fileName={pdfFile.originalFilename} onClose={() => setPdfFile(null)}/>}</>;
 }
 
-function VersionFilesRow({ version, revision }: { version: DocumentVersion; revision: number }) {
+function VersionFilesRow({ version, revision, onChanged }: { version: DocumentVersion; revision: number; onChanged: () => void }) {
     const { records, epoch } = useSession();
     const q = useResource(s => records!.files(version.id, s), JSON.stringify(['files', version.id, revision, epoch]));
     return <tr><td colSpan={6}><div className="section-heading"><h4>Fichiers de la version {version.number}</h4><button className="btn small secondary" onClick={q.refresh} disabled={q.loading}>Actualiser les fichiers</button></div>
-        {q.loading ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh}/> : <FilesRow files={q.data!} editable={!version.sealed} onChanged={q.refresh}/>}</td></tr>;
+        {q.loading ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh}/> : <FilesRow files={q.data!} editable={!version.sealed} onChanged={() => { q.refresh(); onChanged(); }}/>}</td></tr>;
 }
 
 export function VersionsPanel({ documentId, goTo }: { documentId: string; goTo?: (tab: string) => void }) {
@@ -332,7 +361,7 @@ export function VersionsPanel({ documentId, goTo }: { documentId: string; goTo?:
                 {canUpload && <button className="btn small secondary" onClick={() => setHistory(v.id)}>Suivi de mes dépôts</button>}
                 {canUpload && !v.sealed && <button className="btn small primary" onClick={() => setUpload(v.id)}>Téléverser un fichier</button>}
                 {canSeal && !v.sealed && <button className="btn small warning" onClick={() => seal(v.id)} disabled={sealing !== null || sealBlocked(lifecycle, v.id)} title={sealBlocked(lifecycle, v.id) ? 'Pas encore possible : voir « Du brouillon à la conservation » ci-dessus.' : undefined}>{sealing === v.id ? 'Scellement…' : 'Sceller'}</button>}
-            </div></td></tr>{expanded[v.id] && <VersionFilesRow version={v} revision={fileRevision}/>}</React.Fragment>)}</tbody></table></div> : <Empty title="Aucune version enregistrée" icon="document"/>}
+            </div></td></tr>{expanded[v.id] && <VersionFilesRow version={v} revision={fileRevision} onChanged={lifecycleQ.refresh}/>}</React.Fragment>)}</tbody></table></div> : <Empty title="Aucune version enregistrée" icon="document"/>}
         {Boolean(error) && <ErrorNotice error={error}/>}
         {(() => {
             const hint = error instanceof ApiError ? sealHint(error.code) : null;

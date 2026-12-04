@@ -97,7 +97,7 @@ export class HttpTransport implements Transport {
                 throw error;
             if (options.signal?.aborted)
                 throw new DOMException('Aborted', 'AbortError');
-            throw new ApiError(0, 'NETWORK_UNCERTAIN', method === 'GET' ? 'Connexion impossible. Vérifiez le backend.' : 'La réponse n’est pas confirmée. Vérifiez la ressource ; un rejeu identique conservera la même clé.', correlationId, {}, method !== 'GET');
+            throw new ApiError(0, 'NETWORK_UNCERTAIN', method === 'GET' ? 'Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.' : 'Le serveur n’a pas confirmé l’opération. Vérifiez qu’elle n’est pas déjà enregistrée avant de la recommencer.', correlationId, {}, method !== 'GET');
         }
         finally {
             clearTimeout(timer);

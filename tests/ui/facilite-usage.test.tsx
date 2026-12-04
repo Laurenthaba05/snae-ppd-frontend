@@ -98,3 +98,13 @@ it('le formulaire montre d’abord l’essentiel : le fichier en tête, le reste
     const inputs = Array.from(dialog.querySelectorAll('form input, form select'));
     expect((inputs[0] as HTMLInputElement).type).toBe('file');
 });
+
+it('« Voir mes tâches » mène à la boîte des tâches, et aucun lien ne promet ce qui n’existe pas', () => {
+    const view = render(<HomeView data={null} loading={false} name="Mariama" canGo={() => true} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Voir mes tâches' }));
+    expect(navigate).toHaveBeenLastCalledWith('/app/taches');
+    expect(screen.queryByText('Foire aux questions')).toBeNull();
+    view.unmount();
+    render(<HomeView data={null} loading={false} name="Mariama" canGo={route => route !== 'taches'} />);
+    expect(screen.queryByRole('button', { name: 'Voir mes tâches' })).toBeNull();
+});

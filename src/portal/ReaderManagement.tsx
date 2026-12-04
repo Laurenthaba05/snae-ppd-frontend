@@ -68,7 +68,7 @@ export function ReaderManagement() {
                 : section === '' ? <div className="portal-page"><div className="portal-hero"><h1>{tr('Consultation & diffusion')}</h1><p>{tr('Les services aux lecteurs réunis dans leur portail. Choisissez une activité autorisée dans votre périmètre.')}</p><PLink to="/documents" className="btn secondary">{tr('Consulter les documents publiés')}</PLink></div>
                     {entries.length ? <div className="reader-management-cards">{entries.map(item => <StaffLink to={staffHref(item.id)} key={item.id}><strong>{tr(item.label)}</strong><span>{tr(item.description)}</span></StaffLink>)}</div> : <Notice>{tr('Aucun service de gestion n’est autorisé dans ce périmètre. Consultez votre profil ou choisissez une autre institution.')}</Notice>}
                 </div> : !permitted ? <Notice tone="warning">{tr('Cet espace n’est pas disponible dans vos habilitations pour le périmètre choisi. Consultez votre profil ou changez de périmètre.')}</Notice>
-                : demo ? <Notice>{tr('Cette gestion nécessite une connexion au backend réel.')}</Notice>
+                : demo ? <Notice>{tr('Cette gestion nécessite une connexion au serveur.')}</Notice>
                 : <React.Suspense fallback={<Busy />}>{section === 'consultations' ? <Consultations /> : section === 'communications' ? <Communications /> : section === 'salle-lecture' ? <ReadingRoom /> : <Readers />}</React.Suspense>}
         </main>
         <footer className="portal-footer"><span>SNAE-PPD · {tr('Portail des lecteurs')}</span><PLink to="/documents">{tr('Retour au catalogue public')}</PLink><StaffLink to="/app/profile">{tr('Mon profil')}</StaffLink></footer>

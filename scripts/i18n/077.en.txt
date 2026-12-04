@@ -1,0 +1,20 @@
+1	Technical support
+2	What you have entered will be lost.
+3	This management requires a connection to the server.
+4	Choose a document type.
+5	Choose an institution.
+6	Same as the national level
+7	Keep editing
+8	Set aside
+9	Set this file aside
+10	Close without saving
+11	Close without saving?
+12	Keep the file
+13	The sign-in identifier must not contain spaces.
+14	The sign-in did not complete. Try again; if it keeps happening, contact support.
+15	The file will no longer count and will no longer block sealing. It stays recorded and cannot be taken back.
+16	The server did not confirm the operation. Check that it is not already recorded before doing it again.
+17	The server is not responding. Check your connection and try again.
+18	Preservation master: the reference file of the document. Attachment: a supplement.
+19	A required item is not chosen, or its identifier is incorrect.
+20	See my tasks
