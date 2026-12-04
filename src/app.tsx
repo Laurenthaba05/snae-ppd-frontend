@@ -1,4 +1,5 @@
 import { canonicalStaffPath, isReaderManagementModule, isReaderManagementPath, staffHref } from './core/staffRoutes';
+import { forgetPlace, placeAfterSignIn } from './core/returnPlace';
 import { ModuleFinder } from './ui/ModuleFinder';
 import { StaffNavigation } from './ui/StaffNavigation';
 import React, { useEffect, useRef, useState } from 'react';
@@ -331,7 +332,8 @@ function Gate() {
         if (!me) return;
         const canonical = canonicalStaffPath(path);
         if (canonical !== path) navigate(canonical, {replace:true});
-        else if (!path.startsWith('/app') && !isReaderManagementPath(path)) navigate('/app', {replace:true});
+        else if (!path.startsWith('/app') && !isReaderManagementPath(path)) navigate(placeAfterSignIn(me.user.id), {replace:true});
+        else forgetPlace();
     }, [me, path]);
     if (!me) return <Login />;
     if (busy) return <Busy />;

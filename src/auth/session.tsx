@@ -1,5 +1,6 @@
 import { StaffIdentityContext } from './staffIdentity';
-import { canonicalStaffPath, isReaderManagementPath, readerManagementSection } from '../core/staffRoutes';
+import { forgetPlace, isWorkPath, placeAfterSignIn, rememberPlace } from '../core/returnPlace';
+import { canonicalStaffPath } from '../core/staffRoutes';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { IamApi } from '../api/iam';
 import { HttpTransport, ApiError } from '../core/http';
@@ -54,7 +55,7 @@ export function SessionProvider({ children, enabled = true }: {
             setMe(value);
         }
     };
-    const expire = () => { generation.current++; http.current?.abortAll(); setIdentity(null); setError(new ApiError(401, 'SESSION_EXPIRED', 'Votre session a expiré. Reconnectez-vous.')); navigate('/connexion'); };
+    const expire = () => { rememberPlace(location.pathname + location.search, current.current?.user.id ?? null); generation.current++; http.current?.abortAll(); setIdentity(null); setError(new ApiError(401, 'SESSION_EXPIRED', 'Votre session a expiré. Reconnectez-vous.')); navigate('/connexion'); };
     const refresh = useCallback(async () => {
         if (refreshInFlight.current)
             return refreshInFlight.current;
@@ -113,7 +114,7 @@ export function SessionProvider({ children, enabled = true }: {
         setBusy(true);
         initialize().catch(() => {
             if (alive)
-                setError(new Error('Connexion SSO non aboutie. Vérifiez la configuration et recommencez.'));
+                setError(new Error('La connexion n’a pas abouti. Réessayez ; si cela continue, contactez l’assistance.'));
         }).finally(() => {
             if (alive)
                 setBusy(false);
@@ -148,8 +149,8 @@ export function SessionProvider({ children, enabled = true }: {
         navigate('/app');
     };
     const signIn = async (email?: string, password?: string) => {
-        const requested = canonicalStaffPath(location.pathname + location.search);
-        const returnTo = isReaderManagementPath(requested) && readerManagementSection(requested) !== null ? requested : '/app';
+        // une page ouverte sans être connecté (lien, favori) : on y revient ; la connexion par redirection quitte l'application, d'où la mémoire de l'onglet
+        rememberPlace(location.pathname + location.search);
         setBusy(true);
         setError(null);
         try {
@@ -161,8 +162,12 @@ export function SessionProvider({ children, enabled = true }: {
             await driver.current!.signIn(email, password);
             if (config.authMode === 'supabase' || config.formLogin) {
                 await refresh();
-                if (current.current)
-                    navigate(returnTo);
+                if (current.current) {
+                    // déjà sur une page de travail (lien ouvert sans être connecté) : on y reste ; sinon, la page quittée
+                    const here = canonicalStaffPath(location.pathname + location.search);
+                    navigate(isWorkPath(here) ? here : placeAfterSignIn(current.current.user.id));
+                    forgetPlace();
+                }
             }
         }
         catch (e) {
@@ -181,13 +186,14 @@ export function SessionProvider({ children, enabled = true }: {
             await driver.current!.changeProvisionalPassword!(email, locale);
         }
         catch {
-            setError(new Error('Connexion SSO non aboutie. Vérifiez la configuration et recommencez.'));
+            setError(new Error('La connexion n’a pas abouti. Réessayez ; si cela continue, contactez l’assistance.'));
         }
         finally {
             setBusy(false);
         }
     };
     const logout = async () => {
+        forgetPlace();
         generation.current++;
         http.current?.abortAll();
         setIdentity(null);
