@@ -161,10 +161,11 @@ const statusChip = (doc: RecordDocument): { label: string; tone: string } => {
     return { label: 'En cours', tone: 'blue' };
 };
 
-const quickActions: Array<{ route: string; icon: string; label: string; tone: string }> = [
-    { route: 'documents', icon: 'upload', label: 'Ajouter un document', tone: 'primary' },
+/** `creates` : le geste ouvre directement le formulaire de création, et n'est proposé qu'à qui peut créer. */
+const quickActions: Array<{ route: string; icon: string; label: string; tone: string; creates?: string }> = [
+    { route: 'documents', icon: 'upload', label: 'Ajouter un document', tone: 'primary', creates: 'DOCUMENT_CREATE' },
     { route: 'numerisation', icon: 'scanner', label: 'Numériser un lot', tone: 'mint' },
-    { route: 'dossiers', icon: 'folderPlus', label: 'Créer un dossier', tone: 'sand' },
+    { route: 'dossiers', icon: 'folderPlus', label: 'Créer un dossier', tone: 'sand', creates: 'DOSSIER_CREATE' },
     { route: 'versements', icon: 'download', label: 'Nouveau versement', tone: 'sand' },
     { route: 'recherche', icon: 'search', label: 'Recherche avancée', tone: 'sky' },
     { route: 'communications', icon: 'users', label: 'Demande de communication', tone: 'sky' }
@@ -175,7 +176,7 @@ const links: Array<{ route: string; icon: string; label: string }> = [
     { route: 'help', icon: 'help', label: 'Foire aux questions' },
     { route: 'help', icon: 'headset', label: 'Assistance technique' }
 ];
-const NA = 'Donnée non disponible (habilitation, périmètre ou API)';
+const NA = 'Donnée non disponible avec vos droits ou dans ce périmètre';
 
 function TaskRow({ tone, icon, count, label, route, hint }: { tone: string; icon: string; count: number | null; label: string; route: string; hint?: string }) {
     return <li><button className={'hm-task ' + tone} title={count === null ? hint ?? NA : undefined} onClick={() => navigate('/app/' + route)}>
@@ -183,7 +184,9 @@ function TaskRow({ tone, icon, count, label, route, hint }: { tone: string; icon
     </button></li>;
 }
 
-export function HomeView({ data, loading, name, canGo }: { data: HomeData | null; loading: boolean; name: string; canGo: (route: string) => boolean }) {
+export function HomeView({ data, loading, name, canGo, canCreate = () => true }: { data: HomeData | null; loading: boolean; name: string; canGo: (route: string) => boolean; canCreate?: (permission: string) => boolean }) {
+    // on ne montre que les gestes que la personne peut accomplir
+    const actions = quickActions.filter(action => canGo(action.route) && (!action.creates || canCreate(action.creates)));
     const [period, setPeriod] = useState<'year' | 'rolling'>('year');
     const now = new Date();
     const docs = data?.docs?.items ?? [];
@@ -219,6 +222,11 @@ export function HomeView({ data, loading, name, canGo }: { data: HomeData | null
             <p className="hm-hero-motto">Des archives fiables pour un État plus moderne</p>
         </section>
 
+        {actions.length > 0 && <section className="db-card hm-card dv-card hm-quick" aria-label="Actions rapides">
+            <div className="hm-card-head"><div className="dv-card-title"><h2>Actions rapides</h2><p>Les gestes les plus fréquents</p></div></div>
+            <div className="db-quick">{actions.map(action => <button key={action.label} type="button" className={'db-quick-btn hm-q ' + action.tone} onClick={() => navigate('/app/' + action.route + (action.creates ? '?nouveau=1' : ''))}><Icon name={action.icon} size={20} />{action.label}</button>)}</div>
+        </section>}
+
         <section className="hm-kpis dv-kpis" aria-label="Indicateurs clés">
             <Kpi icon="docList" tone="green" value={kpiValue(documentCount)} suffix={sampled && data?.docs?.partial ? '+' : ''} label="Documents" onClick={() => navigate('/app/documents')}
                 hint={exact ? `${nf(exact.createdLast30Days)} créés ces 30 derniers jours` : data?.docs ? (data.docs.partial ? 'Calculé sur les ' + DOC_PAGES * PAGE_SIZE + ' documents les plus récents' : undefined) : NA}
@@ -240,7 +248,7 @@ export function HomeView({ data, loading, name, canGo }: { data: HomeData | null
                         action={<select aria-label="Période" className="hm-select" value={period} onChange={e => setPeriod(e.target.value as 'year' | 'rolling')}><option value="year">Cette année</option><option value="rolling">12 derniers mois</option></select>}>
                         {loading ? <p className="db-chart-note">Chargement…</p>
                             : !data?.docs ? <p className="db-chart-note">{NA}</p>
-                            : !series ? <p className="db-chart-note">Les dates de création ne sont pas fournies par le serveur : redémarrez le backend avec la version à jour pour afficher cette courbe.</p>
+                            : !series ? <p className="db-chart-note">Les dates de création ne sont pas disponibles : le serveur doit être mis à jour pour afficher cette courbe.</p>
                             : <><AreaChart title="Documents ajoutés" unit="document(s)" points={series} color={PALETTE[0]!} height={220} />
                                 {sampled && data.docs.partial && <p className="hm-foot">Calculé sur les {DOC_PAGES * PAGE_SIZE} documents les plus récents.</p>}</>}
                     </Card>
@@ -276,10 +284,6 @@ export function HomeView({ data, loading, name, canGo }: { data: HomeData | null
                     </Card>
                 </div>
             </div>
-            <aside className="db-card hm-card dv-card hm-quick" aria-label="Actions rapides">
-                <div className="hm-card-head"><div className="dv-card-title"><h2>Actions rapides</h2><p>Les gestes les plus fréquents</p></div></div>
-                <div className="db-quick">{quickActions.map(action => { const ok = canGo(action.route); return <button key={action.label} className={'db-quick-btn hm-q ' + action.tone} disabled={!ok} title={ok ? undefined : 'Non autorisé dans le périmètre sélectionné'} onClick={() => navigate('/app/' + action.route)}><Icon name={action.icon} size={20} />{action.label}</button>; })}</div>
-            </aside>
         </div>
 
         <div className="hm-bottom">
@@ -299,7 +303,7 @@ export function Dashboard() {
     const home = useHomeData();
     const name = [me?.user.prenom, me?.user.nom].filter(Boolean).join(' ') || 'dans votre espace';
     return <>
-        <HomeView data={home.data ?? null} loading={home.loading} name={name} canGo={route => moduleVisible(me, route, scope, demo)} />
+        <HomeView data={home.data ?? null} loading={home.loading} name={name} canGo={route => moduleVisible(me, route, scope, demo)} canCreate={permission => demo || can(me, permission, scope)} />
         {home.error ? <Notice tone="warning">Impossible de charger les indicateurs de l’accueil. <button className="text-link" onClick={home.refresh}>Réessayer</button></Notice> : null}
         {me?.truncated && <Notice tone="warning">Le serveur a transmis une liste de droits tronquée. Certains accès peuvent ne pas apparaître.</Notice>}
     </>;

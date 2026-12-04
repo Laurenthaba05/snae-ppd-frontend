@@ -58,7 +58,7 @@ it('mes droits se listent avec leur origine et leur échéance, et se filtrent p
 it('une liste de droits tronquée par le serveur le dit', async () => {
     fixture.me = { user: { id: ME }, grants, truncated: true };
     render(<ProfilePage />);
-    expect(await screen.findByText('Le serveur a transmis une liste incomplète de droits. Une mise à jour du backend est nécessaire.')).toBeTruthy();
+    expect(await screen.findByText('Le serveur a transmis une liste incomplète de droits. Une mise à jour du serveur est nécessaire.')).toBeTruthy();
 });
 
 it('revérifier les droits relit le profil auprès du serveur, et la fermeture de session passe par le contexte', async () => {

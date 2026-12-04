@@ -78,7 +78,7 @@ it('en démonstration, rien n’est lu et l’écran dit que les parcours exigen
 it('sans connexion au backend, la page le dit ; une erreur de capacités propose de relire', async () => {
     fixture.records = null;
     const first = render(<AcquisitionPage />);
-    expect(await screen.findByText('Connexion au backend nécessaire.')).toBeTruthy();
+    expect(await screen.findByText('Connexion au serveur nécessaire.')).toBeTruthy();
     first.unmount();
     fixture.records = { transport: {}, uploadContent: vi.fn(), ingestion: vi.fn(), versions: vi.fn(), files: vi.fn() };
     fixture.api.capabilities.mockRejectedValueOnce(new Error('Capacités indisponibles'));

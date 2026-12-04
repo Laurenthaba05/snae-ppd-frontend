@@ -6,7 +6,7 @@ import { RecordDescriptionButton, descriptionEditable } from '../ui/RecordDescri
 import React, { useEffect, useState } from 'react';
 import { useSession } from '../auth/session';
 import { useWorkspace, RecordWorkspaceProvider } from '../ui/workspace';
-import { navigate } from '../ui/navigation';
+import { navigate, usePath } from '../ui/navigation';
 import { PageHead, Badge, Busy, ErrorNotice, Empty, Pagination, useResource, CopyId, formatDate, Notice } from '../ui/components';
 import { Tabs } from '../ui/Tabs';
 import { Icon } from '../ui/icons';
@@ -43,8 +43,8 @@ const recordMeta: Record<RecordCatalog, {
     icon: string;
     description: string;
 }> = {
-    documents: { name: 'Documents', singular: 'document', icon: 'document', description: 'Les notices documentaires connues du backend, avec leur cote et leur statut réels.' },
-    dossiers: { name: 'Dossiers', singular: 'dossier', icon: 'archive', description: 'Les dossiers regroupant des pièces, tels qu’enregistrés par le backend.' }
+    documents: { name: 'Documents', singular: 'document', icon: 'document', description: 'Tous vos documents, avec leur cote, leur statut et leur confidentialité.' },
+    dossiers: { name: 'Dossiers', singular: 'dossier', icon: 'archive', description: 'Les dossiers qui regroupent vos documents.' }
 };
 
 export function RecordCatalogPage({ kind }: {
@@ -65,9 +65,16 @@ export function RecordCatalogPage({ kind }: {
     const q = useResource<Page<RecordDocument | Dossier>>(s => kind === 'documents' ? records!.documents(params, s) : records!.dossiers(params, s), JSON.stringify(['records', kind, params, epoch]));
     const rows = q.data?.items ?? [];
     const creatable = can(me, kind === 'documents' ? 'DOCUMENT_CREATE' : 'DOSSIER_CREATE', scope);
+    // « ?nouveau=1 » (actions rapides de l’accueil) ouvre le formulaire ; l’adresse est nettoyée pour qu’un rechargement ne le rouvre pas
+    const asked = new URLSearchParams(usePath().split('?')[1]).get('nouveau') === '1';
+    useEffect(() => {
+        if (!asked) return;
+        if (creatable) setCreate(true);
+        navigate('/app/' + kind, { replace: true });
+    }, [asked, creatable, kind]);
     return <><PageHead eyebrow="MODULE · DOCUMENTS ET DOSSIERS" title={m.name} description={m.description}>{creatable && <button className="btn primary" onClick={() => setCreate(true)}><Icon name="plus" size={18}/>Ajouter {kind === 'documents' ? 'un document' : 'un dossier'}</button>}</PageHead>
         <div className="panel"><div className="table-toolbar"><div className="input-icon search-box"><Icon name="search"/><input aria-label={'Filtrer ' + m.name} maxLength={200} placeholder="Rechercher un titre ou une référence…" value={filter} onChange={e => {setFilter(e.target.value);setPage(0);}}/></div><div className="toolbar-right" style={{flexWrap:"wrap"}}>{filter&&<button className="btn small secondary" onClick={()=>{setFilter('');setPage(0);}}>Effacer la recherche</button>}<button className="icon-btn" aria-label="Actualiser la liste" onClick={q.refresh}><Icon name="refresh" size={18}/></button></div></div>
-        {q.loading ? <Busy /> : q.error ? <div className="panel-padding"><ErrorNotice error={q.error} onRetry={q.refresh}/></div> : <><div className="table-scroll"><table><thead><tr><th>Intitulé</th><th>Cote</th><th>Rattachement</th><th>Statut archivistique</th><th>Confidentialité</th><th><span className="sr-only">Consulter</span></th></tr></thead><tbody>{rows.map(x => <tr key={x.id}><td><button className="record-name" onClick={() => navigate('/app/' + kind + '/' + x.id)}><span className={'table-avatar ' + kind}><Icon name={m.icon} size={19}/></span><strong>{x.title}</strong></button></td><td><code>{x.reference}</code></td><td><EntityName kind="institutions" id={x.institutionId}/></td><td><Badge value={x.archivalStatus}/></td><td><Badge value={x.confidentiality}/></td><td><button className="icon-btn" aria-label={'Ouvrir ' + x.title} onClick={() => navigate('/app/' + kind + '/' + x.id)}><Icon name="chevron" size={17}/></button></td></tr>)}</tbody></table></div>{!rows.length && <Empty title={filter ? 'Aucun résultat dans ce périmètre' : 'Aucune ressource dans ce périmètre'} description={filter ? 'La recherche couvre toutes les pages autorisées. Modifiez la recherche ou le périmètre.' : 'Les ressources apparaîtront après une création autorisée côté backend.'}/>}<Pagination page={page} hasMore={q.data!.hasMore} count={q.data!.items.length} onChange={setPage}/></>}
+        {q.loading ? <Busy /> : q.error ? <div className="panel-padding"><ErrorNotice error={q.error} onRetry={q.refresh}/></div> : <><div className="table-scroll"><table><thead><tr><th>Intitulé</th><th>Cote</th><th>Rattachement</th><th>Statut archivistique</th><th>Confidentialité</th><th><span className="sr-only">Consulter</span></th></tr></thead><tbody>{rows.map(x => <tr key={x.id}><td><button className="record-name" onClick={() => navigate('/app/' + kind + '/' + x.id)}><span className={'table-avatar ' + kind}><Icon name={m.icon} size={19}/></span><strong>{x.title}</strong></button></td><td><code>{x.reference}</code></td><td><EntityName kind="institutions" id={x.institutionId}/></td><td><Badge value={x.archivalStatus}/></td><td><Badge value={x.confidentiality}/></td><td><button className="icon-btn" aria-label={'Ouvrir ' + x.title} onClick={() => navigate('/app/' + kind + '/' + x.id)}><Icon name="chevron" size={17}/></button></td></tr>)}</tbody></table></div>{!rows.length && <Empty title={filter ? 'Aucun résultat dans ce périmètre' : 'Aucune ressource dans ce périmètre'} description={filter ? 'La recherche couvre toutes les pages autorisées. Modifiez la recherche ou le périmètre.' : 'Les éléments créés apparaîtront ici.'}/>}<Pagination page={page} hasMore={q.data!.hasMore} count={q.data!.items.length} onChange={setPage}/></>}
         </div>
         <p className="page-note"><Icon name="shield" size={15}/>Recherche sur toutes les pages, selon vos droits et la confidentialité des notices.</p>
         {create && <RecordForm kind={kind} onClose={() => setCreate(false)} onCreated={(data, file) => { q.refresh(); setCreate(false); if (kind === 'documents' && file) setPendingUpload({ documentId: data.id, file }); }}/>}

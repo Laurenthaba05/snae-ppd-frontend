@@ -1,0 +1,31 @@
+1	Ces parcours utilisent le serveur SNAE-PPD. Le mode démonstration n’effectue ni import, ni numérisation, ni extraction. Connectez un compte habilité pour les exécuter.
+2	Cette page exige une attribution nationale directe du rôle d’administration centrale. Le serveur reste l’autorité de décision.
+3	Choisissez le rôle du compte : un compte de personne est créé avec ses permissions.
+4	Connexion au serveur nécessaire.
+5	Correspondance technique
+6	Donnée non disponible avec vos droits ou dans ce périmètre
+7	État actuel de la fiche. Chaque nouvelle décision est contrôlée.
+8	Facultatif. Choisi en premier, il propose le titre.
+9	L’exécution d’une destruction ou d’un transfert n’est pas raccordée au serveur fourni. La lecture des décisions et de leurs blocages reste distincte.
+10	L’identité vient du fournisseur SSO ; vos droits sont gérés dans SNAE-PPD.
+11	La décision reste conservée dans l’historique. Les droits seront revérifiés par le serveur.
+12	Le PDF sera ajouté comme pièce jointe. Le dépôt applique les permissions, l’antivirus et les contrôles d’intégrité du serveur.
+13	Le rôle ne contient aucune permission.
+14	Le serveur a transmis une liste incomplète de droits. Une mise à jour du serveur est nécessaire.
+15	Le serveur donne les tâches d’un document. Une corbeille globale de tâches et les libellés d’actions autorisées restent à compléter.
+16	Les boutons et menus facilitent l’utilisation ; ils n’accordent aucun droit. Le serveur reste responsable des contrôles, y compris après révocation. Les faiblesses constatées par l’audit intermodules doivent être corrigées avant une ouverture aux archives réelles. Un déploiement institutionnel exige aussi CSP, HTTPS, recette SSO, tests de non-régression et supervision.
+17	Les copies s’exécutent quand le serveur fonctionne ; une échéance manquée est reprise à son redémarrage. Une copie sur le disque des originaux ne protège pas contre la panne de ce disque.
+18	Les dates de création ne sont pas disponibles : le serveur doit être mis à jour pour afficher cette courbe.
+19	Les demandes se consultent rôle par rôle.
+20	Les dossiers qui regroupent vos documents.
+21	Les éléments créés apparaîtront ici.
+22	Nom, prénom et adresse sont requis.
+23	Permissions du rôle choisi
+24	Plus de 1 000 rôles actifs : chargement incomplet.
+25	Recette visuelle · données fictives · aucun appel au serveur
+26	Rôle actif de même portée requis.
+27	Situation actuelle
+28	Tous vos documents, avec leur cote, leur statut et leur confidentialité.
+29	Un compte technique ne porte aucun rôle.
+30	Un identifiant de connexion existe déjà pour cette adresse.
+31	Votre mot de passe est provisoire : choisissez-en un nouveau avant de continuer.

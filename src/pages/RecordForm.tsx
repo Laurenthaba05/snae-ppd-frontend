@@ -1,5 +1,5 @@
 import { ArchiveRecordPicker } from '../ui/ArchiveRecordPicker';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useSession } from '../auth/session';
 import { useWorkspace } from '../ui/workspace';
 import { CommandDialog } from '../ui/CommandDialog';
@@ -12,6 +12,8 @@ import { text, uuid } from '../core/validation';
 import { can } from '../core/policy';
 import type { RecordCatalog, DocumentType, Dossier, ClassificationNode } from '../core/types';
 const id = (x: string) => x.trim() ? uuid(x.trim()) : null;
+/** Un titre proposé à partir du nom du fichier : sans l’extension ni les tirets bas. */
+export const titleFromFile = (name: string) => name.replace(/\.[A-Za-z0-9]{1,8}$/, '').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500);
 function CreateDocumentTypeDialog({ onClose, onCreated }: {
     onClose: () => void;
     onCreated: (type: DocumentType) => void;
@@ -76,6 +78,13 @@ export function RecordForm({ kind, parent, onClose, onCreated }: {
     const [origin, setOrigin] = useState('CREE');
     const [documentDate, setDocumentDate] = useState('');
     const [file, setFile] = useState<File | null>(null);
+    const proposedTitle = useRef('');
+    const chooseFile = (picked: File | null) => {
+        setFile(picked);
+        const proposal = picked ? titleFromFile(picked.name) : '';
+        // un titre saisi par la personne n’est jamais remplacé
+        if (!title.trim() || title === proposedTitle.current) { setTitle(proposal); proposedTitle.current = proposal; }
+    };
     const types = useResource(s => kind === 'documents' ? records!.documentTypes(s) : Promise.resolve([]), 'record-form-types:' + kind);
     const build = () => {
         const common = { reference: text(reference, 150)!, institutionId: uuid(institutionId), departmentId: id(departmentId), classificationNodeId: id(classificationNodeId), title: text(title, 500)!, description: text(description, 5000, false), confidentiality };
@@ -86,19 +95,21 @@ export function RecordForm({ kind, parent, onClose, onCreated }: {
     return <>
         <CommandDialog title={kind === 'documents' ? 'Créer un document' : parent ? 'Créer un sous-dossier' : 'Créer un dossier'} description="Création dans le périmètre autorisé, sans droit implicite." path={'/' + kind} method="POST" api={records!} build={build} onClose={onClose} onSuccess={data => onCreated(data, file)}>
         {parent && <p className="span2"><small>Sous-dossier de <strong>{parent.reference} · {parent.title}</strong> : il reste dans la même institution et le même service, et n’est jamais moins confidentiel que lui.</small></p>}
-        <CodeField kind={kind === 'documents' ? 'DOCUMENT' : 'DOSSIER'} institutionId={institutionId} departmentId={departmentId || null} parentId={kind === 'documents' ? dossierId || null : parent?.id ?? null} classementId={classificationNodeId || null} value={reference} onChange={setReference} label="Cote ou référence *" maxLength={150}/>
+        {kind === 'documents' && <Field label="Fichier" wide hint={file ? 'Sélectionné : ' + file.name + ' — téléversé sur la version 1 juste après la création.' : 'Facultatif. Choisi en premier, il propose le titre.'}><input type="file" onChange={e => chooseFile(e.target.files?.[0] ?? null)}/></Field>}
         <Field label="Titre *" wide><input value={title} onChange={e => setTitle(e.target.value)} required maxLength={500}/></Field>
+        <CodeField kind={kind === 'documents' ? 'DOCUMENT' : 'DOSSIER'} institutionId={institutionId} departmentId={departmentId || null} parentId={kind === 'documents' ? dossierId || null : parent?.id ?? null} classementId={classificationNodeId || null} value={reference} onChange={setReference} label="Cote ou référence *" maxLength={150}/>
         <Field label="Institution *"><InstitutionChoice value={institutionId} disabled={!!parent} onChange={v => { setInstitutionId(v); setDepartmentId(''); setClassificationNodeId(''); setDossierId(''); }}/></Field>
-        <Field label="Département" hint="Optionnel."><ReferencePicker kind="departments" label="Sélectionner un département" value={departmentId} disabled={!!parent} onChange={v => { setDepartmentId(v); setDossierId(''); }} scope={{ institutionId }} nullable/></Field>
         {kind === 'documents' && <Field label="Type de document *"><div className="input-icon"><select value={typeDocumentId} onChange={e => setTypeDocumentId(e.target.value)} required disabled={types.loading}><option value="">{types.loading ? 'Chargement…' : 'Choisir un type'}</option>{types.data?.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}</select>{can(me, 'TYPE_DOCUMENT_MANAGE', {}) && <button type="button" className="icon-btn" aria-label="Créer un type de document" onClick={() => setCreatingType(true)}><Icon name="plus" size={16}/></button>}</div></Field>}
         {kind === 'documents' && <Field label="Dossier" hint="Optionnel, limité aux dossiers de l’institution choisie."><ArchiveRecordPicker kind="dossiers" institution={institutionId} department={departmentId || null} value={dossierId || null} onChange={v => setDossierId(v || '')} disabled={!institutionId}/></Field>}
-        {kind === 'documents' && <Field label="Origine"><select value={origin} onChange={e => setOrigin(e.target.value)}><option value="CREE">Créé</option><option value="RECU">Reçu</option><option value="IMPORTE">Importé</option><option value="NUMERISE">Numérisé</option><option value="VERSE">Versé</option></select></Field>}
-        {kind === 'documents' && <Field label="Date du document" hint="Optionnelle."><input type="date" value={documentDate} onChange={e => setDocumentDate(e.target.value)}/></Field>}
-        {kind === 'documents' && <Field label="Fichier" wide hint={file ? 'Sélectionné : ' + file.name + ' — téléversé sur la version 1 juste après la création.' : 'Optionnel. Vous pourrez aussi le téléverser plus tard depuis la fiche du document.'}><input type="file" onChange={e => setFile(e.target.files?.[0] ?? null)}/></Field>}
         <Field label="Confidentialité"><select value={confidentiality} onChange={e => setConfidentiality(e.target.value)}><option value="PUBLIC" disabled={belowParent('PUBLIC')}>Public</option><option value="INTERNE" disabled={belowParent('INTERNE')}>Interne</option><option value="CONFIDENTIEL" disabled={belowParent('CONFIDENTIEL')}>Confidentiel</option><option value="SECRET" disabled={belowParent('SECRET')}>Secret</option></select></Field>
-        {kind === 'dossiers' && <Field label="Objet" wide hint="Optionnel."><textarea value={subject} onChange={e => setSubject(e.target.value)} maxLength={5000}/></Field>}
-        <Field label="Rubrique du plan de classement" hint="Facultative ; le sous-dossier peut hériter du parent." wide>{nodes.error ? <ErrorNotice error={nodes.error} onRetry={nodes.refresh}/> : <select aria-label="Rubrique du plan de classement" value={classificationNodeId} onChange={e => setClassificationNodeId(e.target.value)} disabled={!institutionId || nodes.loading}><option value="">{parent ? 'Hériter du parent' : 'Aucun classement'}</option>{nodes.data?.filter(n => n.statut === 'ACTIF' && (!n.institutionId || n.institutionId === institutionId)).map(n => <option key={n.id} value={n.id}>{n.code ? n.code + ' · ' : ''}{n.libelle}</option>)}</select>}</Field>
-        <Field label="Description" wide hint="Optionnelle."><textarea value={description} onChange={e => setDescription(e.target.value)} maxLength={5000}/></Field>
+        <details className="span2 form-more"><summary>Informations complémentaires</summary><div className="form-grid">
+            <Field label="Département" hint="Optionnel."><ReferencePicker kind="departments" label="Sélectionner un département" value={departmentId} disabled={!!parent} onChange={v => { setDepartmentId(v); setDossierId(''); }} scope={{ institutionId }} nullable/></Field>
+            {kind === 'documents' && <Field label="Origine"><select value={origin} onChange={e => setOrigin(e.target.value)}><option value="CREE">Créé</option><option value="RECU">Reçu</option><option value="IMPORTE">Importé</option><option value="NUMERISE">Numérisé</option><option value="VERSE">Versé</option></select></Field>}
+            {kind === 'documents' && <Field label="Date du document" hint="Optionnelle."><input type="date" value={documentDate} onChange={e => setDocumentDate(e.target.value)}/></Field>}
+            {kind === 'dossiers' && <Field label="Objet" wide hint="Optionnel."><textarea value={subject} onChange={e => setSubject(e.target.value)} maxLength={5000}/></Field>}
+            <Field label="Rubrique du plan de classement" hint="Facultative ; le sous-dossier peut hériter du parent." wide>{nodes.error ? <ErrorNotice error={nodes.error} onRetry={nodes.refresh}/> : <select aria-label="Rubrique du plan de classement" value={classificationNodeId} onChange={e => setClassificationNodeId(e.target.value)} disabled={!institutionId || nodes.loading}><option value="">{parent ? 'Hériter du parent' : 'Aucun classement'}</option>{nodes.data?.filter(n => n.statut === 'ACTIF' && (!n.institutionId || n.institutionId === institutionId)).map(n => <option key={n.id} value={n.id}>{n.code ? n.code + ' · ' : ''}{n.libelle}</option>)}</select>}</Field>
+            <Field label="Description" wide hint="Optionnelle."><textarea value={description} onChange={e => setDescription(e.target.value)} maxLength={5000}/></Field>
+        </div></details>
         </CommandDialog>
         {creatingType && <CreateDocumentTypeDialog onClose={() => setCreatingType(false)} onCreated={t => { types.refresh(); setTypeDocumentId(t.id); }}/>}
     </>;

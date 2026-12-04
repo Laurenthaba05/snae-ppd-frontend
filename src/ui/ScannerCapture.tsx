@@ -27,7 +27,7 @@ export function ScannerWorkspace() {
     const q = useResource(signal => api && !demo ? api.capabilities(signal) : Promise.resolve(null), String(epoch));
     if (demo) return <Notice>Le scanner est disponible en mode connecté. Aucun appareil n’est piloté en démonstration.</Notice>;
     return <div className="acquisition">{q.loading ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh} /> : api && q.data ?
-        <ScannerCapture key={epoch} api={api} capabilities={q.data} /> : <Notice>Connexion au backend nécessaire.</Notice>}</div>;
+        <ScannerCapture key={epoch} api={api} capabilities={q.data} /> : <Notice>Connexion au serveur nécessaire.</Notice>}</div>;
 }
 
 export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; capabilities: Capabilities }) {
@@ -180,7 +180,7 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
                 <label className="acq-check"><input type="checkbox" checked={auto} disabled={!canExtract} onChange={e => setAuto(e.target.checked)} />Demander l’extraction après le dépôt terminé</label>
             </fieldset>
             {(!capabilities.extractionEnabled || !capabilities.workerEnabled) ? <Notice>L’extraction automatique est désactivée sur ce serveur. Le dépôt du PDF reste disponible.</Notice> : !canExtract ? <Notice>Votre compte ne possède pas l’habilitation d’extraction dans ce périmètre. Le dépôt du PDF reste disponible.</Notice> : null}
-            <p>Le PDF sera ajouté comme pièce jointe. Le dépôt applique les permissions, l’antivirus et les contrôles d’intégrité du backend.</p>
+            <p>Le PDF sera ajouté comme pièce jointe. Le dépôt applique les permissions, l’antivirus et les contrôles d’intégrité du serveur.</p>
             <button className="btn primary" disabled={busy || !reviewed || !target.versionId || !canUpload || !!receipt} onClick={() => void run(async () => {
                 setUploadStarted(true);
                 let result: Ingestion;

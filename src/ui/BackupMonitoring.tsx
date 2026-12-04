@@ -33,7 +33,7 @@ function BackupDetails() {
                 {data.errorCode && <div role="alert"><Notice tone="warning">{errors[data.errorCode] ?? 'Le cycle de sauvegarde a échoué. Une intervention technique est nécessaire.'}</Notice></div>}
                 {late && <div role="alert"><Notice tone="warning">La sauvegarde prévue est en retard. Vérifiez que le service fonctionne.</Notice></div>}
                 <dl className="preservation-summary"><div><dt>Dernière copie restaurée avec succès</dt><dd>{formatDate(data.lastSuccessAt)}</dd></div><div><dt>Prochaine tentative</dt><dd>{formatDate(data.nextRunAt)}</dd></div></dl>
-                <p>Les copies s’exécutent quand le backend fonctionne ; une échéance manquée est reprise à son redémarrage. Une copie sur le disque des originaux ne protège pas contre la panne de ce disque.</p>
+                <p>Les copies s’exécutent quand le serveur fonctionne ; une échéance manquée est reprise à son redémarrage. Une copie sur le disque des originaux ne protège pas contre la panne de ce disque.</p>
             </div>
             {data.runs.length ? <div className="table-scroll"><table><thead><tr><th>Début</th><th>Résultat</th><th>Fichiers copiés</th><th>Copie vérifiée</th><th>Restauration</th></tr></thead><tbody>{data.runs.map(run => <tr key={run.id}>
                 <td>{formatDate(run.startedAt)}</td><td>{run.status === 'RUNNING' ? 'En cours' : run.status === 'SUCCEEDED' ? 'Terminé' : run.status === 'INTERRUPTED' ? 'Interrompu' : 'Échec'}{run.errorCode && <small className="cell-sub">{errors[run.errorCode] ?? 'Intervention nécessaire'}</small>}</td>

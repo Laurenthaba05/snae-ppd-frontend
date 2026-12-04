@@ -1,0 +1,31 @@
+1	These journeys use the SNAE-PPD server. Demonstration mode performs no import, digitization or extraction. Sign in with an authorized account to run them.
+2	This page requires a direct national assignment of the central administration role. The server remains the deciding authority.
+3	Choose the account’s role: a person’s account is created with its permissions.
+4	A connection to the server is required.
+5	Technical mapping
+6	Data not available with your rights or in this scope
+7	Current state of the record. Every new decision is checked.
+8	Optional. Chosen first, it suggests the title.
+9	Carrying out a destruction or a transfer is not connected to the server provided. Reading the decisions and what blocks them remains separate.
+10	Identity comes from the SSO provider; your rights are managed in SNAE-PPD.
+11	The decision is kept in the history. The server will check the rights again.
+12	The PDF will be added as an attachment. The deposit applies the server’s permissions, antivirus and integrity checks.
+13	The role contains no permission.
+14	The server sent an incomplete list of rights. The server needs to be updated.
+15	The server provides the tasks of one document. A global task basket and the labels of authorized actions remain to be completed.
+16	Buttons and menus make the application easier to use; they grant no right. The server remains responsible for the checks, including after revocation. The weaknesses found by the cross-module audit must be fixed before opening to real archives. An institutional deployment also requires CSP, HTTPS, SSO acceptance testing, non-regression tests and supervision.
+17	Copies run while the server is running; a missed run is resumed when it restarts. A copy on the same disk as the originals does not protect against a failure of that disk.
+18	Creation dates are not available: the server must be updated to show this curve.
+19	Requests are viewed role by role.
+20	The folders that group your documents.
+21	Created items will appear here.
+22	Last name, first name and address are required.
+23	Permissions of the chosen role
+24	More than 1,000 active roles: incomplete loading.
+25	Visual acceptance · fictitious data · no call to the server
+26	An active role of the same scope is required.
+27	Current situation
+28	All your documents, with their reference, status and confidentiality.
+29	A technical account carries no role.
+30	A sign-in identifier already exists for this address.
+31	Your password is temporary: choose a new one before continuing.
