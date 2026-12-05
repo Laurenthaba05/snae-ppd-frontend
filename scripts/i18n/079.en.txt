@@ -1,0 +1,4 @@
+1	): the download has started.
+2	Save again
+3	Package ready (
+4	Preparing the package… With large audio or video files this can take several minutes: do not close this page.

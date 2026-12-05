@@ -55,7 +55,7 @@ it('reuses the upload key when a refreshed server status confirms expiration', a
     fireEvent.click(await screen.findByRole('button', { name: 'Actualiser le statut' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Téléverser' }));
     await waitFor(() => expect(session.records.uploadContent).toHaveBeenCalledTimes(2));
-    expect(session.records.uploadContent.mock.calls[1]).toEqual(session.records.uploadContent.mock.calls[0]);
+    expect(session.records.uploadContent.mock.calls[1]!.slice(0, 4)).toEqual(session.records.uploadContent.mock.calls[0]!.slice(0, 4));
 });
 
 const stale = (n: number) => ({ ...attempt, id: `22222222-2222-4222-8222-22222222222${n}`, status: 'RETRYABLE', resultCode: 'SCANNER_NOT_CONFIGURED', filename: `ancien-${n}.pdf` });

@@ -100,3 +100,72 @@ test('Un envoi en flux refusé par le serveur rend le reçu rejeté exploitable'
  const result = await t.uploadStream(`/versions/${versionId}/content/stream`, new File(['x'], 'a.xyz'), { filename: 'a.xyz' }, 'stream-key');
  assert.equal(result.status, 'REJECTED');
 });
+
+// ---- barre de progression : l'envoi passe par XMLHttpRequest, avec les mêmes règles de réponse que fetch
+function fakeXhr(respond) {
+ const sent = { headers: {}, withCredentials: true };
+ const create = () => {
+  const xhr = {
+   upload: {}, status: 0, responseText: '', responseURL: '',
+   open(method, url) { sent.method = method; sent.url = url; },
+   setRequestHeader(name, value) { sent.headers[name] = value; },
+   getResponseHeader: () => 'corr-1',
+   set withCredentials(value) { sent.withCredentials = value; },
+   send(body) { sent.body = body; queueMicrotask(() => respond(xhr)); },
+   abort() { xhr.onabort(); }
+  };
+  return xhr;
+ };
+ return { sent, create };
+}
+const noFetch = () => { throw new Error('fetch ne doit pas servir'); };
+const answer = (xhr, status, body) => { xhr.status = status; xhr.responseText = JSON.stringify(body); xhr.onload(); };
+const streamPath = `/versions/${versionId}/content/stream`;
+
+test('Avec un suivi de progression, l’envoi dit les octets partis et rend le même reçu',async()=>{
+ const data = { ...receipt('COMPLETED',null), fileId: '00000000-0000-4000-8000-000000000009', resultCode: null };
+ const file = new File(['0123456789'], 'entretien.mp4', { type: 'video/mp4' });
+ const { sent, create } = fakeXhr(xhr => { xhr.upload.onprogress({ loaded: 4 }); xhr.upload.onload(); answer(xhr, 201, data); });
+ const t = new HttpTransport('/api/v1', async () => 'token', () => {}, noFetch, 20000, create);
+ const seen = [];
+ const result = await t.uploadStream(streamPath, file, { filename: file.name }, 'stream-key', undefined, (done, total) => seen.push([done, total]));
+ assert.equal(result.status, 'COMPLETED');
+ assert.deepEqual(seen, [[4, 10], [10, 10]]);
+ assert.equal(sent.method, 'PUT');
+ assert.equal(sent.body, file);
+ assert.equal(sent.withCredentials, false);
+ assert.equal(sent.headers.Authorization, 'Bearer token');
+ assert.equal(sent.headers['Idempotency-Key'], 'stream-key');
+ assert.equal(sent.headers['Content-Type'], 'video/mp4');
+});
+test('Un envoi suivi se coupe à la demande, et un réseau perdu reste un résultat incertain',async()=>{
+ const file = new File(['x'], 'a.xyz');
+ const controller = new AbortController();
+ const silent = fakeXhr(() => {});
+ const t = new HttpTransport('/api/v1', async () => 'token', () => {}, noFetch, 5, silent.create);
+ const pending = t.uploadStream(streamPath, file, { filename: 'a.xyz' }, 'stream-key', controller.signal, () => {});
+ await new Promise(resolve => setTimeout(resolve, 20));
+ controller.abort();
+ await assert.rejects(pending, error => error.name === 'AbortError');
+ const lost = fakeXhr(xhr => xhr.onerror());
+ const u = new HttpTransport('/api/v1', async () => 'token', () => {}, noFetch, 20000, lost.create);
+ await assert.rejects(u.uploadStream(streamPath, file, { filename: 'a.xyz' }, 'stream-key', undefined, () => {}), error => error instanceof ApiError && error.code === 'NETWORK_UNCERTAIN' && error.uncertain);
+});
+test('Un envoi suivi traite la session expirée et refuse une réponse venue d’une autre adresse',async()=>{
+ const file = new File(['x'], 'a.xyz');
+ let expired = false;
+ const refused = fakeXhr(xhr => answer(xhr, 401, {}));
+ const t = new HttpTransport('/api/v1', async () => 'token', () => { expired = true; }, noFetch, 20000, refused.create);
+ await assert.rejects(t.uploadStream(streamPath, file, { filename: 'a.xyz' }, 'stream-key', undefined, () => {}), error => error.code === 'SESSION_EXPIRED');
+ assert.equal(expired, true);
+ const moved = fakeXhr(xhr => { xhr.responseURL = 'https://ailleurs.example/collecte'; answer(xhr, 200, {}); });
+ const u = new HttpTransport('/api/v1', async () => 'token', () => {}, noFetch, 20000, moved.create);
+ await assert.rejects(u.uploadStream(streamPath, file, { filename: 'a.xyz' }, 'stream-key', undefined, () => {}), error => error.code === 'NETWORK_UNCERTAIN');
+});
+
+test('Une préparation longue (paquet d’archive) n’a pas de délai global, les autres requêtes en gardent un',async()=>{
+ const fetcher = (url, init) => new Promise((resolve, reject) => { init.signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError'))); setTimeout(() => resolve(new Response('{}', { status: 200 })), 60); });
+ const t = new HttpTransport('/api/v1', async () => 'token', () => {}, fetcher, 5);
+ assert.deepEqual(await t.request('/documents/x/preservation/package-link', { method: 'POST', idempotencyKey: 'k-package', patient: true }), {});
+ await assert.rejects(t.request('/documents/x', {}), error => error.code === 'NETWORK_UNCERTAIN');
+});

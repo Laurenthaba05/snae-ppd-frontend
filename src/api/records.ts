@@ -1,4 +1,4 @@
-import type { Transport, RequestOptions } from '../core/http.js';
+import type { Transport, RequestOptions, UploadProgress } from '../core/http.js';
 import { query } from '../core/http.js';
 import { parsePage } from '../core/contracts.js';
 import { uuid } from '../core/validation.js';
@@ -76,7 +76,7 @@ export class RecordsApi {
     deleteSignature(id: string, signatureId: string, version: number, key: string): Promise<void> { return this.command('/documents/' + uuid(id) + '/signatures/' + uuid(signatureId) + '/delete', { version }, key); }
     command<T>(path: string, body: unknown, key: string, method: 'POST' | 'PUT' = 'POST'): Promise<T> { return this.transport.request(path, { method, body, idempotencyKey: key } satisfies RequestOptions); }
     /** Dépose un fichier en flux (sans limite de taille ni copie en mémoire) ; le serveur le contrôle, le stocke et l'analyse. */
-    uploadContent(versionId: string, file: File, role: 'PIECE_JOINTE' | 'MAITRE_CONSERVATION', key: string, signal?: AbortSignal): Promise<Ingestion> { return this.transport.uploadStream!('/versions/' + uuid(versionId) + '/content/stream', file, { role, filename: file.name }, key, signal); }
+    uploadContent(versionId: string, file: File, role: 'PIECE_JOINTE' | 'MAITRE_CONSERVATION', key: string, signal?: AbortSignal, onProgress?: UploadProgress): Promise<Ingestion> { return this.transport.uploadStream!('/versions/' + uuid(versionId) + '/content/stream', file, { role, filename: file.name }, key, signal, onProgress); }
     ingestion(id: string, signal?: AbortSignal): Promise<Ingestion> { return this.transport.request('/ingestions/' + uuid(id), { signal }); }
     ingestions(versionId: string, signal?: AbortSignal, before?: string | null): Promise<{ items: Ingestion[]; nextCursor: string | null }> { return this.transport.request('/versions/' + uuid(versionId) + '/ingestions' + query({ before, limit: 20 }), { signal }); }
     async actors(params: Record<string, string | number | null | undefined>, signal?: AbortSignal): Promise<Page<Actor>> { return parsePage<Actor>(await this.transport.request('/actors' + query(params), { signal })); }

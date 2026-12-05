@@ -9,7 +9,7 @@ const fixture = vi.hoisted(() => ({
     epoch: 1, demo: false, me: null as unknown, allowed: new Set<string>(),
     preservationPlanning: {
         agents: vi.fn(), createAgent: vi.fn(), retireAgent: vi.fn(), formats: vi.fn(), createFormat: vi.fn(), retireFormat: vi.fn(), formatRisk: vi.fn(), relations: vi.fn(),
-        addRelation: vi.fn(), rights: vi.fn(), addRight: vi.fn(), retireRight: vi.fn(), premis: vi.fn(), packages: vi.fn(), downloadPackage: vi.fn(), oaisDiagnostic: vi.fn(),
+        addRelation: vi.fn(), rights: vi.fn(), addRight: vi.fn(), retireRight: vi.fn(), premis: vi.fn(), packages: vi.fn(), preparePackage: vi.fn(), oaisDiagnostic: vi.fn(),
         evaluateOais: vi.fn(), migrationConverters: vi.fn(), migrationCampaigns: vi.fn(), documentMigrations: vi.fn(), identificationStatus: vi.fn(), identificationSummary: vi.fn(),
         runIdentification: vi.fn(), documentIdentifications: vi.fn(), pdfaStatus: vi.fn(), pdfaSummary: vi.fn(), runPdfaValidation: vi.fn(), documentPdfaValidations: vi.fn()
     },
@@ -220,21 +220,23 @@ it('une évaluation déclarative se justifie puis s’enregistre', async () => {
 
 it('l’export d’un paquet n’est proposé qu’avec l’habilitation, et le registre des paquets se lit', async () => {
     fixture.preservationPlanning.packages.mockResolvedValue([exported()]);
-    fixture.preservationPlanning.downloadPackage.mockResolvedValue(new Blob(['zip'], { type: 'application/zip' }));
+    const link = { exportId: 'e1', url: '/api/v1/preservation/packages/e1/content?ticket=abc', fileName: 'DIP-DOC-1950-01.zip', size: 4096, sha256: 'a'.repeat(64), expiresAt: '2026-12-04T16:00:00Z' };
+    fixture.preservationPlanning.preparePackage.mockResolvedValue(link);
     const { unmount } = render(<DocumentPremisPanel documentId={DOC} reference="DOC-1950-01" canManage={false} />);
     await screen.findByText('Description PREMIS');
     expect(screen.queryByText('Paquets exportés')).toBeNull();
     unmount();
-    const created = vi.fn(() => 'blob:zip');
-    Object.assign(URL, { createObjectURL: created, revokeObjectURL: vi.fn() });
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const saved: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { saved.push(this.getAttribute('href') + ' ' + this.download); });
     render(<DocumentPremisPanel documentId={DOC} reference="DOC-1950-01" canManage={false} canExport />);
     expect(await screen.findByText('Paquet d’archivage (AIP)')).toBeTruthy();
     expect(screen.getByText('3 fichiers, 1 version, 4 Ko')).toBeTruthy();
     expect(screen.getByText('aaaaaaaaaaaaaaaa…')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Exporter un paquet de diffusion' }));
-    await waitFor(() => expect(fixture.preservationPlanning.downloadPackage).toHaveBeenCalledWith(DOC, 'DIP'));
-    await waitFor(() => expect(created).toHaveBeenCalled());
+    await waitFor(() => expect(fixture.preservationPlanning.preparePackage).toHaveBeenCalledWith(DOC, 'DIP'));
+    // Le navigateur enregistre depuis l'adresse du serveur : rien n'est chargé en mémoire, et un lien reste proposé.
+    await waitFor(() => expect(saved).toEqual([link.url + ' ' + link.fileName]));
+    expect((screen.getByRole('link', { name: 'Enregistrer à nouveau' }) as HTMLAnchorElement).getAttribute('href')).toBe(link.url);
     click.mockRestore();
 });
 

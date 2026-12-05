@@ -1,6 +1,6 @@
 import { IntentKey } from '../core/validation';
 import { OptionalFields, useOptionalFields } from './OptionalFields';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from '../auth/session';
 import { useWorkspace } from './workspace';
 import { navigate } from './navigation';
@@ -54,24 +54,45 @@ export function UploadDialog({ versionId, initialFile, defaultRole = 'PIECE_JOIN
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<unknown>(null);
     const [result, setResult] = useState<Ingestion | null>(null);
-    const pick = (f: File | null) => { setFile(f); setKey(f ? crypto.randomUUID() : ''); setResult(null); setError(null); };
+    // Octets déjà partis ; `null` hors envoi. Un gros fichier peut mettre des heures : la personne voit où elle en est et peut interrompre.
+    const [sent, setSent] = useState<number | null>(null);
+    const [stopped, setStopped] = useState(false);
+    const sending = useRef<AbortController | null>(null);
+    const onProgress = useCallback((bytes: number) => setSent(bytes), []);
+    const uploading = sent !== null;
+    useEffect(() => {
+        if (!uploading) return;
+        const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+        window.addEventListener('beforeunload', warn);
+        return () => window.removeEventListener('beforeunload', warn);
+    }, [uploading]);
+    const pick = (f: File | null) => { setFile(f); setKey(f ? crypto.randomUUID() : ''); setResult(null); setError(null); setStopped(false); };
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!file || busy)
             return;
         setBusy(true);
         setError(null);
+        setStopped(false);
+        setSent(0);
+        const controller = new AbortController();
+        sending.current = controller;
         try {
-            const ingestion = await records!.uploadContent(versionId, file, role, key);
+            const ingestion = await records!.uploadContent(versionId, file, role, key, controller.signal, onProgress);
             setResult(ingestion);
             if (ingestion.status === 'COMPLETED')
                 onSuccess();
         }
         catch (err) {
-            setError(err);
+            if (controller.signal.aborted)
+                setStopped(true);
+            else
+                setError(err);
         }
         finally {
             setBusy(false);
+            setSent(null);
+            sending.current = null;
         }
     };
     const refreshStatus = async () => {
@@ -90,7 +111,18 @@ export function UploadDialog({ versionId, initialFile, defaultRole = 'PIECE_JOIN
         {result && result.status === 'REJECTED' && <Notice tone="warning">{ingestionMessage(result)}</Notice>}
         {result && (result.status === 'RETRYABLE' || result.leaseExpired === true) && <Notice tone="warning">{ingestionMessage(result)}</Notice>}
         {processing && <Notice tone="info">Analyse en cours. Actualisez le statut pour connaître le résultat.</Notice>}
-        </div>{Boolean(error) && <ErrorNotice error={error}/>}<footer className="modal-footer"><button type="button" className="btn secondary" disabled={busy} onClick={onClose}>{done ? 'Fermer' : 'Annuler'}</button>{processing ? <button type="button" className="btn primary" disabled={busy} onClick={refreshStatus}>Actualiser le statut</button> : !done && <button type="submit" className="btn primary" disabled={busy || !file || result?.status === 'REJECTED'}>{busy ? <span className="spinner"/> : <Icon name="arrow" size={17}/>} Téléverser</button>}</footer></form></Modal>;
+        {stopped && <Notice tone="info">Envoi interrompu : le fichier n’a pas été enregistré.</Notice>}
+        {uploading && file && <UploadProgressBar sent={sent} total={file.size}/>}
+        </div>{Boolean(error) && <ErrorNotice error={error}/>}<footer className="modal-footer">{uploading && file && sent < file.size ? <button key="stop" type="button" className="btn secondary" onClick={() => sending.current?.abort()}>Interrompre l’envoi</button> : <button key="close" type="button" className="btn secondary" disabled={busy} onClick={onClose}>{done ? 'Fermer' : 'Annuler'}</button>}{processing ? <button type="button" className="btn primary" disabled={busy} onClick={refreshStatus}>Actualiser le statut</button> : !done && <button type="submit" className="btn primary" disabled={busy || !file || result?.status === 'REJECTED'}>{busy ? <span className="spinner"/> : <Icon name="arrow" size={17}/>} Téléverser</button>}</footer></form></Modal>;
+}
+
+/** Tant que des octets partent : la part envoyée. Ensuite le serveur contrôle et enregistre, sans qu'il puisse dire où il en est. */
+function UploadProgressBar({ sent, total }: { sent: number; total: number }) {
+    if (sent < total) {
+        const percent = Math.floor(sent / total * 100);
+        return <div className="upload-progress"><progress max={total} value={sent} aria-label="Envoi du fichier"/><p><strong>{percent} %</strong> · {formatBytes(sent)} / {formatBytes(total)}</p></div>;
+    }
+    return <div className="upload-progress"><progress aria-label="Contrôle du fichier"/><p role="status">Fichier envoyé. Contrôle antivirus et enregistrement en cours : ne fermez pas cette page.</p></div>;
 }
 
 /** Un fichier déposé par erreur sort du compte sans être effacé : il reste dans la liste, « Écarté », avec le motif au journal. */

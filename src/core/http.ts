@@ -8,15 +8,20 @@ export interface RequestOptions {
     signal?: AbortSignal;
     idempotencyKey?: string;
     responseType?: 'json' | 'blob';
+    /** Aucun délai global : le serveur prépare quelque chose de gros (paquet d'archive) et peut mettre des minutes à répondre. */
+    patient?: boolean;
 }
+/** Les octets déjà partis, sur la taille du fichier. */
+export type UploadProgress = (sent: number, total: number) => void;
 export interface Transport {
     request<T>(path: string, options?: RequestOptions): Promise<T>;
     upload?<T>(path: string, file: File, fields: Record<string, string>, idempotencyKey: string, signal?: AbortSignal): Promise<T>;
-    uploadStream?<T>(path: string, file: File, query: Record<string, string>, idempotencyKey: string, signal?: AbortSignal): Promise<T>;
+    uploadStream?<T>(path: string, file: File, query: Record<string, string>, idempotencyKey: string, signal?: AbortSignal, onProgress?: UploadProgress): Promise<T>;
 }
 export class HttpTransport implements Transport {
     private controllers = new Set<AbortController>();
-    constructor(private base: string, private token: () => Promise<string | null>, private unauthorized: () => void, private fetcher: typeof fetch = fetch.bind(globalThis), private timeoutMs = 20000) {
+    constructor(private base: string, private token: () => Promise<string | null>, private unauthorized: () => void, private fetcher: typeof fetch = fetch.bind(globalThis), private timeoutMs = 20000,
+        private createXhr: (() => XMLHttpRequest) | null = typeof XMLHttpRequest === 'undefined' ? null : () => new XMLHttpRequest()) {
         if (!base.startsWith('/api/') || base.includes('?') || base.includes('#') || base.includes('..') || base.endsWith('/'))
             throw new Error('API relative de même origine requise.');
     }
@@ -25,8 +30,8 @@ export class HttpTransport implements Transport {
             c.abort();
         this.controllers.clear();
     }
-    private async perform<T>(path: string, init: RequestInit, correlationId: string, controller: AbortController, uncertainOnWrite: boolean, ingestionResponse = false, binary = false): Promise<T> {
-        const response = await this.fetcher(this.base + path, init);
+    private async perform<T>(path: string, init: RequestInit, correlationId: string, controller: AbortController, uncertainOnWrite: boolean, ingestionResponse = false, binary = false, send: typeof fetch = this.fetcher): Promise<T> {
+        const response = await send(this.base + path, init);
         const id = response.headers.get('X-Correlation-Id') || correlationId;
         if (response.status === 401) {
             // Expiring the session aborts all requests, including this response body.
@@ -78,7 +83,7 @@ export class HttpTransport implements Transport {
         options.signal?.addEventListener('abort', relay, { once: true });
         if (options.signal?.aborted)
             controller.abort();
-        const timer = setTimeout(() => controller.abort(), options.responseType === 'blob' ? Math.max(this.timeoutMs, 120000) : this.timeoutMs);
+        const timer = options.patient ? undefined : setTimeout(() => controller.abort(), options.responseType === 'blob' ? Math.max(this.timeoutMs, 120000) : this.timeoutMs);
         const correlationId = crypto.randomUUID();
         try {
             const token = await this.token();
@@ -150,7 +155,7 @@ export class HttpTransport implements Transport {
      * Envoi d'un fichier **en flux** : le corps de la requête est le fichier lui-même (PUT), que le navigateur lit sur le disque au fil de l'eau, sans le charger en mémoire. Aucune limite de taille
      * et aucun délai global : un envoi de plusieurs Gio dure des heures ; il s'arrête si la personne l'annule (`signal`) ou si la connexion tombe. Le nom du fichier et le rôle passent en paramètres.
      */
-    async uploadStream<T>(path: string, file: File, params: Record<string, string>, idempotencyKey: string, signal?: AbortSignal): Promise<T> {
+    async uploadStream<T>(path: string, file: File, params: Record<string, string>, idempotencyKey: string, signal?: AbortSignal, onProgress?: UploadProgress): Promise<T> {
         if (!path.startsWith('/') || path.startsWith('//') || path.includes('..') || path.includes('?') || /[\\\r\n]/.test(path))
             throw new Error('Chemin API interdit.');
         if (!/^[A-Za-z0-9._:-]{1,128}$/.test(idempotencyKey))
@@ -173,7 +178,8 @@ export class HttpTransport implements Transport {
             if (controller.signal.aborted)
                 throw new DOMException('Aborted', 'AbortError');
             return await this.perform<T>(path + query(params), { method: 'PUT', credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer', signal: controller.signal,
-                headers: { Accept: 'application/json', Authorization: `Bearer ${token}`, 'X-Correlation-Id': correlationId, 'Idempotency-Key': idempotencyKey, 'Content-Type': declared || 'application/octet-stream' }, body: file }, correlationId, controller, true, true);
+                headers: { Accept: 'application/json', Authorization: `Bearer ${token}`, 'X-Correlation-Id': correlationId, 'Idempotency-Key': idempotencyKey, 'Content-Type': declared || 'application/octet-stream' }, body: file }, correlationId, controller, true, true, false,
+                onProgress && this.createXhr ? progressFetch(this.createXhr, file.size, onProgress) : this.fetcher);
         }
         catch (error) {
             if (error instanceof ApiError)
@@ -187,6 +193,39 @@ export class HttpTransport implements Transport {
             signal?.removeEventListener('abort', relay);
         }
     }
+}
+/**
+ * `fetch` ne dit pas combien d'octets sont partis : quand l'écran veut une barre de progression, l'envoi passe par `XMLHttpRequest`, rendu sous la même forme qu'une réponse `fetch`.
+ * Une redirection ne peut pas y être interdite d'avance : une réponse venue d'une autre adresse est refusée (la politique de contenu limite déjà les connexions au même site).
+ */
+function progressFetch(create: () => XMLHttpRequest, size: number, onProgress: UploadProgress): typeof fetch {
+    return (input, init) => new Promise<Response>((resolve, reject) => {
+        const url = String(input), signal = init!.signal!;
+        const aborted = () => reject(new DOMException('Aborted', 'AbortError'));
+        const failed = () => reject(new TypeError('Envoi impossible.'));
+        if (signal.aborted)
+            return aborted();
+        const xhr = create();
+        const abort = () => xhr.abort();
+        const done = () => signal.removeEventListener('abort', abort);
+        xhr.open(init!.method!, url);
+        xhr.withCredentials = false;
+        for (const [name, value] of Object.entries(init!.headers as Record<string, string>))
+            xhr.setRequestHeader(name, value);
+        xhr.upload.onprogress = event => onProgress(Math.min(event.loaded, size), size);
+        xhr.upload.onload = () => onProgress(size, size);
+        xhr.onload = () => {
+            done();
+            const expected = new URL(url, globalThis.location?.href ?? 'http://localhost/').href;
+            if (xhr.status < 200 || (xhr.responseURL && xhr.responseURL !== expected))
+                return failed();
+            resolve(new Response(xhr.responseText || null, { status: xhr.status, headers: { 'X-Correlation-Id': xhr.getResponseHeader('X-Correlation-Id') ?? '' } }));
+        };
+        xhr.onerror = () => { done(); failed(); };
+        xhr.onabort = () => { done(); aborted(); };
+        signal.addEventListener('abort', abort, { once: true });
+        xhr.send(init!.body as Blob);
+    });
 }
 export function query(params: Record<string, string | number | null | undefined>): string {
     const q = new URLSearchParams();

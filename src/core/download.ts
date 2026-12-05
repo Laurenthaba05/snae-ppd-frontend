@@ -9,3 +9,10 @@ export function saveBlob(blob: Blob, fileName: string, revokeAfterMs = 1000): vo
     document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), revokeAfterMs);
 }
+
+/** Enregistre ce que sert une adresse du serveur : le navigateur l'écrit sur le disque au fil de l'eau, sans le charger en mémoire. */
+export function saveUrl(url: string, fileName: string): void {
+    const link = document.createElement('a');
+    link.href = url; link.download = fileName; link.rel = 'noopener';
+    document.body.appendChild(link); link.click(); link.remove();
+}

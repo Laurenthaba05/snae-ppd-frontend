@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     agentBody, agentProblems, emptyAgentForm, emptyFormatForm, emptyRightForm, formatBody, formatProblems, isAtRisk, isMediaType, normalizeMediaType, premisFileName, relationProblems,
-    requiresMotive, riskBadge, riskSummary, riskText, rightBody, rightProblems, evaluationProblems, oaisBadge, oaisGroups, oaisSummary, packageFileName, packageText
+    requiresMotive, riskBadge, riskSummary, riskText, rightBody, rightProblems, evaluationProblems, oaisBadge, oaisGroups, oaisSummary, packageText
 } from '../.test-build/preservationPlanning.js';
 
 test('Le type de média se réduit à sa forme comparable et se contrôle', () => {
@@ -105,7 +105,6 @@ test('Une évaluation exige une valeur reconnue et une justification', () => {
 });
 
 test('Un paquet se nomme par son profil, sa référence et son jour, et se résume en clair', () => {
-    assert.equal(packageFileName('DOC/2026 n°1', 'AIP', new Date('2026-10-10T12:00:00Z')), 'AIP-DOC_2026_n_1-20261010.zip');
     assert.equal(packageText({ files: 3, versions: 2, size: 2048 }), '3 fichiers, 2 versions, 2 Ko');
     assert.equal(packageText({ files: 1, versions: 1, size: 1024 }), '1 fichier, 1 version, 1 Ko');
 });

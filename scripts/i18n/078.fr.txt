@@ -1,0 +1,5 @@
+1	Contrôle du fichier
+2	Envoi du fichier
+3	Envoi interrompu : le fichier n’a pas été enregistré.
+4	Fichier envoyé. Contrôle antivirus et enregistrement en cours : ne fermez pas cette page.
+5	Interrompre l’envoi

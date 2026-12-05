@@ -1,0 +1,5 @@
+1	File check
+2	File upload
+3	Upload stopped: the file was not saved.
+4	File sent. Antivirus check and saving in progress: do not close this page.
+5	Stop the upload

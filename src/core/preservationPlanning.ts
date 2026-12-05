@@ -144,6 +144,8 @@ export type PackageProfile = 'AIP' | 'DIP';
 export interface PackageExport {
     id: string; documentId: string; profile: PackageProfile; format: string; fileName: string; size: number; sha256: string; files: number; versions: number; exportedById: string; exportedAt: string;
 }
+/** Un paquet préparé par le serveur, à enregistrer par son adresse tant qu'elle est valable. */
+export interface PackageLink { exportId: string; url: string; fileName: string; size: number; sha256: string; expiresAt: string }
 export const PROFILE_LABELS: Record<PackageProfile, string> = { AIP: 'Paquet d’archivage (AIP)', DIP: 'Paquet de diffusion (DIP)' };
 export const packageText = (p: Pick<PackageExport, 'files' | 'versions' | 'size'>): string =>
     `${p.files} fichier${p.files > 1 ? 's' : ''}, ${p.versions} version${p.versions > 1 ? 's' : ''}, ${formatBytes(p.size)}`;
@@ -188,7 +190,3 @@ export function evaluationProblems(status: string, justification: string): strin
     if (justification.trim().length < 10) problems.push('La justification est obligatoire (10 caractères au moins).');
     return problems;
 }
-
-/** Le nom sous lequel le paquet est enregistré : profil, référence du document, jour. */
-export const packageFileName = (reference: string, profile: string, now: Date = new Date()): string =>
-    `${profile}-${reference.replace(/[^A-Za-z0-9._-]+/g, '_')}-${now.toISOString().slice(0, 10).replace(/-/g, '')}.zip`;

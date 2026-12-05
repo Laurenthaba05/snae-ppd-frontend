@@ -5,6 +5,7 @@ import { DocumentIdentificationList, FormatIdentificationPanel } from './FormatI
 import { DocumentPdfaList, PdfaValidationPanel } from './PdfaValidation';
 import { manifestFileName } from '../core/iiifViewer';
 import React, { useState } from 'react';
+import { saveUrl } from '../core/download';
 import { useSession } from '../auth/session';
 import { Badge, Busy, Empty, ErrorNotice, Field, Modal, Notice, formatDate, useResource } from './components';
 import { useWorkspace } from './workspace';
@@ -14,8 +15,8 @@ import { formatBytes, formatDay } from '../core/format';
 import {
     ACT_LABELS, AGENT_LABELS, BASIS_LABELS, PERENNITY_LABELS, RELATION_LABELS, RISK_LABELS, agentBody, agentProblems, emptyAgentForm, emptyFormatForm, emptyRightForm, formatBody,
     formatProblems, premisFileName, relationProblems, riskBadge, riskSummary, riskText, rightBody, rightProblems, OAIS_STATUS_LABELS, PROFILE_LABELS, evaluationProblems, oaisBadge,
-    oaisGroups, oaisSummary, packageFileName, packageText,
-    type FileFormat, type FileRelation, type FormatRiskReport, type OaisDiagnostic, type OaisIndicator, type PackageExport, type PreservationAgent, type PreservationRight
+    oaisGroups, oaisSummary, packageText,
+    type FileFormat, type FileRelation, type FormatRiskReport, type OaisDiagnostic, type OaisIndicator, type PackageExport, type PackageLink, type PreservationAgent, type PreservationRight
 } from '../core/preservationPlanning';
 import type { DocumentFile, DocumentVersion } from '../core/types';
 
@@ -276,9 +277,13 @@ export function DocumentPremisPanel({ documentId, reference, canManage, canExpor
         if (blob) saveBlob(blob, premisFileName(reference));
     };
     const packagesQ = useResource<PackageExport[]>(s => canExport ? preservationPlanning!.packages(documentId, s) : Promise.resolve([]), `premis-packages:${documentId}:${canExport}:${revision}:${epoch}`);
+    const [preparing, setPreparing] = useState(false);
+    const [ready, setReady] = useState<PackageLink | null>(null);
     const exportPackage = async (profile: 'AIP' | 'DIP') => {
-        const blob = await action.run({ package: documentId, profile }, () => preservationPlanning!.downloadPackage(documentId, profile));
-        if (blob) { saveBlob(blob, packageFileName(reference, profile)); setRevision(n => n + 1); }
+        setReady(null); setPreparing(true);
+        const link = await action.run({ package: documentId, profile }, () => preservationPlanning!.preparePackage(documentId, profile));
+        setPreparing(false);
+        if (link) { saveUrl(link.url, link.fileName); setReady(link); setRevision(n => n + 1); }
     };
     return <section className="panel" aria-label="Description PREMIS">
         <div className="section-heading"><h3>Description PREMIS</h3>
@@ -336,6 +341,8 @@ export function DocumentPremisPanel({ documentId, reference, canManage, canExpor
                 <button type="button" className="btn small secondary" disabled={action.busy} onClick={() => exportPackage('AIP')}>Exporter un paquet d’archivage</button>
                 <button type="button" className="btn small secondary" disabled={action.busy} onClick={() => exportPackage('DIP')}>Exporter un paquet de diffusion</button>
             </span>
+            {preparing && <Notice tone="info">Préparation du paquet… Avec de gros fichiers audio ou vidéo, cela peut prendre plusieurs minutes : ne fermez pas cette page.</Notice>}
+            {ready && <Notice tone="info">Paquet prêt ({formatBytes(ready.size)}) : le téléchargement a commencé. <a href={ready.url} download={ready.fileName}>Enregistrer à nouveau</a></Notice>}
         </div>}
         {relating && <RelationDialog documentId={documentId} onClose={() => setRelating(false)} onDone={() => { setRelating(false); setRevision(n => n + 1); }} />}
         {granting && <RightDialog documentId={documentId} onClose={() => setGranting(false)} onDone={() => { setGranting(false); setRevision(n => n + 1); }} />}

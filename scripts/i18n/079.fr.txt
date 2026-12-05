@@ -1,0 +1,4 @@
+1	) : le téléchargement a commencé.
+2	Enregistrer à nouveau
+3	Paquet prêt (
+4	Préparation du paquet… Avec de gros fichiers audio ou vidéo, cela peut prendre plusieurs minutes : ne fermez pas cette page.

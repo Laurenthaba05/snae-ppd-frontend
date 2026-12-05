@@ -1,7 +1,7 @@
 import type { Transport } from '../core/http.js';
 import { query } from '../core/http.js';
 import { uuid } from '../core/validation.js';
-import type { FileFormat, FileRelation, FormatRiskReport, OaisDiagnostic, OaisIndicator, PackageExport, PreservationAgent, PreservationRight } from '../core/preservationPlanning.js';
+import type { FileFormat, FileRelation, FormatRiskReport, OaisDiagnostic, OaisIndicator, PackageExport, PackageLink, PreservationAgent, PreservationRight } from '../core/preservationPlanning.js';
 import type { MigratedCopy, MigrationCampaign, MigrationCampaignSummary, MigrationCandidates, MigrationConverter } from '../core/formatMigration.js';
 import type { FileIdentification, IdentificationRun, IdentificationStatus, IdentificationSummary } from '../core/formatIdentification.js';
 import type { FilePdfaValidation, PdfaRun, PdfaStatus, PdfaSummary } from '../core/pdfaValidation.js';
@@ -29,9 +29,9 @@ export class PreservationPlanningApi {
     retireRight(id: string, reason: string, key: string): Promise<PreservationRight> { return this.command('/preservation/rights/' + uuid(id) + '/retire', { reason }, key); }
     premis(documentId: string, signal?: AbortSignal): Promise<Blob> { return this.transport.request('/documents/' + uuid(documentId) + '/premis', { signal, responseType: 'blob' }); }
     packages(documentId: string, signal?: AbortSignal): Promise<PackageExport[]> { return this.transport.request('/documents/' + uuid(documentId) + '/preservation/packages', { signal }); }
-    /** Le paquet BagIt (ZIP) du document, assemblé par le serveur et inscrit à son registre. */
-    downloadPackage(documentId: string, profile: string, signal?: AbortSignal): Promise<Blob> {
-        return this.transport.request('/documents/' + uuid(documentId) + '/preservation/package' + query({ profile }), { signal, responseType: 'blob' });
+    /** Fait assembler le paquet BagIt (ZIP) du document, inscrit à son registre, et rend l'adresse où l'enregistrer : un paquet de plusieurs Gio ne passe pas par la mémoire du navigateur. */
+    preparePackage(documentId: string, profile: string, signal?: AbortSignal): Promise<PackageLink> {
+        return this.transport.request('/documents/' + uuid(documentId) + '/preservation/package-link' + query({ profile }), { method: 'POST', idempotencyKey: crypto.randomUUID(), patient: true, signal });
     }
     oaisDiagnostic(institutionId: string, signal?: AbortSignal): Promise<OaisDiagnostic> { return this.transport.request('/preservation/oais-diagnostic' + query({ institutionId }), { signal }); }
     evaluateOais(institutionId: string, indicator: string, status: string, justification: string, key: string): Promise<OaisIndicator> {
