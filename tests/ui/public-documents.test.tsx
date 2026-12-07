@@ -14,6 +14,7 @@ function client() { return {
     document: vi.fn().mockResolvedValue({ document: { id: DOC, title: 'Recette scanner', reference: 'RECETTE' }, files: [{ id: FILE, filename: 'recette.pdf', mediaType: 'application/pdf', size: 179500 }] }),
     reading: vi.fn().mockResolvedValue({ pageCount: 3, freePageCount: 1, previewPercent: 20, fullAccess: false, downloadAllowed: false }),
     image: vi.fn().mockResolvedValue(new Blob(['image'], { type: 'image/png' })),
+    veiled: vi.fn().mockResolvedValue(new Blob(['floue'], { type: 'image/png' })),
     layout: vi.fn().mockResolvedValue({ layout: { resultId: DOC, pageNumber: 1, unit: 'pixel', width: 100, height: 150, truncated: false, words: [{ text: 'ALPHA', x: 10, y: 20, width: 30, height: 10, confidence: 95, line: 1 }] } }),
     offer: vi.fn().mockResolvedValue({ tariff: null, currency: 'GNF', providers: [{ code: 'ORANGE_MONEY', label: 'Orange Money', available: false }, { code: 'PAYCARD', label: 'PayCard', available: false }] })
 }; }
@@ -41,20 +42,55 @@ it('ALPHA ouvre le document original sans exposer les outils OCR ni charger le P
     expect(api.image).toHaveBeenCalledWith(DOC, FILE, 1, false, expect.any(AbortSignal));
     expect(screen.queryByRole('link', { name: /Télécharger/ })).toBeNull();
 });
-it.each([[2, 'BRAVO'], [3, 'CHARLIE']])('la page %s reservee ne demande ni image ni positions', async (page, word) => {
+it('le document s’affiche en entier : la page gratuite est lisible, les autres sont floutées et jamais demandées en clair', async () => {
+    const api = client(); render(<PublicDocumentPage id={DOC} client={api as unknown as PublicDocumentsApi} />);
+    await screen.findByAltText('Aperçu du document, page 1');
+    await screen.findByAltText('Page 2 floutée'); await screen.findByAltText('Page 3 floutée');
+    expect(screen.getByText('Page 3 sur 3')).toBeTruthy();
+    expect(screen.getByText(/lisible\(s\) gratuitement, le reste est flouté/)).toBeTruthy();
+    expect(screen.getAllByText('Page réservée')).toHaveLength(2);
+    expect(api.image.mock.calls.map(call => call[2])).toEqual([1]);
+    expect(api.veiled.mock.calls.map(call => call[2]).sort()).toEqual([2, 3]);
+    expect(screen.queryByRole('link', { name: /Télécharger/ })).toBeNull();
+});
+it.each([[2, 'BRAVO'], [3, 'CHARLIE']])('la page %s reservee ne demande ni image lisible ni positions', async (page, word) => {
     history.replaceState(null, '', '/portail/documents/' + DOC + '?file=' + FILE + '&page=' + page + '&q=' + word);
     const api = client(); render(<PublicDocumentPage id={DOC} client={api as unknown as PublicDocumentsApi} />);
     await screen.findByRole('region', { name: 'Lecture intégrale réservée' });
-    expect(api.image).not.toHaveBeenCalled(); expect(api.layout).not.toHaveBeenCalled();
+    await screen.findByAltText('Page ' + page + ' floutée');
+    expect(api.image.mock.calls.map(call => call[2])).not.toContain(page); expect(api.layout).not.toHaveBeenCalled();
     expect(screen.getByRole('link', { name: 'Créer un compte' }).getAttribute('href')).toContain('retour=');
     await screen.findByText('Le tarif de ce type de document n’a pas encore été publié par la direction.');
     expect(screen.getByRole('button', { name: 'Payer avec Orange Money' }).hasAttribute('disabled')).toBe(true);
     expect(screen.getByRole('button', { name: 'Payer avec PayCard' }).hasAttribute('disabled')).toBe(true);
 });
-it('une page inexistante ne charge pas une autre page', async () => {
+it('une page inexistante est signalée sans en ouvrir une autre à sa place', async () => {
     history.replaceState(null, '', '/portail/documents/' + DOC + '?page=99');
     const api = client(); render(<PublicDocumentPage id={DOC} client={api as unknown as PublicDocumentsApi} />);
-    await screen.findByText('Cette page n’existe pas.'); expect(api.image).not.toHaveBeenCalled();
+    await screen.findByText('Cette page n’existe pas.');
+    expect(api.image.mock.calls.map(call => call[2])).not.toContain(99); expect(api.veiled.mock.calls.map(call => call[2])).not.toContain(99);
+});
+it('les pièces d’un document se suivent, et un accès payé rend tout lisible', async () => {
+    const OTHER = '33333333-3333-4333-8333-333333333333';
+    const api = client();
+    api.document.mockResolvedValue({ document: { id: DOC, title: 'Recette scanner', reference: 'RECETTE' }, files: [{ id: FILE, filename: 'a.pdf' }, { id: OTHER, filename: 'b.pdf' }] });
+    api.reading.mockResolvedValue({ pageCount: 2, freePageCount: 1, previewPercent: 20, fullAccess: true, downloadAllowed: false,
+        files: [{ id: FILE, pageCount: 2, freePageCount: 1 }, { id: OTHER, pageCount: 1, freePageCount: 0 }] });
+    render(<PublicDocumentPage id={DOC} client={api as unknown as PublicDocumentsApi} />);
+    await screen.findByAltText('Aperçu du document, page 3');
+    expect(screen.getByRole('heading', { name: 'b.pdf' })).toBeTruthy();
+    expect(screen.getByText(/tout est lisible/)).toBeTruthy();
+    expect(api.veiled).not.toHaveBeenCalled();
+    expect(api.image).toHaveBeenCalledWith(DOC, OTHER, 1, false, expect.any(AbortSignal));
+    expect(screen.queryByRole('region', { name: 'Lecture intégrale réservée' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Agrandir' }));
+    expect(screen.getByText('125 %')).toBeTruthy();
+});
+it('une page réservée se demande sans identifiants, par la route des images floues', async () => {
+    const fetcher = vi.fn().mockImplementation(async () => new Response('x', { status: 200 }));
+    await new PublicDocumentsApi(fetcher).veiled(DOC, FILE, 2);
+    expect(fetcher.mock.calls[0][0]).toBe('/api/v1/public/documents/' + DOC + '/files/' + FILE + '/pages/2/veiled');
+    expect(fetcher.mock.calls[0][1].credentials).toBe('omit');
 });
 it('le client omet les credentials anonymes et limite le cookie lecteur aux routes portail', async () => {
     const fetcher = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ items: [] }), { status: 200 }));

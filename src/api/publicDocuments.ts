@@ -6,7 +6,8 @@ export interface PublicDocument { id: string; title: string; reference: string; 
 export interface PublicFile { id: string; filename: string; mediaType: string; size: number }
 export interface PublicDocumentDetail { document: PublicDocument; files: PublicFile[] }
 export interface PublicDocumentsPage { items: PublicDocument[]; page: number; size: number; hasMore: boolean }
-export interface PublicReading { documentPageCount?: number; documentFreePageCount?: number; pageCount: number; freePageCount: number; previewPercent: number; fullAccess: boolean; downloadAllowed: boolean }
+export interface PublicReadingFile { id: string; pageCount: number; freePageCount: number }
+export interface PublicReading { documentPageCount?: number; documentFreePageCount?: number; pageCount: number; freePageCount: number; previewPercent: number; fullAccess: boolean; downloadAllowed: boolean; files?: PublicReadingFile[] }
 export interface DocumentOffer { mode?: 'DISABLED' | 'LOCAL_TEST'; tariff: { typeLabel: string; amountGnf: number; durationDays: number } | null; currency: string; providers: Array<{ code: string; label: string; available: boolean; reason: string }> }
 const id = (value: string) => { if (!UUID_RE.test(value)) throw new Error('Identifiant invalide.'); return value; };
 
@@ -28,4 +29,6 @@ export class PublicDocumentsApi {
     private file(documentId: string, fileId: string) { return '/' + id(documentId) + '/files/' + id(fileId); }
     reading(documentId: string, fileId: string, reader: boolean, signal?: AbortSignal): Promise<PublicReading> { return this.call(this.file(documentId, fileId) + '/reading', signal, false, reader); }
     image(documentId: string, fileId: string, page: number, reader: boolean, signal?: AbortSignal): Promise<Blob> { return this.call(this.file(documentId, fileId) + '/pages/' + page + '/image', signal, true, reader); }
+    /** L'image floue d'une page réservée : faite par le serveur, sans compte. */
+    veiled(documentId: string, fileId: string, page: number, signal?: AbortSignal): Promise<Blob> { return this.call(this.file(documentId, fileId) + '/pages/' + page + '/veiled', signal, true); }
 }

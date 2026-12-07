@@ -1,0 +1,9 @@
+1	Créez un compte lecteur et payez votre accès pour la lire. Vous reviendrez à ce document.
+2	Débloquer la lecture
+3	La suite du document est floutée
+4	Lecture du document
+5	lisible(s) gratuitement, le reste est flouté
+6	Page {n} floutée
+7	Page réservée
+8	page(s) ·
+9	tout est lisible
