@@ -63,7 +63,8 @@ it('l’API utilise le cookie et aucune identité de lecteur fournie par le navi
 it('une erreur de session est signalée sans afficher des alertes en cache',async()=>{
     const api=client();api.alerts.mockRejectedValue(new ApiError(401,'PORTAL_AUTH_REQUIRED','Session expirée'));
     render(<ReaderAccessAlertsPage client={api as unknown as DocumentPaymentsApi}/>);await screen.findByText('Session expirée');
-    expect(session.expired).toHaveBeenCalled();expect(screen.queryByRole('article')).toBeNull();
+    // expired() part d'un effet (useEffect) : le message peut être affiché avant que l'effet ait tourné, surtout sur une machine chargée.
+    await waitFor(()=>expect(session.expired).toHaveBeenCalled());expect(screen.queryByRole('article')).toBeNull();
 });
 it('la transition à l’expiration relit le serveur même si l’horloge du navigateur est décalée',async()=>{
     vi.useFakeTimers();vi.setSystemTime(new Date('2035-01-01T00:00:00Z'));
