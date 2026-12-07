@@ -1,0 +1,17 @@
+1	Account access
+2	Access sent to
+3	Access by e-mail
+4	No access has been sent to this account.
+5	Account created
+6	Last message not sent:
+7	Sending to
+8	The person has already chosen a password: nothing was sent.
+9	The person receives at this address their username and a temporary password, which they must change at first sign-in. You have nothing to pass on. If the message does not arrive, open their record, then “Send the access again”.
+10	The person receives at their work address their username and a temporary password, to be changed at first sign-in.
+11	The account or its address has changed since the request: nothing was sent.
+12	The identity provider is not responding: the message will be sent later.
+13	The access leaves within a minute, with a new temporary password.
+14	The access is sent by e-mail.
+15	person(s) receive by e-mail their username and a temporary password, to be changed at first sign-in. Sending takes a few minutes. If a message does not arrive, open the account record, then “Send the access again”.
+16	Send the access again
+17	A sign-in identity will be created with this account: the person will receive by e-mail their username and a temporary password.

@@ -95,4 +95,22 @@ describe('l’écran', () => {
         fireEvent.click(finish);
         expect(onClose).toHaveBeenCalledTimes(1);
     });
+
+    it('quand les accès partent par courriel, rien n’est à imprimer et la fenêtre se ferme', async () => {
+        const base = fixture.records.transport.request.getMockImplementation()!;
+        fixture.records.transport.request.mockImplementation(async (path: string) => {
+            const answer = await base(path) as Record<string, unknown>;
+            return path.endsWith('/commit') ? { ...answer, logins: [{ row: 2, name: 'Mariama Diallo', email: 'mariama@essai.test', temporaryPassword: null }] } : answer;
+        });
+        fixture.records.transport.upload.mockResolvedValue(preview([row(2, 'mariama@essai.test')]));
+        const onClose = vi.fn();
+        render(<UserImport initialInstitutionId={INST} onClose={onClose} onDone={vi.fn()} />);
+        await drop(csv('Prénom;Nom;Courriel;Rôle\nMariama;Diallo;mariama@essai.test;Lecteur'));
+        fireEvent.click(await screen.findByRole('button', { name: 'Créer 1 compte' }));
+        await screen.findByText(/reçoivent par courriel/);
+        expect(screen.queryByRole('button', { name: 'Imprimer les fiches' })).toBeNull();
+        expect(screen.queryByText(/identifiant habituel/)).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
 });

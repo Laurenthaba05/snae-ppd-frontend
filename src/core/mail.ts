@@ -27,6 +27,9 @@ export const ERROR_TEXT: Record<string, string> = {
     MAIL_MESSAGE_DEFERRED: 'Le serveur de courrier a différé le message.',
     MAIL_NOTIFICATION_CANCELLED: 'L’avis a été annulé après un changement des préférences, de l’adresse ou du compte destinataire.',
     MAIL_EXPIRED: 'Le courrier est trop ancien pour être encore envoyé.',
+    MAIL_ACCESS_ALREADY_CHOSEN: 'La personne a déjà choisi son mot de passe : rien n’a été envoyé.',
+    MAIL_ACCESS_ACCOUNT_CHANGED: 'Le compte ou son adresse a changé depuis la demande : rien n’a été envoyé.',
+    MAIL_ACCESS_DIRECTORY_UNAVAILABLE: 'Le fournisseur d’identité ne répond pas : l’envoi sera repris.',
     MAIL_SENDER_FAILED: 'L’envoi a échoué de façon inattendue.',
     MAIL_CYCLE_FAILED: 'Le dernier cycle d’envoi a échoué : une intervention technique est nécessaire.'
 };
@@ -34,7 +37,7 @@ export const errorText = (code: string | null): string => code ? (ERROR_TEXT[cod
 
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
-export const CATEGORY_LABELS: Record<string, string> = { PORTAIL: 'Portail des lecteurs', STAFF_NOTIFICATION: 'Notifications du personnel' };
+export const CATEGORY_LABELS: Record<string, string> = { PORTAIL: 'Portail des lecteurs', STAFF_NOTIFICATION: 'Notifications du personnel', ACCOUNT_ACCESS: 'Accès des comptes' };
 export const categoryLabel = (category: string): string => CATEGORY_LABELS[category] ?? 'Notification';
 
 /** L'état de l'envoi en une phrase : pas configuré, en pause, en retard, ou normal. */

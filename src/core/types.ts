@@ -27,8 +27,10 @@ export interface Department {
     status: string;
     version: number;
 }
-/** Un compte créé avec son identifiant de connexion. `temporaryPassword` n'est présent qu'à la création, jamais au rejeu de la même demande. */
-export interface CreatedLoginAccount { user: RecordEntity; username: string; temporaryPassword: string | null }
+/** Un compte créé avec son identifiant de connexion. `accessByMail` : les accès partent par courriel. Sinon `temporaryPassword` n'est présent qu'à la création, jamais au rejeu. */
+export interface CreatedLoginAccount { user: RecordEntity; username: string; temporaryPassword: string | null; accessByMail?: boolean }
+/** L'envoi des accès d'un compte à sa personne. */
+export interface AccessMail { available: boolean; state: 'AUCUN' | 'EN_ATTENTE' | 'ENVOYE' | 'ECHEC'; requestedAt: string | null; sentAt: string | null; errorCode: string | null }
 export interface UserOverview {
     total: number; active: number; inactive: number; suspended: number; archived: number;
     human: number; service: number; missingEmail: number; missingSso: number; missingName: number;

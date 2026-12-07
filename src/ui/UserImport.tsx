@@ -52,7 +52,10 @@ export function UserImport({ initialInstitutionId, onClose, onDone }: { initialI
     const [handedOver, setHandedOver] = useState(false);
     const key = useRef('');
 
-    const logins = result?.logins ?? [];
+    // seuls les mots de passe qui n’ont pas pu partir par courriel sont à remettre à la main
+    const created = result?.logins ?? [];
+    const logins = created.filter(login => login.temporaryPassword);
+    const mailed = created.length - logins.length;
     // tant que les mots de passe provisoires ne sont pas remis, rien ne doit les faire disparaître par mégarde
     const unsafe = logins.length > 0 && !handedOver;
     useEffect(() => {
@@ -135,6 +138,7 @@ export function UserImport({ initialInstitutionId, onClose, onDone }: { initialI
             </>}
             {result && <>
                 <Notice tone="info">{result.created.length} compte(s) créé(s).</Notice>
+                {mailed > 0 && <Notice tone="info">{mailed} personne(s) reçoivent par courriel leur identifiant et un mot de passe provisoire, à changer à la première connexion. L’envoi prend quelques minutes. Si un message n’arrive pas, ouvrez la fiche du compte puis « Renvoyer les accès ».</Notice>}
                 {logins.length > 0 ? <>
                     <Notice tone="warning">Chaque personne a son propre mot de passe provisoire. Il est affiché <b>cette seule fois</b> : imprimez les fiches maintenant et remettez chacune à son destinataire.</Notice>
                     <button type="button" className="btn primary" onClick={() => window.print()}><Icon name="download" size={16} />Imprimer les fiches</button>
@@ -144,7 +148,7 @@ export function UserImport({ initialInstitutionId, onClose, onDone }: { initialI
                     </table></div>
                     <label className="imp-check"><input type="checkbox" checked={handedOver} onChange={e => setHandedOver(e.target.checked)} />J’ai imprimé ou remis ces identifiants</label>
                     <LoginSlips logins={logins} />
-                </> : <p className="imp-note">Les personnes se connectent avec leur identifiant habituel.</p>}
+                </> : mailed === 0 && <p className="imp-note">Les personnes se connectent avec leur identifiant habituel.</p>}
             </>}
             {Boolean(error) && <ErrorNotice error={error} />}
         </div>

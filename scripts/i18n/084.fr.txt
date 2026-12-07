@@ -1,0 +1,17 @@
+1	Accès des comptes
+2	Accès envoyés à
+3	Accès par courriel
+4	Aucun accès n’a été envoyé à ce compte.
+5	Compte créé
+6	Dernier envoi non parti :
+7	Envoi en cours à
+8	La personne a déjà choisi son mot de passe : rien n’a été envoyé.
+9	La personne reçoit à cette adresse son identifiant et un mot de passe provisoire, qu’elle devra changer à sa première connexion. Vous n’avez rien à transmettre. Si le message n’arrive pas, ouvrez sa fiche puis « Renvoyer les accès ».
+10	La personne reçoit à son adresse professionnelle son identifiant et un mot de passe provisoire, à changer à la première connexion.
+11	Le compte ou son adresse a changé depuis la demande : rien n’a été envoyé.
+12	Le fournisseur d’identité ne répond pas : l’envoi sera repris.
+13	Les accès partent dans la minute, avec un nouveau mot de passe provisoire.
+14	Les accès partent par courriel.
+15	personne(s) reçoivent par courriel leur identifiant et un mot de passe provisoire, à changer à la première connexion. L’envoi prend quelques minutes. Si un message n’arrive pas, ouvrez la fiche du compte puis « Renvoyer les accès ».
+16	Renvoyer les accès
+17	Un identifiant de connexion sera créé avec ce compte : la personne recevra par courriel son identifiant et un mot de passe provisoire.

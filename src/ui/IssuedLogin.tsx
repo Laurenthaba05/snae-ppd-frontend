@@ -4,13 +4,21 @@ import { Icon } from './icons';
 import type { CreatedLoginAccount } from '../core/types';
 
 /**
- * Ce qu'il faut transmettre à la personne dont le compte vient d'être créé avec son identifiant de connexion. Le mot de passe provisoire n'existe que dans cette fenêtre :
- * il n'est gardé ni par l'écran ni par le serveur, et la fenêtre ne se ferme que sur un geste explicite.
+ * La suite d'une création de compte avec son identifiant de connexion. Quand le courrier est réglé, les accès partent à la personne et il n'y a rien à transmettre. Sinon le mot de
+ * passe provisoire n'existe que dans cette fenêtre : il n'est gardé ni par l'écran ni par le serveur, et elle ne se ferme que sur un geste explicite.
  */
 export function IssuedLogin({ account, onClose }: { account: CreatedLoginAccount; onClose: () => void }) {
     const [copied, setCopied] = useState<boolean | null>(null);
     const password = account.temporaryPassword;
     const copy = () => { navigator.clipboard.writeText(password!).then(() => setCopied(true), () => setCopied(false)); };
+    if (account.accessByMail)
+        return <Modal title="Compte créé" subtitle="Les accès partent par courriel." onClose={onClose}>
+            <div className="issued-login">
+                <dl><dt>Adresse de connexion</dt><dd>{account.username}</dd></dl>
+                <Notice tone="info">La personne reçoit à cette adresse son identifiant et un mot de passe provisoire, qu’elle devra changer à sa première connexion. Vous n’avez rien à transmettre. Si le message n’arrive pas, ouvrez sa fiche puis « Renvoyer les accès ».</Notice>
+            </div>
+            <footer className="modal-footer"><button type="button" className="btn primary" onClick={onClose}>Terminer</button></footer>
+        </Modal>;
     return <Modal title="Compte et identifiant créés" subtitle="Voici ce qu’il faut transmettre à la personne." onClose={onClose} locked>
         <div className="issued-login">
             <dl>

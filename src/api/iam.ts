@@ -5,7 +5,7 @@ import { uuid } from '../core/validation.js';
 import type { PermissionAttribution } from '../core/permissionGroups.js';
 import { parseMemberPage } from '../core/userGroups.js';
 import type { UserGroup, GroupMember } from '../core/userGroups.js';
-import type { Me, Page, Catalog, RecordEntity, RolePermissions, Permission, Assignment, Delegation, Change, Impact, Summary, DepartmentImpact, Role } from '../core/types.js';
+import type { Me, Page, Catalog, RecordEntity, RolePermissions, Permission, Assignment, Delegation, Change, Impact, Summary, DepartmentImpact, Role, AccessMail } from '../core/types.js';
 export class IamApi {
     constructor(readonly transport: Transport) { }
     async me(signal?: AbortSignal): Promise<Me> { return parseMe(await this.transport.request('/iam/me', { signal })); }
@@ -16,7 +16,9 @@ export class IamApi {
     get<T>(catalog: Catalog, id: string, signal?: AbortSignal): Promise<T> { return this.transport.request('/iam/' + catalog + '/' + uuid(id), { signal }); }
     async permissions(page = 0, signal?: AbortSignal, search = ''): Promise<Page<Permission>> { return parsePage<Permission>(await this.transport.request('/iam/permissions' + query({ page, size: 100, ...(search.trim()?{q:search.trim()}:{}) }), { signal })); }
     /** L'installation permet-elle de créer l'identifiant de connexion en même temps que le compte ? */
-    loginAccounts(signal?: AbortSignal): Promise<{ enabled: boolean }> { return this.transport.request('/iam/login-accounts', { signal }); }
+    loginAccounts(signal?: AbortSignal): Promise<{ enabled: boolean; accessByMail?: boolean }> { return this.transport.request('/iam/login-accounts', { signal }); }
+    accessMail(id: string, signal?: AbortSignal): Promise<AccessMail> { return this.transport.request(`/iam/users/${uuid(id)}/access-mail`, { signal }); }
+    sendAccess(id: string, key: string): Promise<AccessMail> { return this.transport.request(`/iam/users/${uuid(id)}/access-mail`, { method: 'POST', idempotencyKey: key }); }
     /** Tous les rôles actifs, pour le choix à la création d'un compte (au-delà de 1 000 rôles, une erreur explicite plutôt qu'une liste incomplète). */
     async allActiveRoles(signal?: AbortSignal): Promise<Role[]> {
         const all: Role[] = [];

@@ -11,7 +11,8 @@ export interface ExtractionReview {expectedDocumentVersion:number;accept:boolean
 export interface Capabilities {importsEnabled:boolean;extractionEnabled:boolean;workerEnabled:boolean;maxImportBytes:number;maxImportRows:number;userLoginsCreated?:boolean}
 export type { ImportableRole };
 /** Le mot de passe provisoire d'un compte importé : donné par la seule confirmation, jamais redemandable. */
-export interface IssuedLogin {row:number;name:string;email:string;temporaryPassword:string}
+/** `temporaryPassword` est absent quand les accès partent par courriel à la personne. */
+export interface IssuedLogin {row:number;name:string;email:string;temporaryPassword:string|null}
 export type UserImportPreview = ImportPreview & {logins?:IssuedLogin[]};
 export type AcquisitionOperationType = 'IMPORT'|'EXTRACTION';
 export interface AcquisitionOperation { id:string;type:AcquisitionOperationType;kind:string|null;state:string;createdAt:string;updatedAt:string;

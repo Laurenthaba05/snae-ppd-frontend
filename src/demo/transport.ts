@@ -89,6 +89,10 @@ export class DemoTransport implements Transport {
         else if (kind === 'users' && action === 'delegations') {
             result = page(this.delegations.filter(d => d.delegantId === id || d.delegataireId === id));
         }
+        else if (kind === 'users' && action === 'access-mail' && method === 'GET') {
+            // la démonstration n’envoie aucun courrier
+            result = { available: false, state: 'AUCUN', requestedAt: null, sentAt: null, errorCode: null };
+        }
         else if (kind === 'users' && action === 'access-summary') {
             result = { user: this.users.find(u => u.id === id), effectiveAccountActive: true, effectiveDirectGrants: this.assignments.filter(a => a.userId === id && a.status === 'ACTIF').length, effectiveDelegatedGrants: 0, scheduledAssignments: 0, distinctPermissions: 2, delegationsWithChangedRole: 0, observedAt: stamp() };
         }
