@@ -163,8 +163,8 @@ const statusChip = (doc: RecordDocument): { label: string; tone: string } => {
 };
 
 /** `creates` : le geste ouvre directement le formulaire de création, et n'est proposé qu'à qui peut créer. */
-const quickActions: Array<{ route: string; icon: string; label: string; tone: string; creates?: string }> = [
-    { route: 'documents', icon: 'upload', label: 'Ajouter un document', tone: 'primary', creates: 'DOCUMENT_CREATE' },
+const quickActions: Array<{ route: string; icon: string; label: string; tone: string; creates?: string; hint?: string }> = [
+    { route: 'documents', icon: 'upload', label: 'Ajouter un document', tone: 'primary', creates: 'DOCUMENT_CREATE', hint: 'Texte, image, son, vidéo' },
     { route: 'numerisation', icon: 'scanner', label: 'Numériser un lot', tone: 'mint' },
     { route: 'dossiers', icon: 'folderPlus', label: 'Créer un dossier', tone: 'sand', creates: 'DOSSIER_CREATE' },
     { route: 'versements', icon: 'download', label: 'Nouveau versement', tone: 'sand' },
@@ -225,7 +225,7 @@ export function HomeView({ data, loading, name, canGo, canCreate = () => true }:
 
         {actions.length > 0 && <section className="db-card hm-card dv-card hm-quick" aria-label="Actions rapides">
             <div className="hm-card-head"><div className="dv-card-title"><h2>Actions rapides</h2><p>Les gestes les plus fréquents</p></div></div>
-            <div className="db-quick">{actions.map(action => <button key={action.label} type="button" className={'db-quick-btn hm-q ' + action.tone} onClick={() => navigate('/app/' + action.route + (action.creates ? '?nouveau=1' : ''))}><Icon name={action.icon} size={20} />{action.label}</button>)}</div>
+            <div className="db-quick">{actions.map(action => <button key={action.label} type="button" className={'db-quick-btn hm-q ' + action.tone} onClick={() => navigate('/app/' + action.route + (action.creates ? '?nouveau=1' : ''))}><Icon name={action.icon} size={20} />{action.hint ? <span className="hm-q-text">{action.label} <small>{action.hint}</small></span> : action.label}</button>)}</div>
         </section>}
 
         <section className="hm-kpis dv-kpis" aria-label="Indicateurs clés">

@@ -330,6 +330,8 @@
 .db-quick-btn.hm-q.primary:hover:not(:disabled){background:#134a33}
 .db-quick-btn.hm-q.mint svg{color:#17573d}.db-quick-btn.hm-q.sand svg{color:#8a6a14}.db-quick-btn.hm-q.sky svg{color:#1d4d87}
 .db-quick-btn.hm-q:disabled{opacity:.5}
+.hm-q-text{display:flex;flex-direction:column;align-items:flex-start;line-height:1.25;text-align:left}
+.hm-q-text small{font-size:12px;font-weight:500}
 .hm-bottom{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr) minmax(0,1.1fr) minmax(0,.9fr);gap:16px;align-items:stretch}
 .hm-banner{position:relative;min-height:190px;border-radius:14px;overflow:hidden;padding:28px 24px;background:linear-gradient(90deg,#eef2ee 0,#eef2ee 38%,rgba(238,242,238,0) 72%),linear-gradient(0deg,rgba(10,44,32,.55),rgba(10,44,32,0) 55%),url(/dashboard/mountain.jpg) right center/cover no-repeat}
 .hm-banner p{position:relative;max-width:270px;margin:0;font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:21px;line-height:1.3;color:#1f4a40}

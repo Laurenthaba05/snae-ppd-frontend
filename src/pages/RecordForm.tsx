@@ -11,6 +11,7 @@ import { DossierName } from '../ui/names';
 import { CodeField } from '../ui/CodeField';
 import { text, uuid } from '../core/validation';
 import { can } from '../core/policy';
+import { formatBytes } from '../core/format';
 import type { RecordCatalog, DocumentType, Dossier, ClassificationNode } from '../core/types';
 const id = (x: string) => x.trim() ? uuid(x.trim()) : null;
 /** Un choix obligatoire non fait se dit par son nom. */
@@ -107,7 +108,7 @@ export function RecordForm({ kind, parent, onClose, onCreated }: {
     return <>
         <CommandDialog names={names} title={kind === 'documents' ? 'Créer un document' : parent ? 'Créer un sous-dossier' : 'Créer un dossier'} description="Création dans le périmètre autorisé, sans droit implicite." path={'/' + kind} method="POST" api={records!} build={build} onClose={onClose} onSuccess={data => onCreated(data, file)}>
         {parent && <p className="span2"><small>Sous-dossier de <strong>{parent.reference} · {parent.title}</strong> : il reste dans la même institution et le même service, et n’est jamais moins confidentiel que lui.</small></p>}
-        {kind === 'documents' && <Field label="Fichier" wide hint={file ? 'Sélectionné : ' + file.name + ' — téléversé sur la version 1 juste après la création.' : 'Facultatif. Choisi en premier, il propose le titre.'}><input type="file" onChange={e => chooseFile(e.target.files?.[0] ?? null)}/></Field>}
+        {kind === 'documents' && <Field label="Fichier à archiver" wide hint={file ? 'Sélectionné : ' + file.name + ' (' + formatBytes(file.size) + ') — envoyé juste après la création.' : 'Texte, image, son ou vidéo : tous les formats sont acceptés. Facultatif ; choisi en premier, il propose le titre.'}><input type="file" onChange={e => chooseFile(e.target.files?.[0] ?? null)}/></Field>}
         <Field label="Titre *" wide><input value={title} onChange={e => setTitle(e.target.value)} required maxLength={500}/></Field>
         <CodeField kind={kind === 'documents' ? 'DOCUMENT' : 'DOSSIER'} institutionId={institutionId} departmentId={departmentId || null} parentId={kind === 'documents' ? dossierId || null : parent?.id ?? null} classementId={classificationNodeId || null} value={reference} onChange={setReference} label="Cote ou référence *" maxLength={150}/>
         <Field label="Institution *"><InstitutionChoice value={institutionId} disabled={!!parent} onChange={v => { setInstitutionId(v); setDepartmentId(''); setClassificationNodeId(''); setDossierId(''); }}/></Field>

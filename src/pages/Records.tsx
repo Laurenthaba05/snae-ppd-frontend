@@ -43,7 +43,7 @@ const recordMeta: Record<RecordCatalog, {
     icon: string;
     description: string;
 }> = {
-    documents: { name: 'Documents', singular: 'document', icon: 'document', description: 'Tous vos documents, avec leur cote, leur statut et leur confidentialité.' },
+    documents: { name: 'Documents', singular: 'document', icon: 'document', description: 'Vos textes, images, sons et vidéos, avec leur cote, leur statut et leur confidentialité.' },
     dossiers: { name: 'Dossiers', singular: 'dossier', icon: 'archive', description: 'Les dossiers qui regroupent vos documents.' }
 };
 

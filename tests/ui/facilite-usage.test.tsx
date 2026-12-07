@@ -32,7 +32,8 @@ beforeEach(() => {
 it('depuis l’accueil, « Ajouter un document » et « Créer un dossier » ouvrent directement le formulaire', () => {
     render(<HomeView data={null} loading={false} name="Mariama" canGo={() => true} />);
     const quick = screen.getByRole('region', { name: 'Actions rapides' });
-    fireEvent.click(within(quick).getByRole('button', { name: 'Ajouter un document' }));
+    // le raccourci dit aussi ce qu’on peut y déposer
+    fireEvent.click(within(quick).getByRole('button', { name: /^Ajouter un document.*Texte, image, son, vidéo$/ }));
     expect(navigate).toHaveBeenLastCalledWith('/app/documents?nouveau=1');
     fireEvent.click(within(quick).getByRole('button', { name: 'Créer un dossier' }));
     expect(navigate).toHaveBeenLastCalledWith('/app/dossiers?nouveau=1');
@@ -43,7 +44,7 @@ it('depuis l’accueil, « Ajouter un document » et « Créer un dossier » ouv
 it('l’accueil ne propose que les gestes permis, et les place avant les chiffres', () => {
     const view = render(<HomeView data={null} loading={false} name="Mariama" canGo={() => true} canCreate={() => false} />);
     const quick = screen.getByRole('region', { name: 'Actions rapides' });
-    expect(within(quick).queryByRole('button', { name: 'Ajouter un document' })).toBeNull();
+    expect(within(quick).queryByRole('button', { name: /^Ajouter un document/ })).toBeNull();
     expect(within(quick).queryByRole('button', { name: 'Créer un dossier' })).toBeNull();
     expect(within(quick).getByRole('button', { name: 'Recherche avancée' })).toBeTruthy();
     const indicators = screen.getByRole('region', { name: 'Indicateurs clés' });
@@ -97,6 +98,7 @@ it('le formulaire montre d’abord l’essentiel : le fichier en tête, le reste
     for (const label of [/^Titre/, /^Confidentialité/]) expect(more.contains(within(dialog).getByLabelText(label, { selector: 'input,select' }))).toBe(false);
     const inputs = Array.from(dialog.querySelectorAll('form input, form select'));
     expect((inputs[0] as HTMLInputElement).type).toBe('file');
+    expect(dialog.textContent).toContain('Texte, image, son ou vidéo : tous les formats sont acceptés.');
 });
 
 it('« Voir mes tâches » mène à la boîte des tâches, et aucun lien ne promet ce qui n’existe pas', () => {

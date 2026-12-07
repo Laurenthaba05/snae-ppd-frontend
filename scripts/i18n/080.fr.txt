@@ -1,0 +1,5 @@
+1	) — envoyé juste après la création.
+2	Fichier à archiver
+3	Texte, image, son ou vidéo : tous les formats sont acceptés. Facultatif ; choisi en premier, il propose le titre.
+4	Texte, image, son, vidéo
+5	Vos textes, images, sons et vidéos, avec leur cote, leur statut et leur confidentialité.

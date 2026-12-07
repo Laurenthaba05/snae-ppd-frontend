@@ -1,0 +1,5 @@
+1	) — sent right after creation.
+2	File to archive
+3	Text, image, sound or video: all formats are accepted. Optional; chosen first, it suggests the title.
+4	Text, image, sound, video
+5	Your texts, images, sounds and videos, with their reference, status and confidentiality.

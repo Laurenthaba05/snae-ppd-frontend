@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 9272 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 9277 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -212,6 +212,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "(TIFF, JPEG ou PNG, une par page)": "(TIFF, JPEG or PNG, one per page)",
     "(unité inactive)": "(inactive unit)",
     "(version": "(version",
+    ") — envoyé juste après la création.": ") — sent right after creation.",
     ") : elle ne se modifie pas et ne s’annule pas seule. La remise exige la convention, l’assurance et un constat d’état de départ récent ; le retour exige un constat d’état. Voir l’onglet « Prêts et expositions » du bien.": "): it cannot be modified or cancelled on its own. Handover requires the agreement, the insurance and a recent departure condition report; return requires a condition report. See the “Loans and exhibitions” tab of the item.",
     ") : le téléchargement a commencé.": "): the download has started.",
     ") × gravité": ") × severity",
@@ -4169,6 +4170,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Fichier": "File",
     "Fichier *": "File *",
     "Fichier / document": "File / document",
+    "Fichier à archiver": "File to archive",
     "Fichier absent de la sélection": "File missing from the selection",
     "Fichier altéré, trop volumineux ou non pris en charge : état explicite": "File altered, too large or unsupported: explicit state",
     "Fichier bloqué": "File blocked",
@@ -8503,6 +8505,8 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Texte validé seulement": "Validated text only",
     "Texte validé, et texte jugé fiable signalé « non vérifié »": "Validated text, and text judged reliable flagged “unverified”",
     "Texte, année et numéro (ARC-AAAA-0001)": "Text, year and number (ARC-YYYY-0001)",
+    "Texte, image, son ou vidéo : tous les formats sont acceptés. Facultatif ; choisi en premier, il propose le titre.": "Text, image, sound or video: all formats are accepted. Optional; chosen first, it suggests the title.",
+    "Texte, image, son, vidéo": "Text, image, sound, video",
     "Textes de référence": "Reference texts",
     "textes dérivés": "derived texts",
     "textes dérivés vidés": "derived texts emptied",
@@ -9218,6 +9222,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Volumétrie": "Volumetrics",
     "vont être détruits, un par un, chacun avec son certificat de destruction. Cette opération ne peut pas être annulée.": "are going to be destroyed, one by one, each with its destruction certificate. This operation cannot be undone.",
     "vont être remis à": "are going to be handed over to",
+    "Vos textes, images, sons et vidéos, avec leur cote, leur statut et leur confidentialité.": "Your texts, images, sounds and videos, with their reference, status and confidentiality.",
     "Votre accès a été révoqué": "Your access has been revoked",
     "Votre accès a expiré le": "Your access expired on",
     "Votre accès a expiré. Pour reprendre la lecture intégrale, renouvelez-le avec un nouveau paiement confirmé. L’aperçu gratuit reste disponible, sans téléchargement.": "Your access has expired. To resume full reading, renew it with a new confirmed payment. The free preview remains available, with no download.",
