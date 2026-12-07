@@ -3,6 +3,7 @@ import type { AcquisitionApi, AcquisitionOperation, AcquisitionOperationType, Ac
 import { Busy, Empty, ErrorNotice, Field, Pagination, formatDate, useResource } from './components';
 import { useWorkspace } from './workspace';
 import { navigate } from './navigation';
+import { ocrErrorText } from '../core/ocrJobs';
 
 export const acquisitionStates: Record<string,string> = { PREVIEW:'À confirmer',EXPIRED:'Aperçu expiré',COMMITTED:'Import réalisé',CANCELLED:'Annulé',
     QUEUED:'En attente',RUNNING:'Extraction en cours',TO_REVIEW:'À relire',REVIEWED:'Examen enregistré',FAILED:'Échec' };
@@ -22,7 +23,7 @@ export function OperationEvents({api,type,id}:{api:AcquisitionApi;type:Acquisiti
             {q.data.items.length?<ol className="acq-events">{q.data.items.map(x=><li key={x.id}>
                 <strong>{actions[x.action]??x.action}</strong><div>{formatDate(x.occurredAt)} · {x.performedBy}</div>
                 {x.decision&&<p>Décision : {x.decision==='ACCEPTED'?'Acceptée':x.decision==='REJECTED'?'Rejetée':x.decision}</p>}
-                {x.reason&&<p>Motif : {x.reason}</p>}{x.resultCode&&<small>{codes[x.resultCode]??x.resultCode}</small>}
+                {x.reason&&<p>Motif : {x.reason}</p>}{x.resultCode&&<small>{codes[x.resultCode]??ocrErrorText(x.resultCode)}</small>}
             </li>)}</ol>:<Empty title="Aucun événement enregistré"/>}
             <Pagination page={page} hasMore={q.data.hasMore} count={q.data.items.length} onChange={setPage}/>
         </>}
@@ -64,7 +65,7 @@ export function AcquisitionHistory({api}:{api:AcquisitionApi}) {
                 <p>Créée le {formatDate(item.createdAt)} · mise à jour le {formatDate(item.updatedAt)}</p>
                 {item.rowCount!==null&&<p>{item.rowCount} lignes · {item.createdCount} notices créées{item.valid===false?' · erreurs à corriger':''}</p>}
                 {item.state==='EXPIRED'&&<p>L’aperçu a expiré : relisez le résultat, puis préparez un nouvel import corrigé si nécessaire.</p>}
-                {item.errorCode&&<p>{codes[item.errorCode]??item.errorCode}</p>}
+                {item.errorCode&&<p>{codes[item.errorCode]??ocrErrorText(item.errorCode)}</p>}
                 {!item.canResume&&<p>{item.kind==='UTILISATEURS'?'Un import de comptes se fait depuis l’écran Utilisateurs. Le journal reste consultable.':'Le fichier source n’est plus disponible ou vérifié. Le journal reste consultable.'}</p>}
                 <div className="acq-actions"><button className="btn secondary" onClick={()=>setSelected(current=>current?.id===item.id&&current.type===item.type?null:item)} aria-expanded={selected?.id===item.id}>Voir le journal</button>
                     <button className="btn" disabled={!item.canResume} onClick={()=>navigate('/app/acquisition?tab='+(item.type==='IMPORT'?'imports':'extraction')+'&operationId='+encodeURIComponent(item.id))}>Ouvrir le traitement</button></div>

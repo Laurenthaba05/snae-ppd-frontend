@@ -13,6 +13,7 @@ import { Icon } from './icons';
 import { importPageRows, type ImportOutcome } from './pageImportRunner';
 import { printHtml } from './printHtml';
 import { elementName } from '../core/format';
+import { errorText } from '../core/errors';
 
 /* ---------- Impression des feuilles séparatrices ---------- */
 /** Imprime les feuilles depuis un cadre invisible de la page (aucune fenêtre n'est ouverte : rien à autoriser, rien qui partage l'origine de l'application par `window.opener`). */
@@ -36,7 +37,7 @@ export function SheetsButton({ label, title, build, small = true }: { label: str
             const sheets = await build();
             if (!sheets.length) setError('Aucune feuille à imprimer.');
             else printSheets(title, sheets);
-        } catch (e) { setError(e instanceof Error ? e.message : 'Préparation impossible.'); } finally { setBusy(false); }
+        } catch (e) { setError(errorText(e, 'Préparation impossible.')); } finally { setBusy(false); }
     };
     return <>
         <button type="button" className={'btn secondary' + (small ? ' small' : '')} disabled={busy} onClick={() => void click()}><Icon name="docList" size={15} />{busy ? 'Préparation…' : label}</button>
@@ -72,7 +73,7 @@ export function CodeLookup({ projectId, elements, lots, onElement, onLot }: { pr
                 else if (!found.match) setMessage({ tone: 'bad', text: 'Aucun ' + (code.kind === 'ELEMENT' ? 'élément' : 'lot') + ' de ce projet ne correspond à ce code.' });
                 else { if (code.kind === 'ELEMENT') onElement(projectId, found.match.id); else onLot(projectId, found.match.id); setMessage({ tone: 'ok', text: code.kind === 'ELEMENT' ? 'Élément ouvert.' : 'Lot affiché.' }); }
             }
-        } catch (e) { setMessage({ tone: 'bad', text: e instanceof Error ? e.message : 'Code introuvable.' }); } finally { setBusy(false); }
+        } catch (e) { setMessage({ tone: 'bad', text: errorText(e, 'Code introuvable.') }); } finally { setBusy(false); }
     };
     return <form className="code-lookup" onSubmit={e => void submit(e)} role="search" aria-label="Rechercher par code">
         <label><Icon name="search" size={16} /><span className="sr-only">Code à rechercher</span>
@@ -179,7 +180,7 @@ export function BatchImportDialog({ projectId, lot, onClose, onDone }: { project
             for (const [index, entry] of resolved.entries())
                 planned.push(await planGroup(String(index), entry.group.separator.name, entry.element, entry.problem ? PROBLEM_TEXT[entry.problem] : null, entry.group.pages as ReadFile[]));
             setNotes(extra); setGroups(planned); keys.current = new Map(); setOutcomes({}); setHalt(null); setStage('plan');
-        } catch (e) { setProblem(e instanceof Error ? e.message : 'Analyse impossible.'); setStage('choose'); }
+        } catch (e) { setProblem(errorText(e, 'Analyse impossible.')); setStage('choose'); }
     };
 
     /** Les fichiers sans feuille séparatrice : ceux qui ne portent aucun code SNAE (une feuille reconnue n'est jamais importée comme une page). */
@@ -194,7 +195,7 @@ export function BatchImportDialog({ projectId, lot, onClose, onDone }: { project
             const group = await planGroup('manuel', 'Sélection manuelle', element, null, pagesWithoutSheet);
             setNotes([`Import sans feuille séparatrice : les ${pagesWithoutSheet.length} fichier(s), dans l’ordre de la sélection, deviennent les pages de l’élément choisi. Vérifiez l’ordre avant d’importer.`]);
             setGroups([group]); keys.current = new Map(); setOutcomes({}); setHalt(null);
-        } catch (e) { setProblem(e instanceof Error ? e.message : 'Préparation impossible.'); } finally { setManualBusy(false); }
+        } catch (e) { setProblem(errorText(e, 'Préparation impossible.')); } finally { setManualBusy(false); }
     };
 
     const run = async (only?: PlannedGroup[]) => {

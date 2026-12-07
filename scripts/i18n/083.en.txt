@@ -1,0 +1,22 @@
+1	. Fix the cause, then create a new request.
+2	this XML file contains forbidden declarations
+3	This screen could not be displayed.
+4	malformed Word document
+5	Word document too large once opened
+6	malformed XML file
+7	The extraction did not succeed. Cause:
+8	the Word document contains macros or embedded objects
+9	the Word document refers to an external file
+10	the file has changed since the request
+11	the file contains too much text to be processed in one pass
+12	the XML file must be in UTF-8
+13	the engine returned an unusable result
+14	the engine could not read this file
+15	the engine could not read this file (damaged or incomplete file)
+16	the engine is not installed or not configured on the server
+17	the result is too large
+18	Reload the page
+19	Reload the page. If you had just saved something, check that it is there before trying again.
+20	request settings not supported
+21	a PDF page is too large for the engine
+22	a part of the Word document is too large

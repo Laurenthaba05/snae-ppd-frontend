@@ -8,6 +8,7 @@ import {
     type BordereauLine, type BordereauView, type ControlForm, type Finding, type LineForm, type ParsedBordereau
 } from '../core/structuredIntake';
 import type { ArchivalIntake } from '../core/types';
+import { errorText } from '../core/errors';
 
 const PAGE = 100;
 const when = (l: BordereauLine) => [l.input.dateDebut, l.input.dateFin].filter(Boolean).join(' → ') || '—';
@@ -96,7 +97,7 @@ function ImportDialog({ intakeId, existing, onClose, onImported }: { intakeId: s
         setProblem(null); setParsed(null); setError(null);
         if (!file) return;
         setFileName(file.name);
-        try { setParsed(parseBordereauTable(await readSpreadsheet(file))); } catch (e) { setProblem(e instanceof Error ? e.message : 'Fichier illisible.'); }
+        try { setParsed(parseBordereauTable(await readSpreadsheet(file))); } catch (e) { setProblem(errorText(e, 'Fichier illisible.')); }
     };
     const rows = parsed?.rows ?? [];
     const invalid = rows.filter(r => r.errors.length);

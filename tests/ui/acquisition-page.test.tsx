@@ -362,7 +362,7 @@ it('la demande part avec les options choisies et une clé qui change dès qu’u
     request();
     await screen.findByText('Échec');
     expect(fixture.api.extract).toHaveBeenCalledWith('f1', { ocr: 'FORCE', language: 'fra' }, expect.any(String));
-    expect(screen.getByText(/OCR_INDISPONIBLE\. Corrigez la cause/)).toBeTruthy();
+    expect(screen.getByText(/Cause : échec \(OCR_INDISPONIBLE\)\. Corrigez la cause/)).toBeTruthy();
     const firstKey = fixture.api.extract.mock.calls[0]![2];
     fireEvent.change(screen.getByLabelText('Langue OCR'), { target: { value: 'eng' } });
     request();

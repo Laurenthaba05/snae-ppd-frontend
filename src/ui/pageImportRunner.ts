@@ -3,6 +3,7 @@ import { ingestionMessage } from '../core/ingestion';
 import type { PlanRow } from '../core/pageNumbering';
 import type { DigitizationApi } from '../api/digitization';
 import type { RecordsApi } from '../api/records';
+import { errorText } from '../core/errors';
 
 export interface ImportOutcome { state: 'ok' | 'error'; message?: string }
 export interface ImportJob { id: string; row: PlanRow; file: File }
@@ -43,7 +44,7 @@ export async function importPageRows(options: RunOptions): Promise<string | null
             consecutive = 0;
         } catch (error) {
             const api = error instanceof ApiError ? error : null;
-            options.onOutcome(job.id, { state: 'error', message: error instanceof Error ? error.message : 'Erreur inattendue.' });
+            options.onOutcome(job.id, { state: 'error', message: errorText(error, 'Erreur inattendue.') });
             if (api && (api.status === 401 || api.status === 403)) return api.status === 401 ? 'Session expirée : reconnectez-vous puis réessayez.' : 'Droits insuffisants : import arrêté.';
             consecutive = !api || api.status >= 500 || api.status === 0 ? consecutive + 1 : 0;
             if (consecutive >= MAX_CONSECUTIVE_FAILURES) return 'Le serveur ne répond pas correctement : import arrêté. Réessayez plus tard.';

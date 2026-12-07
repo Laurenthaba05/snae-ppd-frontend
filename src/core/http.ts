@@ -64,7 +64,9 @@ export class HttpTransport implements Transport {
                     if (typeof v === 'string')
                         fields[k] = v;
             const fallback = response.status === 403 ? 'Accès refusé.' : response.status === 404 ? 'Ressource indisponible ou non autorisée.' : response.status === 409 ? 'Les données ont changé ou cette opération est en conflit.' : response.status === 422 ? 'Ressource rejetée par les contrôles du serveur.' : 'Le serveur ne peut pas traiter cette requête.';
-            const message = response.status >= 500 && response.status !== 507 ? 'Le service est momentanément indisponible.' : (typeof p.message === 'string' ? p.message : fallback);   // 507 : le serveur de fichiers est plein, ce que la personne doit savoir
+            // Une panne interne ne se raconte pas ; un service que le serveur sait indisponible (annuaire, recherche, stockage plein) dit pourquoi, avec son propre code.
+            const explained = response.status !== 500 && typeof p.message === 'string' && typeof p.code === 'string' && p.code !== 'INTERNAL_ERROR' && !p.code.startsWith('HTTP_');
+            const message = response.status >= 500 && !explained ? 'Le service est momentanément indisponible.' : (typeof p.message === 'string' ? p.message : fallback);
             throw new ApiError(response.status, typeof p.code === 'string' ? p.code : 'HTTP_ERROR', message, typeof p.correlationId === 'string' ? p.correlationId : id, fields, uncertainOnWrite && response.status >= 500 && response.status !== 507);
         }
         return data as T;

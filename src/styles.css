@@ -69,3 +69,5 @@
 @media(max-width:720px){.modal > .form-grid:has(> .wf){grid-template-columns:minmax(0,1fr)}}
 /* confirmation avant de jeter une saisie : reste visible quand la fenêtre est longue */
 .modal-discard{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:0 0 14px;padding:12px 16px;border:1px solid #e3b54a;border-radius:10px;background:#fff7e0;color:#3d2f05}.modal-discard p{margin:0}.modal-discard div{display:flex;flex-wrap:wrap;gap:8px}
+.notice.error ul{margin:6px 0 0;padding-left:18px}.error-details{margin-top:8px;font-size:12px;opacity:.85}.error-details summary{cursor:pointer}
+.unseen-error{position:fixed;right:18px;bottom:18px;z-index:120;width:min(420px,calc(100vw - 36px));box-shadow:0 12px 35px #10244033;border-radius:8px}.unseen-error .notice{margin:0}.unseen-error>button{margin-top:6px;width:100%}

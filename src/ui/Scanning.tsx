@@ -14,6 +14,7 @@ import { Icon } from './icons';
 import { importPageRows, type ImportOutcome } from './pageImportRunner';
 import { BatchImportDialog, SheetsButton, elementSheet, lotSheet } from './ScanCodes';
 import { elementName } from '../core/format';
+import { errorText } from '../core/errors';
 
 export const SCANNER_TYPES: Record<ScannerType, string> = { A_PLAT: 'À plat', ALIMENTATEUR: 'Chargeur automatique (ADF)', PLANETAIRE: 'Planétaire (livres reliés)', FILM: 'Film / diapositives', AUTRE: 'Autre' };
 export const COLOR_MODES: Record<ColorMode, string> = { NOIR_BLANC: 'Noir et blanc', GRIS: 'Niveaux de gris', COULEUR: 'Couleur' };
@@ -340,7 +341,7 @@ export function PageImportDialog({ element, lot, pages, check, onClose, onDone, 
         try {
             const read = await Promise.all(chosen.map(async file => ({ file, info: file.size > MAX_FILE_BYTES ? { format: 'INCONNU' as const, width: null, height: null, dpi: null } : await readImageInfo(file) })));
             setFiles(read); setSubmittedRows(null); setOutcomes({}); setHalt(null); keys.current = new Map();
-        } catch (e) { setProblem(e instanceof Error ? e.message : 'Lecture des fichiers impossible.'); } finally { setReading(false); }
+        } catch (e) { setProblem(errorText(e, 'Lecture des fichiers impossible.')); } finally { setReading(false); }
     };
 
     const run = async (targets: PlanRow[]) => {

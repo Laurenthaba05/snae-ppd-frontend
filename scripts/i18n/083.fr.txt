@@ -1,0 +1,22 @@
+1	. Corrigez la cause, puis créez une nouvelle demande.
+2	ce fichier XML contient des déclarations interdites
+3	Cet écran n’a pas pu s’afficher.
+4	document Word mal formé
+5	document Word trop volumineux une fois ouvert
+6	fichier XML mal formé
+7	L’extraction n’a pas abouti. Cause :
+8	le document Word contient des macros ou des objets incorporés
+9	le document Word renvoie à un fichier extérieur
+10	le fichier a changé depuis la demande
+11	le fichier contient trop de texte pour être traité en une fois
+12	le fichier XML doit être en UTF-8
+13	le moteur a rendu un résultat inutilisable
+14	le moteur n’a pas pu lire ce fichier
+15	le moteur n’a pas pu lire ce fichier (fichier abîmé ou incomplet)
+16	le moteur n’est pas installé ou pas réglé sur le serveur
+17	le résultat est trop volumineux
+18	Recharger la page
+19	Rechargez la page. Si vous veniez d’enregistrer quelque chose, vérifiez qu’il est bien là avant de recommencer.
+20	réglages de la demande non pris en charge
+21	une page du PDF est trop grande pour le moteur
+22	une partie du document Word est trop volumineuse

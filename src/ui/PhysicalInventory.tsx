@@ -5,6 +5,7 @@ import { emptyCriteria } from '../core/physicalSearch';
 import { foldCote, lostNoteProblem, readScan } from '../core/physicalInventory';
 import { verifyBody } from '../core/placement';
 import type { PhysicalArchive, StorageUnit } from '../core/types';
+import { errorText } from '../core/errors';
 
 type Mark = { state: 'seen' | 'lost' | 'error'; message?: string };
 interface Elsewhere { archiveId: string; cote: string; state: 'new' | 'registered' | 'error'; message?: string }
@@ -32,7 +33,7 @@ export function PhysicalInventoryDialog({ unit, place, archives, onClose, onDone
 
     const verify = (archiveId: string, resultat: 'PRESENTE' | 'AUTRE_EMPLACEMENT' | 'ABSENTE', noteText = '') =>
         physicalArchives!.command('/archives/' + archiveId + '/verifications', verifyBody({ resultat, uniteConstateeId: resultat === 'AUTRE_EMPLACEMENT' ? unit.id : '', note: noteText }), crypto.randomUUID(), 'POST');
-    const reason = (e: unknown) => e instanceof Error ? e.message : 'Constat impossible.';
+    const reason = (e: unknown) => errorText(e, 'Constat impossible.');
 
     const scan = async (event: React.FormEvent) => {
         event.preventDefault();

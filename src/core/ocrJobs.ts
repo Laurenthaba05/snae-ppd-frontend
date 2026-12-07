@@ -49,10 +49,30 @@ const ERRORS: Record<string, string> = {
     FILE_TOO_LARGE: 'fichier plus grand que la limite de traitement du serveur (snae.storage.max-bytes)',
     STORAGE_UNAVAILABLE: 'stockage indisponible',
     STORAGE_NOT_CONFIGURED: 'stockage non configuré',
-    PILLOW_NOT_INSTALLED: 'composant Python manquant sur le serveur'
+    PILLOW_NOT_INSTALLED: 'composant Python manquant sur le serveur',
+    EXTRACTION_FAILED: 'le moteur n’a pas pu lire ce fichier',
+    EXTRACTION_COMMAND_FAILED: 'le moteur n’a pas pu lire ce fichier (fichier abîmé ou incomplet)',
+    EXTRACTION_OUTPUT_INVALID: 'le moteur a rendu un résultat inutilisable',
+    EXTRACTION_OUTPUT_LIMIT: 'le résultat est trop volumineux',
+    EXTRACTION_TEXT_LIMIT: 'le fichier contient trop de texte pour être traité en une fois',
+    EXTRACTION_SOURCE_CHANGED: 'le fichier a changé depuis la demande',
+    EXTRACTION_OPTIONS: 'réglages de la demande non pris en charge',
+    EXECUTABLE_NOT_CONFIGURED: 'le moteur n’est pas installé ou pas réglé sur le serveur',
+    PDF_RENDER_LIMIT: 'une page du PDF est trop grande pour le moteur',
+    XML_INVALID: 'fichier XML mal formé',
+    XML_UTF8_REQUIRED: 'le fichier XML doit être en UTF-8',
+    XML_ENTITY_FORBIDDEN: 'ce fichier XML contient des déclarations interdites',
+    XML_SIZE_LIMIT: 'fichier XML trop volumineux',
+    DOCX_INVALID: 'document Word illisible',
+    DOCX_ACTIVE_CONTENT: 'le document Word contient des macros ou des objets incorporés',
+    DOCX_EXTERNAL_LINK: 'le document Word renvoie à un fichier extérieur',
+    DOCX_EXPANSION_LIMIT: 'document Word trop volumineux une fois ouvert',
+    DOCX_PART_LIMIT: 'une partie du document Word est trop volumineuse',
+    DOCX_DUPLICATE_PART: 'document Word mal formé',
+    DOCX_PATH: 'document Word mal formé'
 };
 
-/** Explication courte d'un échec d'OCR ; le code technique est conservé tel quel quand il n'est pas connu. */
+/** Explication courte d'un échec de lecture ; un code inconnu est gardé à la fin, pour l'assistance. */
 export function ocrErrorText(code: string | null | undefined): string {
     if (!code) return 'échec sans précision';
     return ERRORS[code] ?? 'échec (' + code + ')';

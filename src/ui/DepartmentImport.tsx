@@ -10,6 +10,7 @@ import { Icon } from './icons';
 import { EntityName } from './names';
 import { InstitutionChoice } from './InstitutionChoice';
 import { display } from '../core/format';
+import { errorText } from '../core/errors';
 
 type Stage = 'choose' | 'preview' | 'running' | 'done';
 interface Outcome { state: 'ok' | 'error'; message?: string; code?: string; uncertain?: boolean }
@@ -73,7 +74,7 @@ export function DepartmentImport({ initialInstitutionId, onClose, onDone }: { in
             if (parsed.fatal) { setProblem(parsed.fatal); return; }
             keys.current = new Map(); created.current = new Map(); setOutcomes({}); setHaltReason(null);
             setFileName(file.name); setRows(parsed.rows); setOrder(parsed.order); setStage('preview');
-        } catch (error) { setProblem(error instanceof Error ? error.message : 'Lecture du fichier impossible.'); }
+        } catch (error) { setProblem(errorText(error, 'Lecture du fichier impossible.')); }
     };
 
     const run = async (targets: DepartmentRow[]) => {
@@ -103,7 +104,7 @@ export function DepartmentImport({ initialInstitutionId, onClose, onDone }: { in
                 consecutive = 0;
             } catch (error) {
                 const e = error instanceof ApiError ? error : null;
-                setOutcomes(old => ({ ...old, [row.line]: { state: 'error', message: e?.message ?? 'Erreur inattendue.', code: e?.code, uncertain: e?.uncertain } }));
+                setOutcomes(old => ({ ...old, [row.line]: { state: 'error', message: errorText(e, 'Erreur inattendue.'), code: e?.code, uncertain: e?.uncertain } }));
                 if (e && (e.status === 401 || e.status === 403)) { setHaltReason(e.status === 401 ? 'Session expirée : reconnectez-vous puis réessayez les lignes restantes.' : 'Droits insuffisants pour créer des départements dans cette institution : import arrêté.'); break; }
                 consecutive = !e || e.status >= 500 || e.status === 0 ? consecutive + 1 : 0;
                 if (consecutive >= MAX_CONSECUTIVE_FAILURES) { setHaltReason('Le serveur ne répond pas correctement : import arrêté. Réessayez plus tard.'); break; }

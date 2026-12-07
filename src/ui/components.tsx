@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useId } from 'react';
-import { ApiError } from '../core/http';
+import { describeError } from '../core/errors';
+import { fieldLabel } from '../core/fieldLabels';
 import { Icon } from './icons';
 import { display, typo } from '../core/format';
 import { pageSummary } from '../core/i18n';
@@ -22,9 +23,21 @@ export function ErrorNotice({ error, onRetry }: {
     onRetry?: () => void;
 }) {
     const { tr } = useLocale();
-    const e = error instanceof Error ? error : new Error('Une erreur est survenue.');
-    const api = e instanceof ApiError ? e : null;
-    return <div className="notice error" role="alert"><Icon name="alert"/><div><strong>{tr(api?.status === 403 ? 'Accès refusé' : api?.status === 409 ? 'Conflit de données' : 'Opération non aboutie')}</strong><p>{tr(typo(e.message))}</p>{api?.uncertain && <p>{tr('Ne créez pas une nouvelle intention à l’aveugle. Consultez l’état courant avant de répéter.')}</p>}{api?.code && <small>{api.code}</small>}{api?.correlationId && <small className="mono">{tr('Référence :')} {api.correlationId}</small>}{api && Object.entries(api.fieldErrors).map(([k, v]) => <small key={k}>{k} : {v}</small>)}{onRetry && <button className="btn small secondary" onClick={onRetry}>{tr('Réessayer la lecture')}</button>}</div></div>;
+    const view = describeError(error);
+    const box = useRef<HTMLDivElement>(null);
+    // une erreur apparue hors de la partie visible (au bas d'un long formulaire) doit se voir
+    useEffect(() => { box.current?.scrollIntoView?.({ block: 'nearest' }); }, [error]);
+    return <div ref={box} className="notice error" role="alert"><Icon name="alert"/><div>
+        <strong>{tr(view.title)}</strong>
+        <p>{tr(typo(view.message))}</p>
+        {view.fields.length > 0 && <ul>{view.fields.map(f => <li key={f.field}>{tr(fieldLabel(f.field))} : {tr(f.message)}</li>)}</ul>}
+        {view.advice && <p>{tr(view.advice)}</p>}
+        {onRetry && <button className="btn small secondary" onClick={onRetry}>{tr('Réessayer la lecture')}</button>}
+        {(view.code || view.reference) && <details className="error-details"><summary>{tr('Détails pour l’assistance')}</summary>
+            {view.code && <small>{view.code}</small>}
+            {view.reference && <small className="mono">{tr('Référence :')} {view.reference}</small>}
+        </details>}
+    </div></div>;
 }
 export function Notice({ children, tone = 'info' }: {
     children: React.ReactNode;

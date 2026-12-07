@@ -23,6 +23,7 @@ import type {
     AssetFields, EntryDashboard, EntryJournalEntry, EntryPage, EntryReceipt, EntryStatus, EntrySummary, EntryTransitionOption, HeritageAssetPage, HeritageEntry, HeritageReference, HeritageReprise, Page, RecordDocument
 } from '../core/types';
 import { display } from '../core/format';
+import { errorText } from '../core/errors';
 
 const STATUS_CHIPS: EntryStatus[] = ['RECUE', 'EN_EXAMEN', 'COMPLEMENT_REQUIS', 'SITUATION_A_CLARIFIER', 'ACCEPTEE', 'REFUSEE'];
 const todayIso = () => new Date().toISOString().slice(0, 10);
@@ -435,7 +436,7 @@ export function RepriseImportDialog({ lot, categories, onClose, onDone }: { lot:
             if (parsed.fatal) { setProblem(parsed.fatal); return; }
             keys.current = new Map(); setOutcomes({}); setHaltReason(null);
             setFileName(file.name); setRows(parsed.rows); setStage('preview');
-        } catch (error) { setProblem(error instanceof Error ? error.message : 'Lecture du fichier impossible.'); }
+        } catch (error) { setProblem(errorText(error, 'Lecture du fichier impossible.')); }
     };
 
     const run = async (targets: RepriseRow[]) => {
@@ -454,7 +455,7 @@ export function RepriseImportDialog({ lot, categories, onClose, onDone }: { lot:
                 consecutive = 0;
             } catch (error) {
                 const e = error instanceof ApiError ? error : null;
-                setOutcomes(old => ({ ...old, [row.line]: { state: 'error', message: e?.message ?? 'Erreur inattendue.', uncertain: e?.uncertain } }));
+                setOutcomes(old => ({ ...old, [row.line]: { state: 'error', message: errorText(e, 'Erreur inattendue.'), uncertain: e?.uncertain } }));
                 if (e && (e.status === 401 || e.status === 403)) { setHaltReason(e.status === 401 ? 'Session expirée : reconnectez-vous puis réessayez les lignes restantes.' : 'Droits insuffisants pour inventorier des biens : import arrêté.'); break; }
                 if (e && e.code === 'HERITAGE_REPRISE_CLOSED') { setHaltReason('Ce lot est clôturé : plus aucun bien ne peut y être ajouté.'); break; }
                 consecutive = !e || e.status >= 500 || e.status === 0 ? consecutive + 1 : 0;

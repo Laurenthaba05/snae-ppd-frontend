@@ -1,5 +1,6 @@
 import { canonicalStaffPath, isReaderManagementModule, isReaderManagementPath, staffHref } from './core/staffRoutes';
 import { forgetPlace, placeAfterSignIn } from './core/returnPlace';
+import { UnseenErrors } from './ui/UnseenErrors';
 import { ModuleFinder } from './ui/ModuleFinder';
 import { StaffNavigation } from './ui/StaffNavigation';
 import React, { useEffect, useRef, useState } from 'react';
@@ -350,7 +351,7 @@ class Boundary extends React.Component<{ children: React.ReactNode }, { failed: 
     state = { failed: false };
     static getDerivedStateFromError() { return { failed: true }; }
     render() {
-        return this.state.failed ? <main className="fatal"><h1>L’interface n’a pas pu afficher cet écran.</h1><p>Aucune réussite métier ne doit être déduite de cet incident. Relisez les données après rechargement.</p><button className="btn primary" onClick={() => location.assign('/connexion')}>Revenir à la connexion</button></main> : this.props.children;
+        return this.state.failed ? <main className="fatal"><h1>Cet écran n’a pas pu s’afficher.</h1><p>Rechargez la page. Si vous veniez d’enregistrer quelque chose, vérifiez qu’il est bien là avant de recommencer.</p><button className="btn primary" onClick={() => location.reload()}>Recharger la page</button> <button className="btn secondary" onClick={() => location.assign('/connexion')}>Revenir à la connexion</button></main> : this.props.children;
     }
 }
 /** Le catalogue public n'initialise pas le SSO. Une session agent existante reste en mémoire pendant la navigation. */
@@ -358,4 +359,4 @@ function Root() {
     const path = usePath();
     return <SessionProvider enabled={!isPortalPath(path) || isReaderManagementPath(path)}><SessionRoutes /></SessionProvider>;
 }
-export function App() { return <Boundary><LocaleProvider><Root /></LocaleProvider></Boundary>; }
+export function App() { return <Boundary><LocaleProvider><Root /><UnseenErrors /></LocaleProvider></Boundary>; }

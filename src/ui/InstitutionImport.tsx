@@ -5,6 +5,7 @@ import { buildXlsx, downloadBytes, readSpreadsheet } from '../core/spreadsheet';
 import { INSTITUTION_TYPES, MAX_IMPORT_ROWS, institutionTemplate, parseInstitutionTable, type ImportRow } from '../core/institutionImport';
 import { Modal, Notice } from './components';
 import { Icon } from './icons';
+import { errorText } from '../core/errors';
 
 type Stage = 'choose' | 'preview' | 'running' | 'done';
 interface Outcome { state: 'ok' | 'error'; message?: string; code?: string; uncertain?: boolean }
@@ -38,7 +39,7 @@ export function InstitutionImport({ onClose, onDone }: { onClose: () => void; on
             if (parsed.fatal) { setProblem(parsed.fatal); return; }
             keys.current = new Map(); setOutcomes({}); setHaltReason(null);
             setFileName(file.name); setRows(parsed.rows); setStage('preview');
-        } catch (error) { setProblem(error instanceof Error ? error.message : 'Lecture du fichier impossible.'); }
+        } catch (error) { setProblem(errorText(error, 'Lecture du fichier impossible.')); }
     };
 
     const run = async (targets: ImportRow[]) => {
@@ -57,7 +58,7 @@ export function InstitutionImport({ onClose, onDone }: { onClose: () => void; on
                 consecutive = 0;
             } catch (error) {
                 const e = error instanceof ApiError ? error : null;
-                setOutcomes(old => ({ ...old, [row.line]: { state: 'error', message: e?.message ?? 'Erreur inattendue.', code: e?.code, uncertain: e?.uncertain } }));
+                setOutcomes(old => ({ ...old, [row.line]: { state: 'error', message: errorText(e, 'Erreur inattendue.'), code: e?.code, uncertain: e?.uncertain } }));
                 if (e && (e.status === 401 || e.status === 403)) { setHaltReason(e.status === 401 ? 'Session expirée : reconnectez-vous puis réessayez les lignes restantes.' : 'Droits insuffisants pour créer des institutions : import arrêté.'); break; }
                 consecutive = !e || e.status >= 500 || e.status === 0 ? consecutive + 1 : 0;
                 if (consecutive >= MAX_CONSECUTIVE_FAILURES) { setHaltReason('Le serveur ne répond pas correctement : import arrêté. Réessayez plus tard.'); break; }
