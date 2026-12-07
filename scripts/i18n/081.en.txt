@@ -1,0 +1,46 @@
+1	: print the slips now and hand each one to its recipient.
+2	”. Use the columns of the template.
+3	At first sign-in, choose your own password. Then destroy this paper.
+4	Leave empty: role for the whole institution
+5	Fill in: role held in a directorate
+6	Sign-in address:
+7	Add users from Excel
+8	No account will be created while an error remains. Correct the file, then drop it again.
+9	No role can be given by import in this institution with your rights.
+10	This batch adds accounts: confirm it from the Users screen, where the temporary passwords are shown.
+11	this one time only
+12	Each person has their own temporary password. It is shown
+13	Choose the completed file
+14	Code to write
+15	Unrecognised column: “
+16	Columns: First name, Last name, Email, Directorate, Role
+17	account
+18	account(s) created.
+19	Correct
+20	Creating the accounts…
+21	Drop the completed file
+22	of the people to add.
+23	Directorate
+24	and fill in one person per row. It lists the roles you can give and the directorate codes.
+25	Users file
+26	Username:
+27	Print the slips
+28	I have printed or handed over these sign-in details
+29	The file contains nobody: fill in one row per account under the column titles.
+30	Reading roles and directorates…
+31	Administration accounts and national accounts are created one by one.
+32	Imports are disabled on this server.
+33	People sign in with their usual username.
+34	correct row(s)
+35	Temporary password:
+36	Directorate name
+37	Or its code
+38	people at most). Nothing is created before you confirm.
+39	Several accounts of one institution, in a single operation.
+40	Role to write
+41	SNAE-PPD — your sign-in details
+42	Download the template
+43	A file holds at most {1} people: split it.
+44	An account import is done from the Users screen. The log can still be read.
+45	A column is repeated: keep only one.
+46	Checking each row…

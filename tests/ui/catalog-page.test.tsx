@@ -18,6 +18,7 @@ vi.mock('../../src/ui/ReferencePicker', () => ({ ReferencePicker: ({ onChange }:
 vi.mock('../../src/pages/EntityForm', () => ({ EntityForm: ({ kind, onSuccess, onClose }: { kind: string; onSuccess: () => void; onClose: () => void }) => <div role="dialog" aria-label={'Formulaire ' + kind}><button onClick={() => { onSuccess(); onClose(); }}>Enregistrer le formulaire</button></div> }));
 vi.mock('../../src/ui/InstitutionImport', () => ({ InstitutionImport: ({ onClose }: { onClose: () => void }) => <div role="dialog" aria-label="Import des institutions"><button onClick={onClose}>Fermer l’import</button></div> }));
 vi.mock('../../src/ui/DepartmentImport', () => ({ DepartmentImport: ({ initialInstitutionId }: { initialInstitutionId: string | null }) => <div role="dialog" aria-label="Import des départements">{initialInstitutionId}</div> }));
+vi.mock('../../src/ui/UserImport', () => ({ UserImport: ({ initialInstitutionId }: { initialInstitutionId: string | null }) => <div role="dialog" aria-label="Import des utilisateurs">{initialInstitutionId}</div> }));
 import { CatalogPage } from '../../src/pages/Catalog';
 
 const page = (items: unknown[], hasMore = false, p = 0) => ({ items, page: p, size: 20, hasMore });
@@ -204,4 +205,17 @@ it('les filtres des comptes et la taille de page sont transmis au backend',async
  await waitFor(()=>expect(fixture.api.list).toHaveBeenLastCalledWith('users',expect.objectContaining({accountType:'USER',accountScope:'INSTITUTION',completeness:'MISSING_EMAIL',size:100,page:0}),expect.anything()));
  fireEvent.click(screen.getByText('Effacer les filtres'));
  await waitFor(()=>expect(fixture.api.list).toHaveBeenLastCalledWith('users',{page:0,size:100,institutionId:null,departmentId:null},expect.anything()));
+});
+
+it('l’ajout en masse des comptes n’est proposé qu’à qui peut créer des comptes, attribuer des rôles et importer', async () => {
+    fixture.api.list.mockResolvedValue(page([person(1)]));
+    fixture.scope = { institutionId: 'i1', departmentId: null };
+    fixture.allowed = new Set(['IAM_USER_MANAGE', 'IAM_ASSIGNMENT_MANAGE', 'ACQUISITION_IMPORT_PREVIEW']);
+    const view = render(<CatalogPage kind="users" />);
+    await screen.findByText('Aïssatou Barry 1');
+    expect(screen.queryByRole('button', { name: 'Importer depuis Excel' })).toBeNull();
+    fixture.allowed.add('ACQUISITION_IMPORT_EXECUTE');
+    view.rerender(<CatalogPage kind="users" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Importer depuis Excel' }));
+    expect(screen.getByRole('dialog', { name: 'Import des utilisateurs' }).textContent).toBe('i1');
 });

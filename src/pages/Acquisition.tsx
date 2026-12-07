@@ -31,9 +31,9 @@ function Imports({api,capabilities,operationId}:{api:AcquisitionApi;capabilities
   const refreshIntent=()=>{intent.current=crypto.randomUUID();setPreview(null);setConfirmed(false);setPage(0);};
   const contextValid=kind==='INSTITUTIONS'||kind==='ARCHIVES_PHYSIQUES'||!!scope.institutionId;
   const fields={kind,delimiter,...(kind!=='INSTITUTIONS'&&scope.institutionId?{institutionId:scope.institutionId}:{}),...(kind!=='INSTITUTIONS'&&kind!=='DEPARTMENTS'&&scope.departmentId?{departmentId:scope.departmentId}:{})};
-  const load=(p:ImportPreview)=>{setKind(p.context.kind);setPreview(p);setConfirmed(false);setPage(0);};
+  const load=(p:ImportPreview)=>{if((p.context.kind as string)==='UTILISATEURS')throw new Error('Ce lot ajoute des comptes : il se confirme depuis l’écran Utilisateurs, où les mots de passe provisoires sont affichés.');setKind(p.context.kind);setPreview(p);setConfirmed(false);setPage(0);};
   const resumed=useResource(s=>operationId?api.import(operationId,s):Promise.resolve(null),'resume-import:'+operationId);
-  useEffect(()=>{if(resumed.data){setKind(resumed.data.context.kind);setPreview(resumed.data);setConfirmed(false);setPage(0);}},[resumed.data]);
+  useEffect(()=>{if(resumed.data&&(resumed.data.context.kind as string)!=='UTILISATEURS'){setKind(resumed.data.context.kind);setPreview(resumed.data);setConfirmed(false);setPage(0);}},[resumed.data]);
   const expired=Boolean(preview&&new Date(preview.expiresAt).getTime()<=Date.now());
   return <>{resumed.loading&&operationId?<Busy/>:resumed.error?<ErrorNotice error={resumed.error} onRetry={resumed.refresh}/>:null}<Notice>Le tableau crée des notices ; il ne contient pas les fichiers PDF ou images. Les rattachements existants sont conservés et aucun enregistrement n’est écrasé. Jusqu’à {capabilities.maxImportRows} lignes par lot.</Notice>
     {!capabilities.importsEnabled&&<Notice tone="warning">L’import est désactivé sur ce serveur. Activation opérateur et antivirus fonctionnel requis.</Notice>}

@@ -28,3 +28,7 @@
 .imp .form-grid{padding:0}
 .imp-drop.disabled{opacity:.55;cursor:not-allowed}.imp-drop.disabled input{cursor:not-allowed}
 .imp-note{margin:0;color:#5d7176;font-size:13px}.imp-steps li .field{margin:8px 0}
+.imp-check{display:flex;align-items:center;gap:8px;font-size:13px;color:#17332f}
+/* fiches de remise des identifiants : invisibles à l'écran, seules sur le papier quand elles existent */
+.print-sheet{display:none}
+@media print{body:has(>.print-sheet)>*:not(.print-sheet){display:none!important}.print-sheet{display:block;color:#000}.login-slip{break-inside:avoid;border:1px dashed #000;padding:14px 18px;margin-bottom:14px;font-size:12pt}.login-slip h2{font-size:12pt;margin:0 0 8px}.login-slip p{margin:4px 0}.login-slip-secret{font-family:monospace;font-size:14pt;letter-spacing:.06em}}

@@ -1,13 +1,18 @@
 import type { Page } from '../core/types';
 import type { Transport } from '../core/http';
 import { uuid } from '../core/validation';
+import type { ImportableRole } from '../core/userImport';
 export type ImportKind = 'INSTITUTIONS'|'DEPARTMENTS'|'DOSSIERS'|'DOCUMENTS'|'ARCHIVES_PHYSIQUES';
 export interface ImportIssue { row:number; field:string; code:string; message:string }
 export interface ImportPreview { id:string; context:{kind:ImportKind;institutionId:string|null;departmentId:string|null}; sourceSha256:string; state:string; expiresAt:string; valid:boolean; rows:{number:number;values:Record<string,string>;issues:ImportIssue[]}[]; created:{row:number;reference:string;id:string;initialVersionId:string|null;fileName:string|null}[] }
 export interface ExtractionCandidate { field:string;value:string;page:number|null;evidence:string;source:string;ruleStrength:string;rule:string;requiresReview:boolean }
 export interface Extraction {id:string;fileId:string;documentId:string;state:string;sourceSha256:string;documentVersion:number;options:{ocr:string;language:string};errorCode:string|null;result:null|{technical:Record<string,unknown>;text:string;pages:Record<string,unknown>[];candidates:ExtractionCandidate[];warnings:string[]};review:Record<string,unknown>|null}
 export interface ExtractionReview {expectedDocumentVersion:number;accept:boolean;applyTitle:boolean;title:string|null;applyDate:boolean;documentDate:string|null;publishVerifiedText:boolean;reason:string;correctedText?:string|null}
-export interface Capabilities {importsEnabled:boolean;extractionEnabled:boolean;workerEnabled:boolean;maxImportBytes:number;maxImportRows:number}
+export interface Capabilities {importsEnabled:boolean;extractionEnabled:boolean;workerEnabled:boolean;maxImportBytes:number;maxImportRows:number;userLoginsCreated?:boolean}
+export type { ImportableRole };
+/** Le mot de passe provisoire d'un compte importé : donné par la seule confirmation, jamais redemandable. */
+export interface IssuedLogin {row:number;name:string;email:string;temporaryPassword:string}
+export type UserImportPreview = ImportPreview & {logins?:IssuedLogin[]};
 export type AcquisitionOperationType = 'IMPORT'|'EXTRACTION';
 export interface AcquisitionOperation { id:string;type:AcquisitionOperationType;kind:string|null;state:string;createdAt:string;updatedAt:string;
     institutionId:string|null;departmentId:string|null;institutionName:string|null;label:string;reference:string|null;documentId:string|null;
@@ -27,6 +32,9 @@ export class AcquisitionApi {
     return this.transport.request<Page<AcquisitionEvent>>('/acquisition/history/'+type+'/'+uuid(id)+'?page='+page+'&size=20',{signal});
   }
   capabilities(signal?:AbortSignal){return this.transport.request<Capabilities>('/acquisition/capabilities',{signal});}
+  userRoles(institutionId:string,signal?:AbortSignal){return this.transport.request<ImportableRole[]>('/acquisition/imports/user-roles?institutionId='+uuid(institutionId),{signal});}
+  /** Sans délai maximal : chaque compte demande un échange avec le fournisseur d'identité. */
+  commitUsers(item:ImportPreview){return this.transport.request<UserImportPreview>(`/acquisition/imports/${uuid(item.id)}/commit`,{method:'POST',body:{expectedSha256:item.sourceSha256},idempotencyKey:'commit:'+item.id,patient:true});}
   preview(file:File,fields:Record<string,string>,key:string){if(!this.transport.upload)throw new Error('Dépôt indisponible.');return this.transport.upload<ImportPreview>('/acquisition/imports/preview',file,fields,key);}
   async import(id:string,signal?:AbortSignal){return this.transport.request<ImportPreview>('/acquisition/imports/'+uuid(id),{signal});}
   commit(item:ImportPreview){return this.transport.request<ImportPreview>(`/acquisition/imports/${uuid(item.id)}/commit`,{method:'POST',body:{expectedSha256:item.sourceSha256},idempotencyKey:'commit:'+item.id});}

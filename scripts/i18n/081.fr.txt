@@ -1,0 +1,46 @@
+1	: imprimez les fiches maintenant et remettez chacune à son destinataire.
+2	». Utilisez les colonnes du modèle.
+3	À la première connexion, choisissez votre propre mot de passe. Détruisez ensuite ce papier.
+4	À laisser vide : rôle pour toute l’institution
+5	À remplir : rôle exercé dans une direction
+6	Adresse de connexion :
+7	Ajouter des utilisateurs depuis Excel
+8	Aucun compte ne sera créé tant qu’il reste une erreur. Corrigez le fichier, puis déposez-le de nouveau.
+9	Aucun rôle ne peut être donné par import dans cette institution avec vos droits.
+10	Ce lot ajoute des comptes : il se confirme depuis l’écran Utilisateurs, où les mots de passe provisoires sont affichés.
+11	cette seule fois
+12	Chaque personne a son propre mot de passe provisoire. Il est affiché
+13	Choisir le fichier rempli
+14	Code à écrire
+15	Colonne non reconnue : «
+16	Colonnes : Prénom, Nom, Courriel, Direction, Rôle
+17	compte
+18	compte(s) créé(s).
+19	Correct
+20	Création des comptes…
+21	Déposez le fichier rempli
+22	des personnes à ajouter.
+23	Direction
+24	et remplissez une personne par ligne. Il contient la liste des rôles que vous pouvez donner et les codes des directions.
+25	Fichier des utilisateurs
+26	Identifiant :
+27	Imprimer les fiches
+28	J’ai imprimé ou remis ces identifiants
+29	Le fichier ne contient aucune personne : remplissez une ligne par compte sous les titres de colonnes.
+30	Lecture des rôles et des directions…
+31	Les comptes d’administration et les comptes nationaux se créent un par un.
+32	Les imports sont désactivés sur ce serveur.
+33	Les personnes se connectent avec leur identifiant habituel.
+34	ligne(s) correcte(s)
+35	Mot de passe provisoire :
+36	Nom de la direction
+37	Ou son code
+38	personnes au plus). Rien n’est créé avant votre confirmation.
+39	Plusieurs comptes d’une même institution, en une seule opération.
+40	Rôle à écrire
+41	SNAE-PPD — vos identifiants de connexion
+42	Télécharger le modèle
+43	Un fichier contient au plus {n} personnes : découpez-le.
+44	Un import de comptes se fait depuis l’écran Utilisateurs. Le journal reste consultable.
+45	Une colonne est répétée : gardez-en une seule.
+46	Vérification de chaque ligne…

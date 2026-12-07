@@ -6,7 +6,7 @@ import { navigate } from './navigation';
 
 export const acquisitionStates: Record<string,string> = { PREVIEW:'À confirmer',EXPIRED:'Aperçu expiré',COMMITTED:'Import réalisé',CANCELLED:'Annulé',
     QUEUED:'En attente',RUNNING:'Extraction en cours',TO_REVIEW:'À relire',REVIEWED:'Examen enregistré',FAILED:'Échec' };
-const kinds:Record<string,string> = { DOCUMENTS:'Documents',DOSSIERS:'Dossiers',INSTITUTIONS:'Institutions',DEPARTMENTS:'Départements',ARCHIVES_PHYSIQUES:'Archives physiques' };
+const kinds:Record<string,string> = { DOCUMENTS:'Documents',DOSSIERS:'Dossiers',INSTITUTIONS:'Institutions',DEPARTMENTS:'Départements',ARCHIVES_PHYSIQUES:'Archives physiques',UTILISATEURS:'Comptes utilisateurs' };
 const actions:Record<string,string> = { ACQUISITION_IMPORT_PREVIEW:'Aperçu créé',ACQUISITION_IMPORT_COMMITTED:'Lot importé',ACQUISITION_IMPORT_CANCELLED:'Lot annulé',
     ACQUISITION_EXTRACTION_REQUESTED:'Extraction demandée',EXTRACTION_STARTED:'Extraction démarrée',EXTRACTION_COMPLETED:'Résultat prêt à relire',
     EXTRACTION_FAILED:'Extraction en échec',ACQUISITION_EXTRACTION_REVIEWED:'Décision enregistrée',ACQUISITION_EXTRACTION_CANCELLED:'Extraction annulée' };
@@ -65,7 +65,7 @@ export function AcquisitionHistory({api}:{api:AcquisitionApi}) {
                 {item.rowCount!==null&&<p>{item.rowCount} lignes · {item.createdCount} notices créées{item.valid===false?' · erreurs à corriger':''}</p>}
                 {item.state==='EXPIRED'&&<p>L’aperçu a expiré : relisez le résultat, puis préparez un nouvel import corrigé si nécessaire.</p>}
                 {item.errorCode&&<p>{codes[item.errorCode]??item.errorCode}</p>}
-                {!item.canResume&&<p>Le fichier source n’est plus disponible ou vérifié. Le journal reste consultable.</p>}
+                {!item.canResume&&<p>{item.kind==='UTILISATEURS'?'Un import de comptes se fait depuis l’écran Utilisateurs. Le journal reste consultable.':'Le fichier source n’est plus disponible ou vérifié. Le journal reste consultable.'}</p>}
                 <div className="acq-actions"><button className="btn secondary" onClick={()=>setSelected(current=>current?.id===item.id&&current.type===item.type?null:item)} aria-expanded={selected?.id===item.id}>Voir le journal</button>
                     <button className="btn" disabled={!item.canResume} onClick={()=>navigate('/app/acquisition?tab='+(item.type==='IMPORT'?'imports':'extraction')+'&operationId='+encodeURIComponent(item.id))}>Ouvrir le traitement</button></div>
                 <details><summary>Identifiant de l’opération</summary><p className="mono">{item.id}</p></details>
