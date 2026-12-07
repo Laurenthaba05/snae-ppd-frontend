@@ -1,0 +1,11 @@
+1	No active role suits this account's attachment.
+2	This role applies within a directorate: choose the institution, then the directorate.
+3	This role applies within an institution: choose which one.
+4	This role applies to the whole country.
+5	Loading roles…
+6	Choose a role.
+7	The start cannot be in the past: leave it empty to begin now.
+8	Role to assign
+9	Roles within a directorate
+10	Roles within an institution
+11	Country-wide roles

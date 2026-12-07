@@ -1,0 +1,11 @@
+1	Aucun rôle actif ne convient au rattachement de ce compte.
+2	Ce rôle s’exerce dans une direction : indiquez l’institution puis la direction.
+3	Ce rôle s’exerce dans une institution : indiquez laquelle.
+4	Ce rôle s’exerce sur tout le pays.
+5	Chargement des rôles…
+6	Choisissez un rôle.
+7	Le début ne peut pas être passé : laissez-le vide pour commencer maintenant.
+8	Rôle à attribuer
+9	Rôles dans une direction
+10	Rôles dans une institution
+11	Rôles pour tout le pays
