@@ -2,11 +2,13 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { PublicDocumentsApi } from '../../src/api/publicDocuments';
-import { PublicDocumentsPage, PublicDocumentPage } from '../../src/portal/PublicDocuments';
+import { PublicDocumentPage } from '../../src/portal/PublicDocuments';
+import { HomePage } from '../../src/portal/Home';
 import { portalRoute } from '../../src/portal/PortalApp';
 const DOC = '11111111-1111-4111-8111-111111111111';
 const FILE = '22222222-2222-4222-8222-222222222222';
-vi.mock('../../src/portal/context', () => ({ usePortal: () => ({ reader: null, expired: vi.fn() }) }));
+const portalApi = { notices: async () => ({ items: [], page: 0, size: 12, total: 0, hasMore: false }), categories: async () => [] };
+vi.mock('../../src/portal/context', () => ({ usePortal: () => ({ api: portalApi, reader: null, expired: vi.fn() }) }));
 beforeEach(() => { history.replaceState(null, '', '/portail/documents/' + DOC); URL.createObjectURL = vi.fn(() => 'blob:recipe'); URL.revokeObjectURL = vi.fn(); });
 function client() { return {
     document: vi.fn().mockResolvedValue({ document: { id: DOC, title: 'Recette scanner', reference: 'RECETTE' }, files: [{ id: FILE, filename: 'recette.pdf', mediaType: 'application/pdf', size: 179500 }] }),
@@ -15,15 +17,18 @@ function client() { return {
     layout: vi.fn().mockResolvedValue({ layout: { resultId: DOC, pageNumber: 1, unit: 'pixel', width: 100, height: 150, truncated: false, words: [{ text: 'ALPHA', x: 10, y: 20, width: 30, height: 10, confidence: 95, line: 1 }] } }),
     offer: vi.fn().mockResolvedValue({ tariff: null, currency: 'GNF', providers: [{ code: 'ORANGE_MONEY', label: 'Orange Money', available: false }, { code: 'PAYCARD', label: 'PayCard', available: false }] })
 }; }
-it('la recherche propose les pages du document et conserve le mot dans le lien', async () => {
+it('la recherche de l’accueil propose les pages du document et conserve le mot dans le lien', async () => {
+    history.replaceState(null, '', '/portail');
     const api = { list: vi.fn().mockResolvedValue({ items: [{ id: DOC, title: 'Recette scanner', reference: 'RECETTE', matches: [{ fileId: FILE, page: 3 }] }], hasMore: true }) };
-    render(<PublicDocumentsPage client={api as unknown as PublicDocumentsApi} />);
+    render(<HomePage documents={api as unknown as PublicDocumentsApi} />);
     await screen.findByRole('link', { name: 'Recette scanner' });
-    fireEvent.change(screen.getByLabelText('Rechercher un document'), { target: { value: 'CHARLIE' } });
+    fireEvent.change(screen.getByLabelText('Rechercher dans les archives'), { target: { value: 'CHARLIE' } });
     fireEvent.click(screen.getByRole('button', { name: 'Rechercher' }));
     await waitFor(() => expect(api.list).toHaveBeenLastCalledWith('CHARLIE', 0, expect.any(AbortSignal)));
     const link = await screen.findByRole('link', { name: 'Voir « CHARLIE » — page 3' });
     expect(link.getAttribute('href')).toContain('page=3'); expect(link.getAttribute('href')).toContain('q=CHARLIE'); expect(link.getAttribute('href')).toContain('file=' + FILE);
+    fireEvent.click(screen.getByRole('button', { name: 'Suivante' }));
+    await waitFor(() => expect(api.list).toHaveBeenLastCalledWith('CHARLIE', 1, expect.any(AbortSignal)));
 });
 it('ALPHA ouvre le document original sans exposer les outils OCR ni charger le PDF complet', async () => {
     history.replaceState(null, '', '/portail/documents/' + DOC + '?file=' + FILE + '&page=1&q=ALPHA');

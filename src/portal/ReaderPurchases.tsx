@@ -59,7 +59,7 @@ function PurchasesContent({ purchased, client, documents = defaultDocuments, ale
         <h1>{documentId ? 'Mon accès au document' : alerts ? 'Mes alertes d’accès' : purchased ? 'Mes documents achetés' : 'Mes paiements'}</h1>
         <p>{alerts ? 'Les accès qui expirent dans les sept prochains jours et les accès déjà expirés sont regroupés ici. Après expiration, un nouveau paiement confirmé est nécessaire pour renouveler.' : purchased ? 'Retrouvez vos documents et la date de fin de chaque accès. Les accès expirés ou remboursés restent visibles.' : 'Consultez vos commandes de lecture et leur état de paiement.'}</p>
         <p>Lecture à l’écran uniquement, sans téléchargement. Les dates sont indiquées en UTC, heure de Conakry.</p>
-        <div className="portal-actions"><PLink to={alerts ? "/achats" : "/alertes-acces"} className="btn secondary small">{alerts ? "Tous mes documents achetés" : "Mes alertes d’accès"}</PLink><PLink to={purchased ? '/paiements' : '/achats'} className="btn secondary small">{purchased ? 'Historique des paiements' : 'Mes documents achetés'}</PLink><PLink to="/compte" className="btn secondary small">Mon compte</PLink></div>
+        {documentId && <div className="portal-actions"><PLink to="/achats" className="btn secondary small">Tous mes documents achetés</PLink></div>}
         {!purchased && <Field label="État du paiement"><select value={status} onChange={e => { setPage(0); setStatus(e.target.value); }}><option value="">Tous les paiements</option>
             {Object.entries(paymentLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>}
         <p><button className="btn secondary small" disabled={result.loading} onClick={result.refresh}>Actualiser</button></p>

@@ -66,10 +66,10 @@ function Reading({ documentId }: { documentId: string }) {
             <h1>{status === 402 ? 'Un abonnement en cours est nécessaire' : status === 429 ? 'Limite de lecture atteinte' : 'Document indisponible'}</h1>
             <p>{message}</p>
             {status === 404 && <p className="portal-muted">Si ce document se lit sur demande, vérifiez que votre accès est encore valable dans <PLink to="/compte">votre compte</PLink>.</p>}
-            <p>{status === 402 ? <PLink to="/formules" className="btn primary">Voir les abonnements</PLink> : <PLink to="" className="btn secondary">Retour au catalogue</PLink>}</p>
+            <p>{status === 402 ? <PLink to="/formules" className="btn primary">Voir les abonnements</PLink> : <PLink to="" className="btn secondary">Retour à la recherche</PLink>}</p>
         </div></div>;
     }
-    if (!view) return <div className="portal-page"><div className="portal-gate"><h1>Aucune page à lire</h1><p>Ce document n’a pas de page communicable pour le moment.</p><PLink to="" className="btn secondary">Retour au catalogue</PLink></div></div>;
+    if (!view) return <div className="portal-page"><div className="portal-gate"><h1>Aucune page à lire</h1><p>Ce document n’a pas de page communicable pour le moment.</p><PLink to="" className="btn secondary">Retour à la recherche</PLink></div></div>;
     return <div className="portal-page portal-viewer">
         <div className="portal-viewer-bar">
             <button className="btn small secondary" onClick={() => history.length > 1 ? history.back() : navigate(portalPath(''))}>← Retour</button>

@@ -27,12 +27,17 @@ export function RequireReader({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
 }
 
+/** L'espace d'un lecteur connecté : une seule entrée dans le menu, ses rubriques en onglets sur ses pages. */
+const ACCOUNT_TABS = [['/compte', 'Mon compte'], ['/achats', 'Mes documents achetés'], ['/alertes-acces', 'Mes alertes d’accès'], ['/paiements', 'Mes paiements']] as const;
+
 export function PortalShell({ children }: { children: React.ReactNode }) {
     const staff = useStaffIdentity();
     const { reader, loading, signOut, access } = usePortal();
     const path = usePath();
     const here = new URL(path, location.origin).pathname;
     const current = (to: string) => here === portalPath(to) || (to !== '' && here.startsWith(portalPath(to) + '/')) ? 'page' : undefined;
+    const inAccount = ACCOUNT_TABS.some(([to]) => here === portalPath(to));
+    const searching = here === portalPath('') || ['/notices', '/documents', '/lecture'].some(to => here === portalPath(to) || here.startsWith(portalPath(to) + '/'));
     useEffect(() => { document.title = 'SNAE-PPD · Portail des lecteurs'; document.getElementById('portal-main')?.focus({ preventScroll: true }); }, [here]);
     return <div className="portal-shell">
         <a className="skip-link" href="#portal-main">Aller au contenu</a>
@@ -40,17 +45,13 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
             <div className="portal-identity"><NationalFlag /><div><strong>RÉPUBLIQUE DE GUINÉE</strong><small>Travail · Justice · Solidarité</small></div></div>
             <PLink to="" className="portal-title"><span>Archives et patrimoine documentaire</span><small>Portail des lecteurs</small></PLink>
             <nav className="portal-nav" aria-label="Navigation du portail">
-                <PLink to="" aria-current={here === portalPath('') || here.startsWith(portalPath('/notices')) ? 'page' : undefined}>Catalogue</PLink>
-                <PLink to="/documents" aria-current={current('/documents')}>Documents publiés</PLink>
+                <PLink to="" aria-current={searching ? 'page' : undefined}>Rechercher</PLink>
                 <PLink to="/inventaires" aria-current={here.startsWith(portalPath('/inventaires')) ? 'page' : undefined}>Inventaires</PLink>
                 <PLink to="/formules" aria-current={current('/formules')}>Abonnements</PLink>
                 {staff && <PLink to="/gestion">Consultation & diffusion</PLink>}
                 {loading ? null : reader
                     ? <>
-                        <PLink to="/achats" aria-current={current('/achats')}>Mes documents achetés</PLink>
-                        <PLink to="/alertes-acces" aria-current={current('/alertes-acces')}>Mes alertes d’accès</PLink>
-                        <PLink to="/paiements" aria-current={current('/paiements')}>Mes paiements</PLink>
-                        <PLink to="/compte" aria-current={current('/compte')}><Icon name="user" size={16} />{reader.prenom}</PLink>
+                        <PLink to="/compte" aria-current={inAccount ? 'page' : undefined}><Icon name="user" size={16} />{reader.prenom}</PLink>
                         <button className="portal-link-button" onClick={() => { void signOut().then(() => navigate(portalPath(''))); }}>Se déconnecter</button>
                     </>
                     : <>
@@ -60,8 +61,11 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
             </nav>
         </header>
         {reader && access === 'EN_ATTENTE' && <div className="portal-banner" role="status"><Icon name="info" size={18} /><span>Votre demande d’abonnement attend le paiement au guichet. <PLink to="/compte">Voir la référence à donner</PLink></span></div>}
-        <main id="portal-main" tabIndex={-1} className="portal-main">{children}</main>
+        <main id="portal-main" tabIndex={-1} className="portal-main">
+            {reader && inAccount && <nav className="portal-tabs" aria-label="Mon espace lecteur">{ACCOUNT_TABS.map(([to, label]) => <PLink key={to} to={to} aria-current={current(to)}>{label}</PLink>)}</nav>}
+            {children}
+        </main>
         <PortalAssistant />
-        <footer className="portal-footer"><PLink to="/gestion">Gestion des consultations · accès agents</PLink><span>SNAE-PPD · Archives et patrimoine documentaire</span><span>Aperçu gratuit des premières 20 % des pages. Lecture intégrale avec compte et paiement. Sans téléchargement.</span></footer>
+        <footer className="portal-footer"><PLink to="/gestion">Gestion des consultations · accès agents</PLink><span>SNAE-PPD · Archives et patrimoine documentaire</span><PLink to="/conditions">Conditions d’utilisation</PLink></footer>
     </div>;
 }

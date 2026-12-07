@@ -41,7 +41,7 @@ export class PortalApi {
     }
 
     // ---------- public
-    termsVersion(signal?: AbortSignal): Promise<{ version: string }> { return this.call('/terms', 'GET', undefined, signal); }
+    termsVersion(signal?: AbortSignal): Promise<{ version: string; text?: string | null }> { return this.call('/terms', 'GET', undefined, signal); }
     plans(signal?: AbortSignal): Promise<PublicPlan[]> { return this.call('/plans', 'GET', undefined, signal); }
     categories(signal?: AbortSignal): Promise<PortalCategory[]> { return this.call('/catalog/categories', 'GET', undefined, signal); }
     /** Les catégories de lecteurs définies par l'institution, proposées à l'inscription. */

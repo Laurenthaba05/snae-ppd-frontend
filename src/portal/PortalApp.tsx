@@ -5,8 +5,11 @@ import { UUID_RE } from '../core/validation';
 import type { PortalApi } from '../api/portal';
 import { PortalProvider } from './context';
 import { PortalShell } from './Shell';
-import { CataloguePage, NoticePage } from './Catalogue';
-import { PublicDocumentsPage, PublicDocumentPage } from './PublicDocuments';
+import { NoticePage } from './Catalogue';
+import { HomePage } from './Home';
+import { PublicDocumentPage } from './PublicDocuments';
+import { TermsPage } from './Terms';
+import type { PublicDocumentsApi } from '../api/publicDocuments';
 import { ViewerPage } from './Viewer';
 import { PlansPage } from './Plans';
 import { FindingAidNodePage, FindingAidsPage } from './FindingAids';
@@ -34,22 +37,24 @@ export function portalRoute(pathname: string): { screen: string; id?: string } {
         if (parts.length === 4 && parts[2] === 'notices') return UUID_RE.test(parts[1] ?? '') && UUID_RE.test(parts[3] ?? '') ? { screen: 'inventaire-notice', id: parts[3] } : { screen: 'invalide' };
         return { screen: 'inconnu' };
     }
-    if (parts.length === 1 && ['formules', 'compte', 'paiements', 'achats', 'alertes-acces', 'connexion', 'inscription', 'verification', 'mot-de-passe-oublie', 'reinitialisation'].includes(head)) return { screen: head };
+    if (parts.length === 1 && ['formules', 'conditions', 'compte', 'paiements', 'achats', 'alertes-acces', 'connexion', 'inscription', 'verification', 'mot-de-passe-oublie', 'reinitialisation'].includes(head)) return { screen: head };
     return { screen: 'inconnu' };
 }
 
-function Routes() {
+function Routes({ documents }: { documents?: PublicDocumentsApi }) {
     const path = usePath();
     const route = portalRoute(new URL(path, location.origin).pathname);
     switch (route.screen) {
-        case 'documents-publics': return <PublicDocumentsPage />;
         case 'document-public': return <PublicDocumentPage key={route.id} id={route.id!} />;
-        case 'catalogue': return <CataloguePage />;
+        // L'ancienne adresse des documents publiés mène à la même recherche.
+        case 'documents-publics':
+        case 'catalogue': return <HomePage documents={documents} />;
         case 'notice': return <NoticePage key={route.id} id={route.id!} />;
         case 'lecture': return <ViewerPage key={route.id} documentId={route.id!} />;
         case 'inventaires': return <FindingAidsPage />;
         case 'inventaire-notice': return <FindingAidNodePage key={route.id} id={route.id!} />;
         case 'formules': return <PlansPage />;
+        case 'conditions': return <TermsPage />;
         case 'compte': return <AccountPage />;
         case 'paiements': return <ReaderPaymentsPage />;
         case 'renouveler': return <ReaderRenewalPage key={route.id} id={route.id!} />;
@@ -66,6 +71,6 @@ function Routes() {
 }
 
 /** Le portail public : une application à part, sans l'identité de l'institution (les lecteurs ont leur propre compte). */
-export function PortalApp({ api }: { api?: PortalApi }) {
-    return <PortalProvider api={api}><PortalShell><Routes /></PortalShell></PortalProvider>;
+export function PortalApp({ api, documents }: { api?: PortalApi; documents?: PublicDocumentsApi }) {
+    return <PortalProvider api={api}><PortalShell><Routes documents={documents} /></PortalShell></PortalProvider>;
 }

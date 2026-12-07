@@ -1,37 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { PublicDocumentsApi, type PublicFile } from '../api/publicDocuments';
-import { Busy, ErrorNotice, Field, Notice, Pagination, useResource } from '../ui/components';
+import { Busy, ErrorNotice, Notice, useResource } from '../ui/components';
 import { DocumentPaymentPanel } from './DocumentPaymentPanel';
 import { usePath } from '../ui/navigation';
 import { usePortal } from './context';
 import { PLink } from './Shell';
 const api = new PublicDocumentsApi();
-
-export function PublicDocumentsPage({ client = api }: { client?: PublicDocumentsApi }) {
-    const [input, setInput] = useState('');
-    const [term, setTerm] = useState('');
-    const [page, setPage] = useState(0);
-    const q = useResource(s => client.list(term, page, s), `public-documents:${term}:${page}`);
-    return <div className="portal-page">
-        <h1>Documents publiés</h1><p>Les premières 20 % des pages sont lisibles gratuitement, arrondies à la page supérieure. La lecture intégrale nécessite un compte et un paiement validé. Le téléchargement est désactivé.</p>
-        <p>Recherchez dans les titres, les références et le contenu des documents publiés.</p>
-        <form onSubmit={e => { e.preventDefault(); setPage(0); setTerm(input.trim()); }}>
-            <Field label="Rechercher un document"><input type="search" value={input} onChange={e => setInput(e.target.value)} minLength={2} maxLength={100} /></Field>
-            <button className="btn primary" disabled={q.loading}>Rechercher</button>
-        </form>
-        {q.loading ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh} /> : q.data && <>
-            {!q.data.items.length && <Notice>Aucun document public ne correspond à cette recherche.</Notice>}
-            <ul className="public-document-results">{q.data.items.map(d => <li key={d.id}>
-                <h2><PLink to={'/documents/' + d.id}>{d.title}</PLink></h2><p>{d.reference}{d.date ? ` · ${d.date}` : ''}</p>
-                {!!d.matches?.length && <ul aria-label="Pages trouvées">{d.matches.map(m => <li key={m.fileId + ':' + m.page}>
-                    <PLink to={'/documents/' + d.id} params={{ file: m.fileId, page: m.page, q: term }}>Voir « {term} » — page {m.page}</PLink>
-                </li>)}</ul>}
-                {d.matchesTruncated && <p>Les 20 premières correspondances sont affichées. Précisez votre recherche.</p>}
-            </li>)}</ul>
-            <Pagination page={page} hasMore={q.data.hasMore} count={q.data.items.length} onChange={setPage} />
-        </>}
-    </div>;
-}
 
 export function PublicDocumentPage({ id, client = api }: { id: string; client?: PublicDocumentsApi }) {
     const q = useResource(s => client.document(id, s), `public-document:${id}`);
@@ -45,7 +19,7 @@ export function PublicDocumentPage({ id, client = api }: { id: string; client?: 
     const portal = usePortal();
     const reader = !!portal?.reader;
     return <div className="portal-page">
-        <PLink to="/documents">← Documents publiés</PLink>
+        <p className="portal-back"><PLink to="" params={{ q: term }}>← Retour à la recherche</PLink></p>
         {q.loading ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh} /> : q.data && <>
             <h1>{q.data.document.title}</h1><p>{q.data.document.reference}</p>
             {q.data.files.length > 1 && <ul>{q.data.files.map(f => <li key={f.id}><PLink to={'/documents/' + id} params={{ file: f.id, page: 1, q: term }}>{f.filename}</PLink></li>)}</ul>}

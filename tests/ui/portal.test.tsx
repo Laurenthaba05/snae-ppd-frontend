@@ -5,6 +5,7 @@ import { ApiError } from '../../src/core/http';
 import type { PortalApi } from '../../src/api/portal';
 import type { PortalAccessRequest, PortalNotice, PortalNoticeSummary, PortalReader, PortalSubscription, PublicPlan } from '../../src/core/types';
 import { DocumentPaymentsApi } from '../../src/api/documentPayments';
+import type { PublicDocumentsApi } from '../../src/api/publicDocuments';
 import { PortalApp, isPortalPath, portalRoute } from '../../src/portal/PortalApp';
 
 const DOC = '00000000-0000-4000-8000-0000000000d1';
@@ -31,12 +32,15 @@ const plan = (extra: Partial<PublicPlan> = {}): PublicPlan => ({ id: 'p1', code:
 const unauthorized = () => new ApiError(401, 'PORTAL_AUTH_REQUIRED', 'Connectez-vous pour continuer.');
 const flat = (text: string | null) => (text ?? '').replace(/[  ]/g, ' ');
 
-const open = (path: string) => { window.history.pushState(null, '', path); return render(<PortalApp api={api as unknown as PortalApi} />); };
+const documents = { list: vi.fn() };
+const noDocument = { items: [], page: 0, size: 20, hasMore: false };
+const open = (path: string) => { window.history.pushState(null, '', path); return render(<PortalApp api={api as unknown as PortalApi} documents={documents as unknown as PublicDocumentsApi} />); };
 const signedIn = (subs: PortalSubscription[] = [], requests: PortalAccessRequest[] = []) => { api.me.mockResolvedValue(reader()); api.subscriptions.mockResolvedValue(subs); api.accessRequests.mockResolvedValue(requests); };
 
 beforeEach(() => {
     vi.spyOn(DocumentPaymentsApi.prototype, 'alerts').mockResolvedValue({items:[],page:0,size:20,hasMore:false,mode:'LOCAL_TEST',evaluatedAt:'2026-11-09T14:00:00Z',alertWindowDays:7,downloadAllowed:false});
     for (const fn of Object.values(api)) fn.mockReset();
+    documents.list.mockReset().mockResolvedValue(noDocument);
     api.me.mockRejectedValue(unauthorized());
     api.subscriptions.mockResolvedValue([]);
     api.accessRequests.mockResolvedValue([]);
@@ -74,7 +78,7 @@ it('le catalogue est ouvert sans compte et propose de se connecter ou de s’ins
 it('la recherche et la catégorie se mettent dans l’adresse, puis relancent la recherche', async () => {
     open('/portail');
     await screen.findByText('1 notice');
-    fireEvent.change(screen.getByLabelText('Rechercher dans le catalogue'), { target: { value: ' atlas ' } });
+    fireEvent.change(screen.getByLabelText('Rechercher dans les archives'), { target: { value: ' atlas ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Rechercher' }));
     await waitFor(() => expect(window.location.search).toBe('?q=atlas'));
     await waitFor(() => expect(api.notices).toHaveBeenLastCalledWith({ q: 'atlas', categorie: undefined, page: 0, size: 12 }, expect.anything()));
@@ -85,7 +89,7 @@ it('la recherche et la catégorie se mettent dans l’adresse, puis relancent la
 it('un catalogue sans résultat le dit, et une erreur du serveur se montre avec un moyen de réessayer', async () => {
     api.notices.mockResolvedValueOnce({ items: [], page: 0, size: 12, total: 0, hasMore: false });
     const view = open('/portail?q=zzz');
-    expect(await screen.findByText('Aucune notice trouvée')).toBeTruthy();
+    expect(await screen.findByText('Aucun résultat')).toBeTruthy();
     view.unmount();
     api.notices.mockRejectedValueOnce(new ApiError(0, 'NETWORK', 'Connexion impossible. Réessayez dans un moment.'));
     open('/portail');
@@ -122,7 +126,7 @@ it('une notice absente affiche l’erreur du serveur et un retour au catalogue',
     api.notice.mockRejectedValue(new ApiError(404, 'NOT_FOUND', 'Notice introuvable.'));
     open('/portail/notices/' + NOTICE);
     expect(await screen.findByText('Notice introuvable.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Retour au catalogue' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Retour à la recherche' })).toBeTruthy();
 });
 
 it('les formules affichent leur prix et exigent un compte pour être demandées', async () => {
@@ -512,4 +516,70 @@ it('un document refusé à la lecture (404) rappelle de vérifier l’accès acc
     open('/portail/lecture/' + DOC2);
     expect(await screen.findByRole('heading', { name: 'Document indisponible' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'votre compte' }).getAttribute('href')).toBe('/portail/compte');
+});
+
+it('une seule recherche trouve les documents publiés et les fiches, et dit ce qui est gratuit ou réservé', async () => {
+    documents.list.mockResolvedValue({ items: [{ id: DOC2, title: 'Rapport de la préfecture', reference: 'RAP-1', date: '1958-10-02' }], page: 0, size: 20, hasMore: false });
+    open('/portail');
+    expect(await screen.findByRole('heading', { level: 3, name: 'Rapport de la préfecture' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 3, name: 'Registre des naissances de Kankan' })).toBeTruthy();
+    expect(screen.getByText('Premières pages gratuites')).toBeTruthy();
+    expect(screen.getByText('Lecture avec un abonnement')).toBeTruthy();
+    expect(screen.getByText('Sans compte')).toBeTruthy();
+    expect(screen.getAllByRole('search')).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText('Rechercher dans les archives'), { target: { value: 'Kankan' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Rechercher' }));
+    await waitFor(() => expect(documents.list).toHaveBeenLastCalledWith('Kankan', 0, expect.anything()));
+    expect(api.notices).toHaveBeenLastCalledWith({ q: 'Kankan', categorie: undefined, page: 0, size: 12 }, expect.anything());
+});
+
+it('un document publié apparaît dès l’accueil même sans aucune fiche, et l’ancienne adresse mène à la même page', async () => {
+    api.notices.mockResolvedValue({ items: [], page: 0, size: 12, total: 0, hasMore: false });
+    documents.list.mockResolvedValue({ items: [{ id: DOC2, title: 'Rapport de la préfecture', reference: 'RAP-1', date: null }], page: 0, size: 20, hasMore: false });
+    open('/portail/documents');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Chercher dans les archives' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'Rapport de la préfecture' })).toBeTruthy();
+    expect(screen.queryByText('Aucun résultat')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Fiches du patrimoine' })).toBeNull();
+});
+
+it('si les documents ne se chargent pas, les fiches restent consultables', async () => {
+    documents.list.mockRejectedValueOnce(new ApiError(503, 'PUBLIC_DOCUMENT_UNAVAILABLE', 'La consultation est indisponible. Réessayez.'));
+    open('/portail');
+    expect(await screen.findByText('La consultation est indisponible. Réessayez.')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 3, name: 'Registre des naissances de Kankan' })).toBeTruthy();
+});
+
+it('le menu reste court ; un lecteur connecté retrouve ses rubriques en onglets dans son espace', async () => {
+    const view = open('/portail');
+    await screen.findByText('1 notice');
+    const nav = screen.getByRole('navigation', { name: 'Navigation du portail' });
+    expect(within(nav).getAllByRole('link').map(link => link.textContent)).toEqual(['Rechercher', 'Inventaires', 'Abonnements', 'Se connecter', 'Créer un compte']);
+    expect(screen.queryByRole('navigation', { name: 'Mon espace lecteur' })).toBeNull();
+    view.unmount();
+    signedIn([sub()]);
+    open('/portail/compte');
+    const tabs = await screen.findByRole('navigation', { name: 'Mon espace lecteur' });
+    expect(within(tabs).getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/portail/compte', '/portail/achats', '/portail/alertes-acces', '/portail/paiements']);
+    expect(within(screen.getByRole('navigation', { name: 'Navigation du portail' })).queryByText('Mes paiements')).toBeNull();
+});
+
+it('les conditions affichent le texte de l’institution sans l’interpréter, ou disent qu’il n’est pas publié', async () => {
+    api.termsVersion.mockResolvedValue({ version: 'CGU-2', text: '## Objet\n\nLe portail ouvre les archives.\n\n<b>pas du HTML</b>' });
+    const view = open('/portail/conditions');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Objet' })).toBeTruthy();
+    expect(screen.getByText('Version CGU-2')).toBeTruthy();
+    expect(screen.getByText('<b>pas du HTML</b>')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Conditions d’utilisation' }).getAttribute('href')).toBe('/portail/conditions');
+    view.unmount();
+    api.termsVersion.mockResolvedValue({ version: 'CGU-1', text: null });
+    open('/portail/conditions');
+    expect(await screen.findByText('Texte non publié')).toBeTruthy();
+});
+
+it('à l’inscription, les conditions se lisent dans un nouvel onglet sans perdre la saisie', async () => {
+    open('/portail/inscription');
+    const link = await screen.findByRole('link', { name: 'Lire les conditions (nouvel onglet)' });
+    expect(link.getAttribute('href')).toBe('/portail/conditions');
+    expect(link.getAttribute('target')).toBe('_blank');
 });

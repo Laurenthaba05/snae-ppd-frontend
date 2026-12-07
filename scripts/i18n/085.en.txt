@@ -1,0 +1,22 @@
+1	← Back to the search
+2	No record matches. Try another category or other words.
+3	With a reader account
+4	Some documents also require the institution’s approval.
+5	Search the archives
+6	Search, read the descriptions and the first pages of the published documents.
+7	Terms of use
+8	Try other words, shorter or more general.
+9	Heritage records
+10	The institution has not yet published the terms of use of the portal.
+11	Reading with a subscription
+12	The institutions have not yet opened any document to the public. Please come back later.
+13	Read in full, after subscribing or buying the document. No download.
+14	Read the terms (new tab)
+15	My reader area
+16	Document pages
+17	Record pages
+18	First pages free
+19	Back to the search
+20	Nothing is published yet
+21	Without an account
+22	Text not published

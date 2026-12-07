@@ -24,9 +24,18 @@
 .portal-count{margin:0;color:var(--p-muted);font-size:13.5px}
 .portal-results{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px}
 .portal-results article{height:100%;padding:16px 18px;border:1px solid var(--p-line);border-radius:12px;background:#fff;display:grid;gap:6px;align-content:start}
-.portal-results h2{font-size:18px;margin:0;letter-spacing:0}.portal-results h2 a{color:var(--p-green);text-decoration:none}.portal-results h2 a:hover{text-decoration:underline}
+.portal-results h2,.portal-results h3{font-size:18px;margin:0;letter-spacing:0;overflow-wrap:anywhere}.portal-results h2 a,.portal-results h3 a{color:var(--p-green);text-decoration:none}.portal-results h2 a:hover,.portal-results h3 a:hover{text-decoration:underline}
 .portal-results p{margin:0}.portal-docs{display:flex;align-items:center;gap:6px;color:var(--p-green2);font-size:13px}
 .portal-pager{display:flex;align-items:center;justify-content:center;gap:16px;color:var(--p-muted)}
+.portal-block{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.portal-block h2{margin:8px 0 0;color:var(--p-green);font-size:20px}
+.portal-matches{margin:0;padding-left:18px;font-size:13.5px}.portal-matches a{color:var(--p-green2)}
+.portal-rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px;margin:6px 0 0}
+.portal-rules div{padding:10px 12px;border:1px solid var(--p-line);border-radius:10px;background:#ffffffb3}
+.portal-rules dt{font-weight:700;color:var(--p-green);font-size:13.5px}.portal-rules dd{margin:2px 0 0;font-size:13.5px}
+.portal-tabs{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:18px;border-bottom:1px solid var(--p-line)}
+.portal-tabs a{padding:8px 2px;color:var(--p-ink);text-decoration:none;border-bottom:2px solid transparent;font-size:14.5px}
+.portal-tabs a[aria-current=page]{border-bottom-color:var(--p-green);color:var(--p-green);font-weight:700}
+.portal-terms{max-width:72ch;display:grid;gap:12px}.portal-terms h2{margin:8px 0 0;font-size:18px;color:var(--p-green)}.portal-terms p{margin:0;white-space:pre-line}
 
 /* notice */
 .portal-notice{display:grid;gap:16px;padding:22px clamp(16px,3vw,30px);border:1px solid var(--p-line);border-radius:14px;background:#fff}
@@ -70,7 +79,7 @@
 .portal-reference strong{font-size:24px;letter-spacing:.08em;padding:4px 14px;border:2px dashed var(--p-gold);border-radius:8px;background:#fff;user-select:all}
 .portal-receipt{display:grid;gap:14px;padding:22px 27px}.portal-actions{display:flex;flex-wrap:wrap;gap:10px}
 
-@media (max-width:640px){.portal-two{grid-template-columns:1fr}.portal-nav{width:100%}.portal-title{margin-right:0}.portal-hero{padding:20px 16px}.portal-viewer-bar{position:static}}
+@media (max-width:640px){.portal-two{grid-template-columns:1fr}.portal-nav{width:100%;gap:2px 14px}.portal-title{margin-right:0}.portal-hero{padding:16px 14px}.portal-hero h1{font-size:24px}.portal-viewer-bar{position:static}.portal-header{gap:6px 12px;padding-top:8px;padding-bottom:8px}.portal-identity small,.portal-title small{display:none}.portal-title span{font-size:15.5px}.portal-main{padding-top:16px}}
 @media print{.portal-header,.portal-footer,.portal-banner,.portal-viewer-bar{display:none}}
 
 /* Administration du portail (espace du personnel) : états d'abonnement et mentions de la caisse. */

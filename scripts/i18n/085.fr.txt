@@ -1,0 +1,22 @@
+1	← Retour à la recherche
+2	Aucune fiche ne correspond. Essayez une autre catégorie ou d’autres mots.
+3	Avec un compte lecteur
+4	Certains documents exigent en plus l’accord de l’institution.
+5	Chercher dans les archives
+6	Chercher, lire les descriptions et les premières pages des documents publiés.
+7	Conditions d’utilisation
+8	Essayez d’autres mots, plus courts ou plus généraux.
+9	Fiches du patrimoine
+10	L’institution n’a pas encore publié les conditions d’utilisation du portail.
+11	Lecture avec un abonnement
+12	Les institutions n’ont pas encore ouvert de document au public. Revenez plus tard.
+13	Lire en entier, après un abonnement ou l’achat du document. Sans téléchargement.
+14	Lire les conditions (nouvel onglet)
+15	Mon espace lecteur
+16	Pages des documents
+17	Pages des fiches
+18	Premières pages gratuites
+19	Retour à la recherche
+20	Rien n’est encore publié
+21	Sans compte
+22	Texte non publié

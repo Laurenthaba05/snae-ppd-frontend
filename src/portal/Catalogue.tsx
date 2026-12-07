@@ -1,13 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { navigate, usePath } from '../ui/navigation';
 import { Icon } from '../ui/icons';
-import { Busy, Empty, ErrorNotice, Field, Modal, Notice } from '../ui/components';
-import { ACCESS_MOTIVE_MIN, accessMotiveProblems, documentAction, documentsText, noticeDateText, portalPath } from '../core/portal';
-import type { PortalNotice, PortalNoticeDocument, PortalNoticeFilters, PortalNoticeSummary, PortalPage, PortalCategory } from '../core/types';
+import { Busy, ErrorNotice, Field, Modal, Notice } from '../ui/components';
+import { ACCESS_MOTIVE_MIN, accessMotiveProblems, documentAction, noticeDateText, portalPath } from '../core/portal';
+import type { PortalNotice, PortalNoticeDocument } from '../core/types';
 import { useAction, usePortal } from './context';
 import { PLink } from './Shell';
-
-const PAGE_SIZE = 12;
 
 type Loaded<T> = { state: 'loading' } | { state: 'error'; error: unknown } | { state: 'ready'; data: T };
 function useLoaded<T>(load: (signal: AbortSignal) => Promise<T>, key: string): Loaded<T> & { retry: () => void } {
@@ -20,56 +17,6 @@ function useLoaded<T>(load: (signal: AbortSignal) => Promise<T>, key: string): L
         return () => controller.abort();
     }, [key, attempt]);
     return { ...value, retry: () => setAttempt(n => n + 1) };
-}
-
-export function CataloguePage() {
-    const { api } = usePortal();
-    const path = usePath();
-    const params = new URL(path, location.origin).searchParams;
-    const q = params.get('q') ?? '';
-    const categorie = params.get('categorie') ?? '';
-    const page = Math.max(0, Number(params.get('page')) || 0);
-    const [term, setTerm] = useState(q);
-    useEffect(() => setTerm(q), [q]);
-    const filters: PortalNoticeFilters = { q: q || undefined, categorie: categorie || undefined, page, size: PAGE_SIZE };
-    const results = useLoaded<PortalPage<PortalNoticeSummary>>(signal => api.notices(filters, signal), JSON.stringify(filters));
-    const categories = useLoaded<PortalCategory[]>(signal => api.categories(signal), 'categories');
-    const go = (next: Record<string, string | number | null>) => { const merged = { q, categorie, page: null as string | number | null, ...next }; navigate(portalPath('', { ...merged, page: merged.page || null })); };
-    const submit = (event: React.FormEvent) => { event.preventDefault(); go({ q: term.trim() }); };
-    return <div className="portal-page">
-        <section className="portal-hero" aria-labelledby="catalogue-title">
-            <h1 id="catalogue-title">Parcourir le patrimoine documentaire</h1>
-            <p>Les notices sont ouvertes à tous. La lecture des pages d’un document demande un compte et un abonnement.</p>
-            <form className="portal-search" role="search" onSubmit={submit}>
-                <label className="sr-only" htmlFor="portal-q">Rechercher dans le catalogue</label>
-                <Icon name="search" size={20} />
-                <input id="portal-q" type="search" value={term} maxLength={200} placeholder="Un titre, un lieu, un sujet…" onChange={event => setTerm(event.target.value)} />
-                <button className="btn primary">Rechercher</button>
-            </form>
-        </section>
-        {categories.state === 'ready' && categories.data.length > 0 && <div className="portal-chips" role="group" aria-label="Catégories">
-            <button className={'portal-chip' + (!categorie ? ' active' : '')} aria-pressed={!categorie} onClick={() => go({ categorie: null })}>Toutes</button>
-            {categories.data.map(c => <button key={c.code} className={'portal-chip' + (categorie === c.code ? ' active' : '')} aria-pressed={categorie === c.code} onClick={() => go({ categorie: c.code })}>{c.libelle}</button>)}
-        </div>}
-        {results.state === 'loading' && <Busy label="Recherche en cours…" />}
-        {results.state === 'error' && <ErrorNotice error={results.error} onRetry={results.retry} />}
-        {results.state === 'ready' && (results.data.items.length === 0
-            ? <Empty title="Aucune notice trouvée" description={q || categorie ? 'Essayez d’autres mots ou une autre catégorie.' : 'Aucun bien n’est encore publié dans le catalogue.'} icon="search" />
-            : <>
-                <p className="portal-count" aria-live="polite">{results.data.total} notice{results.data.total > 1 ? 's' : ''}</p>
-                <ul className="portal-results">{results.data.items.map(n => <li key={n.id}><article>
-                    <h2><PLink to={'/notices/' + n.id}>{n.intitule}</PLink></h2>
-                    <p className="portal-meta">{[n.categorieLibelle, n.dateTexte].filter(Boolean).join(' · ') || 'Notice'}</p>
-                    {n.extrait && <p>{n.extrait}</p>}
-                    <p className="portal-docs"><Icon name="document" size={15} />{documentsText(n)}</p>
-                </article></li>)}</ul>
-                <nav className="portal-pager" aria-label="Pagination">
-                    <button className="btn small secondary" disabled={page === 0} onClick={() => go({ page: page - 1 })}>Précédente</button>
-                    <span>Page {page + 1}</span>
-                    <button className="btn small secondary" disabled={!results.data.hasMore} onClick={() => go({ page: page + 1 })}>Suivante</button>
-                </nav>
-            </>)}
-    </div>;
 }
 
 const row = (label: string, value: React.ReactNode) => value ? <div><dt>{label}</dt><dd>{value}</dd></div> : null;
@@ -119,11 +66,11 @@ export function NoticePage({ id }: { id: string }) {
     const notice = useLoaded<PortalNotice>(signal => api.notice(id, signal), id);
     const [requesting, setRequesting] = useState<PortalNoticeDocument | null>(null);
     if (notice.state === 'loading') return <div className="portal-page"><Busy label="Chargement de la notice…" /></div>;
-    if (notice.state === 'error') return <div className="portal-page"><ErrorNotice error={notice.error} onRetry={notice.retry} /><p><PLink to="">Retour au catalogue</PLink></p></div>;
+    if (notice.state === 'error') return <div className="portal-page"><ErrorNotice error={notice.error} onRetry={notice.retry} /><p><PLink to="">Retour à la recherche</PLink></p></div>;
     const n = notice.data;
     const date = noticeDateText(n);
     return <div className="portal-page">
-        <p className="portal-back"><PLink to="">← Retour au catalogue</PLink></p>
+        <p className="portal-back"><PLink to="">← Retour à la recherche</PLink></p>
         <article className="portal-notice">
             <header><p className="portal-meta">{[n.categorieLibelle, date].filter(Boolean).join(' · ')}</p><h1>{n.intitule}</h1></header>
             {n.resume && <p className="portal-summary">{n.resume}</p>}

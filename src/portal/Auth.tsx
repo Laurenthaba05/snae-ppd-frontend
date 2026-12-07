@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../core/http';
 import { navigate, usePath } from '../ui/navigation';
 import { ErrorNotice, Field, Notice } from '../ui/components';
-import { emailProblem, emptyRegistration, passwordProblems, registrationBody, registrationProblems, safeReturnPath } from '../core/portal';
+import { emailProblem, emptyRegistration, passwordProblems, portalPath, registrationBody, registrationProblems, safeReturnPath } from '../core/portal';
 import type { PortalCategory, RegistrationForm } from '../core/types';
 import { usePortal } from './context';
 import { PLink } from './Shell';
@@ -96,6 +96,7 @@ export function RegisterPage() {
                 <input type="password" autoComplete="new-password" required value={form.motDePasse} maxLength={200} onChange={e => set('motDePasse', e.target.value)} aria-describedby="password-issues" /></Field>
             <ul id="password-issues" className="portal-issues" aria-live="polite">{passwordIssues.map(p => <li key={p}>{p}</li>)}</ul>
             <label className="portal-check"><input type="checkbox" checked={form.accepteConditions} onChange={e => set('accepteConditions', e.target.checked)} /><span>J’ai pris connaissance des conditions d’utilisation du portail{terms ? ` (version ${terms})` : ''} et je les accepte.</span></label>
+            <p className="portal-meta"><a href={portalPath('/conditions')} target="_blank" rel="noopener">Lire les conditions (nouvel onglet)</a></p>
             {touched && !form.accepteConditions && <small className="field-error">Les conditions d’utilisation doivent être acceptées.</small>}
             {submit.error !== null && <ErrorNotice error={submit.error} />}
             <button className="btn primary" disabled={submit.busy}>{submit.busy ? 'Envoi…' : 'Créer mon compte'}</button>

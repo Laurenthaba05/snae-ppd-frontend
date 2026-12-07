@@ -71,6 +71,6 @@ export function ReaderManagement() {
                 : demo ? <Notice>{tr('Cette gestion nécessite une connexion au serveur.')}</Notice>
                 : <React.Suspense fallback={<Busy />}>{section === 'consultations' ? <Consultations /> : section === 'communications' ? <Communications /> : section === 'salle-lecture' ? <ReadingRoom /> : <Readers />}</React.Suspense>}
         </main>
-        <footer className="portal-footer"><span>SNAE-PPD · {tr('Portail des lecteurs')}</span><PLink to="/documents">{tr('Retour au catalogue public')}</PLink><StaffLink to="/app/profile">{tr('Mon profil')}</StaffLink></footer>
+        <footer className="portal-footer"><span>SNAE-PPD · {tr('Portail des lecteurs')}</span><PLink to="">{tr('Retour au catalogue public')}</PLink><StaffLink to="/app/profile">{tr('Mon profil')}</StaffLink></footer>
     </div>;
 }
