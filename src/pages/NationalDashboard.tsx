@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useSession } from '../auth/session';
 import { useWorkspace } from '../ui/workspace';
 import { navigate } from '../ui/navigation';
+import { can } from '../core/policy';
 import { Icon } from '../ui/icons';
 import { Busy, ErrorNotice, Notice, useResource } from '../ui/components';
 import { AreaChart, Breakdown, Donut, Meter, nf } from '../ui/charts';
@@ -29,8 +30,8 @@ const Num = ({ value }: { value: number }) => <td className={'num' + (value === 
  * activités nationales. Elle ne montre que des nombres, jamais un titre ni un contenu.
  */
 export function NationalDashboardPage() {
-    const { dashboard, epoch } = useSession();
-    const { setScope } = useWorkspace();
+    const { me, dashboard, epoch } = useSession();
+    const { scope, setScope } = useWorkspace();
     const key = `national-dashboard:${epoch}`;
     const q = useResource<NationalDashboard | null>(signal => dashboard ? dashboard.national(signal) : Promise.resolve(null), key);
     const data = useKeptData(q.data, key);
@@ -38,11 +39,13 @@ export function NationalDashboardPage() {
     if (q.error) return <ErrorNotice error={q.error} onRetry={q.refresh} />;
     if (!data) return <Notice tone="warning">Le tableau de bord national n’est pas disponible dans cette session.</Notice>;
     const open = (institution: InstitutionRow) => { setScope({ institutionId: institution.id, departmentId: null }); navigate('/app/tableau-de-bord'); };
-    return <NationalDashboardView data={data} refreshing={q.loading} onRefresh={q.refresh} onOpenInstitution={open} />;
+    // cette vue sert d'accueil au niveau national : le geste le plus fréquent doit y être, pour qui peut créer
+    const addDocument = can(me, 'DOCUMENT_CREATE', scope) ? () => navigate('/app/documents?nouveau=1') : undefined;
+    return <NationalDashboardView data={data} refreshing={q.loading} onRefresh={q.refresh} onOpenInstitution={open} onAddDocument={addDocument} />;
 }
 
 /** Ce que voit la personne : les chiffres déjà lus, sans accès au serveur (la page les lit, l'aperçu de conception les fabrique). */
-export function NationalDashboardView({ data, refreshing = false, onRefresh, onOpenInstitution }: { data: NationalDashboard; refreshing?: boolean; onRefresh: () => void; onOpenInstitution: (institution: InstitutionRow) => void }) {
+export function NationalDashboardView({ data, refreshing = false, onRefresh, onOpenInstitution, onAddDocument }: { data: NationalDashboard; refreshing?: boolean; onRefresh: () => void; onOpenInstitution: (institution: InstitutionRow) => void; onAddDocument?: () => void }) {
     const open = onOpenInstitution;
     const [showIdle, setShowIdle] = useState(false);
     const biggest = Math.max(1, ...data.institutionRows.map(row => row.documents));
@@ -55,7 +58,8 @@ export function NationalDashboardView({ data, refreshing = false, onRefresh, onO
         <header className="dv-pagehead">
             <div><div className="eyebrow">PILOTAGE NATIONAL</div><h1>Tableau de bord national</h1></div>
             <p className="dv-pagehead-meta"><span>{updatedText(data.generatedAt)}</span>
-                <button type="button" className="btn small secondary" onClick={onRefresh}><Icon name="refresh" size={14} />Actualiser</button></p>
+                <button type="button" className="btn small secondary" onClick={onRefresh}><Icon name="refresh" size={14} />Actualiser</button>
+                {onAddDocument && <button type="button" className="btn small primary" title="Texte, image, son, vidéo" onClick={onAddDocument}><Icon name="plus" size={14} />Ajouter un document</button>}</p>
         </header>
 
         <section className="dv-band" aria-label="Indicateurs nationaux">

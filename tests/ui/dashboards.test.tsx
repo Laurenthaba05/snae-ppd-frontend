@@ -339,3 +339,14 @@ it('changer de périmètre pendant une relecture ne montre jamais les chiffres d
     expect(screen.queryByText('Ministère de la Justice')).toBeNull();   // l'écran attend les chiffres de la nouvelle unité
     expect(screen.queryByText('120')).toBeNull();
 });
+
+it('la vue nationale, qui sert d’accueil, ouvre le dépôt d’un document à qui peut en créer, et à personne d’autre', async () => {
+    const view = render(<NationalDashboardPage />);
+    await screen.findByText('Tableau de bord national');
+    expect(screen.queryByRole('button', { name: 'Ajouter un document' })).toBeNull();
+    view.unmount();
+    fixture.allowed.add('DOCUMENT_CREATE'); fixture.epoch += 1;
+    render(<NationalDashboardPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ajouter un document' }));
+    expect(navigate).toHaveBeenLastCalledWith('/app/documents?nouveau=1');
+});
