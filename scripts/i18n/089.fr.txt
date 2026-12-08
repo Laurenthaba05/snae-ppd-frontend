@@ -1,0 +1,22 @@
+1	Aussi trouvé ailleurs
+2	Avec un type de document, seuls les documents sont cherchés.
+3	Avec une rubrique de classement, les archives physiques sont laissées de côté.
+4	Ces résultats ne tiennent pas compte des filtres de la recherche.
+5	Choisissez une institution en haut de l’écran pour filtrer par service ou par rubrique.
+6	Dans la description
+7	Dans le texte
+8	Dans le texte reconnu, non vérifié
+9	Dans les métadonnées
+10	Filtres
+11	La fin de la période doit suivre son début.
+12	Les plus anciens
+13	Les plus pertinents
+14	Les plus récents
+15	Retirer les filtres
+16	Ses sous-rubriques sont comprises
+17	Ses sous-services sont compris
+18	Tous les services
+19	Tous les types
+20	Toutes les rubriques
+21	Trier
+22	Voir tous les résultats

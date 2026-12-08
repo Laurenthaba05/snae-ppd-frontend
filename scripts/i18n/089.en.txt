@@ -1,0 +1,22 @@
+1	Also found elsewhere
+2	With a document type, only documents are searched.
+3	With a classification heading, physical archives are left out.
+4	These results ignore the search filters.
+5	Pick an institution at the top of the screen to filter by department or heading.
+6	In the description
+7	In the text
+8	In the recognised text, not verified
+9	In the metadata
+10	Filters
+11	The end of the period must follow its start.
+12	Oldest first
+13	Most relevant first
+14	Newest first
+15	Clear filters
+16	Its sub-headings are included
+17	Its sub-departments are included
+18	All departments
+19	All types
+20	All headings
+21	Sort
+22	See all results
