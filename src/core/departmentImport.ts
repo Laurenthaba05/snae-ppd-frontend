@@ -1,4 +1,5 @@
 import { code, text } from './validation.js';
+import { loopedLines, parentFirst } from './hierarchy.js';
 import { buildXlsx, type Table } from './spreadsheet.js';
 import { MAX_IMPORT_ROWS, fold } from './institutionImport.js';
 
@@ -77,15 +78,9 @@ export function parseDepartmentTable(table: Table, existing: ReadonlyMap<string,
     }
 
     // Boucle : une ligne qui, de parent en parent dans le fichier, revient à elle-même.
-    for (const row of rows) {
-        const path = new Set<number>([row.line]);
-        for (let cursor = row.parent; cursor && cursor.kind === 'file';) {
-            if (cursor.line === row.line) { row.errors.push('Boucle hiérarchique : ce département est son propre ancêtre dans le fichier.'); break; }
-            if (path.has(cursor.line)) break; // la boucle ne passe pas par cette ligne : ses membres sont signalés eux-mêmes
-            path.add(cursor.line);
-            cursor = byLine.get(cursor.line)?.parent ?? null;
-        }
-    }
+    const parents = new Map(rows.map(r => [r.line, r.parent?.kind === 'file' ? r.parent.line : null]));
+    const looped = loopedLines(parents);
+    for (const row of rows) if (looped.has(row.line)) row.errors.push('Boucle hiérarchique : ce département est son propre ancêtre dans le fichier.');
 
     // Un parent ignoré rend ses enfants impossibles à créer : on le dit, de proche en proche.
     for (let changed = true; changed;) {
@@ -100,14 +95,7 @@ export function parseDepartmentTable(table: Table, existing: ReadonlyMap<string,
     for (const row of rows) if (!row.errors.length) row.body = { code: code(row.code), nom: text(row.nom, 255) ?? '', typeUnite: text(row.typeUnite, 50, false) };
 
     // Ordre de création : chaque parent du fichier avant ses enfants.
-    const order: number[] = [];
-    const placed = new Set<number>();
-    const place = (row: DepartmentRow) => {
-        if (placed.has(row.line) || !row.body) return;
-        if (row.parent?.kind === 'file') { const parent = byLine.get(row.parent.line); if (parent) place(parent); }
-        placed.add(row.line); order.push(row.line);
-    };
-    for (const row of rows) place(row);
+    const order = parentFirst(rows.filter(r => r.body).map(r => r.line), parents);
     return { rows, order, fatal: null };
 }
 
