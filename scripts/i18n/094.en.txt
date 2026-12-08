@@ -1,0 +1,7 @@
+1	This document is not classified, and the classification plan has no available heading.
+2	This document is not classified, and your authorisation does not allow you to classify it.
+3	Choose a heading…
+4	Document classification
+5	Reading the document…
+6	Required: this document is not classified yet.
+7	You can finish it. It will have to be classified through “Correct the entry” before permanent archiving.

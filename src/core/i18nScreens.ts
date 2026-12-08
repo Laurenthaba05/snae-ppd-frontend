@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 9574 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 9581 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -1768,6 +1768,8 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Ce document n’a aucun fichier à signature vérifiable (PDF, .p7m, XML, ou .p7s avec son fichier). Déclarez les autres.": "This document has no file with a verifiable signature (PDF, .p7m, XML, or .p7s with its file). Declare the others.",
     "Ce document n’a pas de page communicable pour le moment.": "This document has no communicable page for now.",
     "Ce document n’a pas de page numérisée lisible : il n’y a rien à occulter. L’occultation s’applique aux pages lues sur le portail.": "This document has no readable digitized page: there is nothing to redact. Redaction applies to the pages read on the portal.",
+    "Ce document n’est pas classé, et le plan de classement n’a aucune rubrique disponible.": "This document is not classified, and the classification plan has no available heading.",
+    "Ce document n’est pas classé, et votre habilitation ne permet pas de le classer.": "This document is not classified, and your authorisation does not allow you to classify it.",
     "Ce document n’est pas en lecture libre. L’institution examine chaque demande ; l’accès accordé est limité dans le temps.": "This document is not freely readable. The institution reviews each request; the access granted is limited in time.",
     "Ce document ou cette page n’est pas disponible en consultation publique.": "This document or page is not available for public consultation.",
     "Ce document porte des données personnelles et n’a aucun délai de communicabilité : il n’est donc soumis à aucune restriction calculée.": "This document holds personal data and has no communicability period: it is therefore subject to no calculated restriction.",
@@ -2176,6 +2178,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Choisir une règle…": "Choose a rule…",
     "Choisir une rubrique active": "Choose an active heading",
     "Choisir une rubrique du plan": "Choose a heading from the scheme",
+    "Choisir une rubrique…": "Choose a heading…",
     "Choisir une transition autorisée": "Choose an authorized transition",
     "Choisir une unité": "Choose a unit",
     "Choisir une unité parente admissible": "Choose an eligible parent unit",
@@ -2294,6 +2297,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "classé": "classified",
     "Classement actif et rattachement documentaire ; provenance inchangée.": "Active classification and documentary attachment; provenance unchanged.",
     "Classement actuel": "Current classification",
+    "Classement du document": "Document classification",
     "Classement et description du document": "Classification and description of the document",
     "Classement obligatoire avant la validation finale : choisissez une rubrique pour ce document. Le classement du dossier ne suffit pas.": "Classification required before final validation: choose a heading for this document. The classification of the file is not enough.",
     "Classement validé :": "Classification validated:",
@@ -5893,6 +5897,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Lecture directe, confiance élevée, mots sûrs, page saine : rien ne l’inquiète.": "Direct reading, high confidence, sure words, sound page: nothing worries it.",
     "Lecture du bilan…": "Reading the summary…",
     "Lecture du document": "Document reading",
+    "Lecture du document…": "Reading the document…",
     "Lecture du fichier impossible.": "Reading the file is not possible.",
     "Lecture du PDF d’accès…": "Reading the access PDF…",
     "Lecture intégrale réservée": "Full reading reserved",
@@ -6820,6 +6825,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "objets déclarés": "declared objects",
     "obligatoire": "mandatory",
     "Obligatoire": "Required",
+    "Obligatoire : ce document n’est pas encore classé.": "Required: this document is not classified yet.",
     "Obligatoire : une valeur de la liste déroulante.": "Required: a value from the drop-down list.",
     "Obligatoire ?": "Required?",
     "Obligatoire (255 caractères max). Exemple : Direction administrative et financière": "Required (255 characters max). Example: Administrative and Financial Directorate",
@@ -9554,6 +9560,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Vous n’avez pas l’habilitation pour ce périmètre. Aucun titre ni extrait n’est affiché.": "You do not have the permission for this scope. No title or excerpt is displayed.",
     "Vous n’avez pas le droit de faire passer ce document (revue de la conservation et proposition de décision).": "You do not have the right to move this document on (preservation review and proposal of a decision).",
     "Vous ne pouvez pas créer de projet dans ce périmètre.": "You cannot create a project in this scope.",
+    "Vous pouvez le terminer. Il faudra le classer par « Corriger la saisie » avant l’archivage définitif.": "You can finish it. It will have to be classified through “Correct the entry” before permanent archiving.",
     "Vous pouvez lire les documents communicables.": "You can read the communicable documents.",
     "Vous serez redirigé vers votre fournisseur d’identité.": "You will be redirected to your identity provider.",
     "Vous travaillez dans cette institution : la création lui est rattachée. Pour en choisir une autre, changez d’institution dans le bandeau.": "You are working in this institution: what you create is attached to it. To choose another one, change institution in the header.",

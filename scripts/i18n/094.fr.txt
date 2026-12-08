@@ -1,0 +1,7 @@
+1	Ce document n’est pas classé, et le plan de classement n’a aucune rubrique disponible.
+2	Ce document n’est pas classé, et votre habilitation ne permet pas de le classer.
+3	Choisir une rubrique…
+4	Classement du document
+5	Lecture du document…
+6	Obligatoire : ce document n’est pas encore classé.
+7	Vous pouvez le terminer. Il faudra le classer par « Corriger la saisie » avant l’archivage définitif.

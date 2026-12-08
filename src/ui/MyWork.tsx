@@ -1,11 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { useSession } from '../auth/session';
 import { BASKET_WORDS, documentPath, filledBaskets, waitingCount, type MyWork, type WorkItem } from '../core/myWork';
 import { canAnywhere } from '../core/policy';
-import { uuid } from '../core/validation';
 import type { Page, WorkflowInboxItem } from '../core/types';
 import { moduleVisible } from '../design/navigation';
-import { Busy, ErrorNotice, Modal, Notice, formatDate, useResource } from './components';
+import { Busy, ErrorNotice, formatDate, useResource } from './components';
+import { FinishDialog } from './FinishDialog';
 import { navigate } from './navigation';
 import { useWorkspace } from './workspace';
 import './MyWork.css';
@@ -81,40 +81,4 @@ export function MyWorkPanel() {
         </div>
         {finishing && <FinishDialog item={finishing} onClose={() => { setFinishing(null); work.refresh(); }} onDone={finished} />}
     </section>;
-}
-
-/** « Terminer » : sceller puis clore, avec une seule confirmation. Si la clôture échoue, on peut la relancer sans resceller. */
-export function FinishDialog({ item, onClose, onDone }: { item: WorkItem; onClose: () => void; onDone: () => void }) {
-    const { records } = useSession();
-    const [busy, setBusy] = useState(false);
-    const [sealed, setSealed] = useState(item.sealed);
-    const [error, setError] = useState<unknown>(null);
-    // les mêmes clés d'un essai à l'autre : un nouvel envoi ne rejoue pas ce qui a déjà abouti
-    const keys = useRef({ seal: crypto.randomUUID(), close: crypto.randomUUID() });
-    const finish = async () => {
-        if (busy) return;
-        setBusy(true);
-        setError(null);
-        try {
-            if (!sealed && item.versionId) {
-                await records!.command('/versions/' + uuid(item.versionId) + '/seal', {}, keys.current.seal);
-                setSealed(true);
-            }
-            await records!.command('/documents/' + uuid(item.documentId) + '/close', {}, keys.current.close);
-            onDone();
-        } catch (e) {
-            setError(e);
-            setBusy(false);
-        }
-    };
-    return <Modal title="Terminer le document" subtitle={item.reference + ' — ' + item.title} onClose={onClose} locked={busy}>
-        <Notice tone="warning">Le fichier sera scellé et le document clos : ils ne se modifieront plus.</Notice>
-        {!!error && sealed && !item.sealed &&
-            <Notice>Le fichier est scellé, mais la clôture n’a pas abouti. Vous pouvez réessayer.</Notice>}
-        {error ? <ErrorNotice error={error} /> : null}
-        <div className="modal-actions">
-            <button type="button" className="btn secondary" disabled={busy} onClick={onClose}>Annuler</button>
-            <button type="button" className="btn warning" disabled={busy} onClick={finish}>{busy ? 'En cours…' : 'Terminer'}</button>
-        </div>
-    </Modal>;
 }
