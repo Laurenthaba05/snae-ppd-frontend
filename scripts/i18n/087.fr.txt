@@ -1,0 +1,54 @@
+1	{n} arrivée à échéance
+2	{n} arrivées à échéance
+3	{n} document examiné
+4	{n} documents examinés
+5	{n} échéance calculée
+6	{n} échéances calculées
+7	{n} sans échéance possible
+8	Abaisser le niveau demande une habilitation à part.
+9	Annuler la saisie
+10	Annuler la saisie de ce document
+11	arrivée à échéance
+12	arrivées à échéance
+13	Aucun document à examiner.
+14	Aucun document sans échéance
+15	Ce qui a changé
+16	Changer de département retire le dossier choisi.
+17	Chaque changement reste visible dans l’historique de la fiche.
+18	Complétez la date d’où part le délai, par exemple la date du document.
+19	Constatez l’événement qui déclenche le délai.
+20	Corrections de la saisie
+21	Corriger la saisie
+22	Créez ou activez une règle qui vise ce type de document ou sa rubrique.
+23	Date de départ à venir
+24	Date de départ absente
+25	document examiné
+26	documents examinés
+27	Documents sans échéance
+28	échéance calculée
+29	échéances calculées
+30	Événement à appliquer
+31	Événement non constaté
+32	Filtrer par motif
+33	Lancez le calcul, ou attendez le prochain passage automatique.
+34	Le calcul se fera à la clôture du dossier.
+35	Le document
+36	Les échéances sont calculées à la clôture d’un document, puis rattrapées automatiquement. Voici les documents clos pour lesquels le calcul n’a pas abouti.
+37	Ouvrez la fiche, onglet Conservation, et appliquez l’événement constaté.
+38	Pas encore examiné
+39	Précisez ou désactivez l’une des règles qui s’appliquent.
+40	Que faire
+41	Rangez le document dans un dossier avec « Corriger la saisie ».
+42	Règles en concurrence
+43	Rien n’est effacé, et sa référence reste prise. Cette annulation ne se défait pas.
+44	Rien n’est encore modifié.
+45	Rubrique de classement
+46	Saisie annulée
+47	Saisie annulée : cette fiche est gardée pour trace et ne se modifie plus.
+48	Sera modifié :
+49	sortira des listes et ne pourra plus être modifié.
+50	Tous les documents clos de ce périmètre ont leur échéance.
+51	Tous les motifs
+52	Vérifiez la date du document ; si elle est juste, le calcul se fera ce jour-là.
+53	Vous n’avez pas l’habilitation d’annuler la saisie de ce document.
+54	Vous n’avez pas l’habilitation de corriger la saisie de ce document.

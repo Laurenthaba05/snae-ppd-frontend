@@ -1,0 +1,54 @@
+1	{1} reached its due date
+2	{1} reached their due date
+3	{1} record examined
+4	{1} records examined
+5	{1} due date calculated
+6	{1} due dates calculated
+7	{1} with no possible due date
+8	Lowering the level requires a separate permission.
+9	Cancel the entry
+10	Cancel the entry of this record
+11	reached its due date
+12	reached their due date
+13	No record to examine.
+14	No record without a due date
+15	What changed
+16	Changing the department removes the selected file.
+17	Every change stays visible in the history of the record.
+18	Fill in the date the period starts from, for example the date of the record.
+19	Record the event that triggers the period.
+20	Entry corrections
+21	Correct the entry
+22	Create or activate a rule that covers this record type or its class.
+23	Start date in the future
+24	Start date missing
+25	record examined
+26	records examined
+27	Records without a due date
+28	due date calculated
+29	due dates calculated
+30	Event to apply
+31	Event not recorded
+32	Filter by reason
+33	Run the calculation, or wait for the next automatic pass.
+34	The calculation will run when the file is closed.
+35	The record
+36	Due dates are calculated when a record is closed, then caught up automatically. These are the closed records for which the calculation did not succeed.
+37	Open the record, Preservation tab, and apply the recorded event.
+38	Not examined yet
+39	Refine or deactivate one of the rules that apply.
+40	What to do
+41	Put the record into a file with “Correct the entry”.
+42	Competing rules
+43	Nothing is erased, and its reference stays taken. This cancellation cannot be undone.
+44	Nothing has been changed yet.
+45	Classification class
+46	Entry cancelled
+47	Entry cancelled: this record is kept as evidence and can no longer be changed.
+48	Will be changed:
+49	will leave the lists and can no longer be changed.
+50	Every closed record in this scope has its due date.
+51	All reasons
+52	Check the date of the record; if it is right, the calculation will run on that day.
+53	You do not have permission to cancel the entry of this record.
+54	You do not have permission to correct the entry of this record.
