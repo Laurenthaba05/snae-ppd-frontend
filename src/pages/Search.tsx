@@ -1,14 +1,17 @@
+import { SearchElsewhere } from '../ui/SearchElsewhere';
+import { SearchFilters } from '../ui/SearchFilters';
 import { SearchOcrPreview } from '../ui/SearchOcrPreview';
+import { SearchResults } from '../ui/SearchResults';
 import { PersistentDocumentLookup } from '../ui/PersistentDocumentLookup';
 import React, { useEffect, useState } from 'react';
 import { useSession } from '../auth/session';
-import { navigate } from '../ui/navigation';
 import { PageHead, Busy, ErrorNotice, Empty, useResource, Notice } from '../ui/components';
 import { Icon } from '../ui/icons';
 import { can, canAnywhere } from '../core/policy';
 import { useWorkspace } from '../ui/workspace';
 import { KeywordFilter } from '../ui/Vocabularies';
 import type { SearchHit, SearchReindexReport, SearchStatus, SearchTargetType } from '../core/types';
+import { activeFilters, applicableCriteria, NO_CRITERIA, periodReversed } from '../core/searchCriteria';
 
 const statusMessages: Record<string, string> = {
     SEARCH_NOT_CONFIGURED: 'Le moteur de recherche n’est pas activé sur ce serveur : aucune recherche ne peut aboutir.',
@@ -19,8 +22,6 @@ const statusMessages: Record<string, string> = {
     SEARCH_REPLICAS_UNASSIGNED: 'Les copies de sécurité de l’index ne sont pas placées : la recherche fonctionne, mais sans redondance.'
 };
 const indexLabel = (name: string) => name.endsWith('snae-documents') ? 'Documents' : name.endsWith('snae-dossiers') ? 'Dossiers' : name.endsWith('snae-archives-physiques') ? 'Archives physiques' : name;
-const HIT_LABELS: Record<SearchHit['type'], string> = { DOCUMENT: 'Document', DOSSIER: 'Dossier', ARCHIVE_PHYSIQUE: 'Archive physique' };
-const hitPath = (h: SearchHit): string => h.type === 'ARCHIVE_PHYSIQUE' ? '/app/archives-physiques?archive=' + encodeURIComponent(h.id) : '/app/' + (h.type === 'DOCUMENT' ? 'documents' : 'dossiers') + '/' + h.id;
 
 /** L'état du moteur, affiché seulement quand il appelle une action ; les volumes ne viennent que pour un détenteur de SEARCH_REINDEX. */
 function SearchStatusNotice({ status }: { status: SearchStatus }) {
@@ -64,6 +65,7 @@ export function SearchPage() {
     // « Résultats vérifiés seulement » : écarte le texte reconnu par le moteur et pas encore validé par une personne
     const [verifiedOnly, setVerifiedOnly] = useState(false);
     const [page, setPage] = useState(0);
+    const [criteria, setCriteria] = useState(NO_CRITERIA);
     const [reindexing, setReindexing] = useState(false);
     const [reindexError, setReindexError] = useState<unknown>(null);
     const [report, setReport] = useState<SearchReindexReport | null>(null);
@@ -77,7 +79,17 @@ export function SearchPage() {
     const metadataTermIds = metadataTerms.map(k => k.id);
     // les métadonnées ont leur propre droit de lecture : le filtre par terme de métadonnée ne se propose qu'à qui peut les lire
     const canFilterMetadata = can(me, 'DOCUMENT_METADATA_READ', scope);
-    const q = useResource(s => query ? search!.search(query, type, page, size, s, type === 'ARCHIVE_PHYSIQUE' ? [] : keywordIds, type === 'ARCHIVE_PHYSIQUE' ? [] : metadataTermIds, verifiedOnly) : Promise.resolve({ hits: [], page: 0, size, hasMore: false }), JSON.stringify(['search', query, type, page, keywordIds, metadataTermIds, verifiedOnly, epoch]));
+    // seuls les critères qui ont un sens pour le type de résultat choisi partent au serveur
+    const applied = applicableCriteria(criteria, type);
+    const refined = activeFilters(applied) > 0 || applied.sort !== 'PERTINENCE';
+    const q = useResource(
+        signal => query && !periodReversed(applied)
+            ? search!.search(query, type, page, size, signal, type === 'ARCHIVE_PHYSIQUE' ? [] : keywordIds,
+                type === 'ARCHIVE_PHYSIQUE' ? [] : metadataTermIds, verifiedOnly, refined ? applied : undefined)
+            : Promise.resolve({ hits: [], page: 0, size, hasMore: false }),
+        JSON.stringify(['search', query, type, page, keywordIds, metadataTermIds, verifiedOnly, applied, epoch]));
+    const showWord = (hit: SearchHit) => setOcrPreview(
+        { id: hit.id, title: hit.titre ?? 'Sans titre', query, unverified: hit.texteNonVerifie === true });
     // l'état ne bloque jamais la page : en cas d'échec de la sonde, la recherche elle-même dira ce qui ne va pas
     const health = useResource(s => search!.status(s).catch(() => null), 'search-status:' + epoch);
     // la dernière exécution : visible au retour sur la page tant qu'elle tourne ou qu'elle attend une reprise
@@ -113,9 +125,17 @@ export function SearchPage() {
         {health.data && <SearchStatusNotice status={health.data}/>}
         <div className="panel"><form onSubmit={submit} className="table-toolbar"><div className="input-icon search-box"><Icon name="search"/><input aria-label="Rechercher" placeholder="Titre, référence, contenu…" value={input} onChange={e => setInput(e.target.value)}/></div><div className="toolbar-right"><select aria-label="Type" value={type} onChange={e => { setType(e.target.value as SearchTargetType); setPage(0); }}><option value="ALL">Tous types</option><option value="DOCUMENT">Documents</option><option value="DOSSIER">Dossiers</option>{canArchives && <option value="ARCHIVE_PHYSIQUE">Archives physiques</option>}</select>{type !== 'ARCHIVE_PHYSIQUE' && <label className="check-field" title="Écarte le texte reconnu par le moteur et pas encore validé par une personne."><input type="checkbox" aria-label="Résultats vérifiés seulement" checked={verifiedOnly} onChange={e => { setVerifiedOnly(e.target.checked); setPage(0); }}/> Résultats vérifiés seulement</label>}<button type="submit" className="btn primary small">Rechercher</button></div></form>
         {type !== 'ARCHIVE_PHYSIQUE' && <div className="panel-padding"><KeywordFilter institutionId={scope.institutionId ?? null} selected={keywords} onChange={next => { setKeywords(next); setPage(0); }} />{canFilterMetadata && <KeywordFilter kind="metadata" institutionId={scope.institutionId ?? null} selected={metadataTerms} onChange={next => { setMetadataTerms(next); setPage(0); }} />}{canArchives && type === 'ALL' && (keywords.length > 0 || metadataTerms.length > 0) && <p className="wf-note">Les archives physiques n’ont ni mots-clés ni métadonnées : elles ne figurent pas dans une recherche filtrée.</p>}</div>}
-        {!query ? <Notice>Tapez une recherche pour explorer les documents, dossiers et archives physiques accessibles dans votre périmètre.</Notice> : q.loading ? <Busy /> : q.error ? <div className="panel-padding"><ErrorNotice error={q.error} onRetry={q.refresh}/></div> : hits.length ? <div className="table-scroll"><table><thead><tr><th>Résultat</th><th>Type</th><th>Pertinence</th></tr></thead><tbody>{hits.map(h => <tr key={h.type + h.id}><td><button className="record-name" onClick={() => navigate(hitPath(h))}><span className={'table-avatar ' + (h.type === 'DOCUMENT' ? 'documents' : 'dossiers')}><Icon name={h.type === 'DOCUMENT' ? 'document' : 'archive'} size={19}/></span><span><strong>{h.titre ?? 'Sans titre'}</strong>{h.reference && <small>Cote : {h.reference}</small>}{h.description && <small>{h.description}</small>}{h.texteNonVerifie && <small><span className="rel-pill rel-a-verifier" title="Seule la lecture automatique d’un scan répond à cette recherche ; aucune personne n’a validé ce texte.">Texte non vérifié</span></small>}</span></button>{h.type === 'DOCUMENT' && canPreviewOcr && <button className="btn small secondary search-ocr-link" onClick={() => setOcrPreview({ id: h.id, title: h.titre ?? 'Sans titre', query, unverified: h.texteNonVerifie === true })}>Voir le mot dans le PDF</button>}</td><td><span className="tag">{HIT_LABELS[h.type]}</span></td><td>{h.score.toFixed(2)}</td></tr>)}</tbody></table></div> : <Empty title="Aucun résultat" description="Essayez d’autres mots-clés, ou vérifiez que l’index a été alimenté (réindexation)."/>}
+        <SearchFilters criteria={criteria} type={type} institutionId={scope.institutionId ?? null}
+            onChange={next => { setCriteria(next); setPage(0); }}/>
+        {periodReversed(criteria) ? null : !query
+            ? <Notice>Tapez une recherche pour explorer les documents, dossiers et archives physiques accessibles dans votre périmètre.</Notice>
+            : q.loading ? <Busy />
+            : q.error ? <div className="panel-padding"><ErrorNotice error={q.error} onRetry={q.refresh}/></div>
+            : hits.length ? <SearchResults hits={hits} onShowWord={canPreviewOcr ? showWord : undefined}/>
+            : <Empty title="Aucun résultat" description="Essayez d’autres mots-clés, ou vérifiez que l’index a été alimenté (réindexation)."/>}
         {query && !q.loading && !q.error && <div className="pagination"><span>{hits.length} résultat{hits.length > 1 ? 's' : ''} sur cette page · page {page + 1}</span><div><button className="btn small secondary" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Précédente</button><button className="btn small secondary" disabled={!q.data?.hasMore} onClick={() => setPage(p => p + 1)}>Suivante</button></div></div>}
         </div>
+        {query && type === 'ALL' && <SearchElsewhere query={query} institutionId={scope.institutionId ?? null}/>}
         {ocrPreview && <SearchOcrPreview key={ocrPreview.id + ocrPreview.query} documentId={ocrPreview.id} title={ocrPreview.title} query={ocrPreview.query} unverified={ocrPreview.unverified} onClose={() => setOcrPreview(null)}/>}
         </>;
 }

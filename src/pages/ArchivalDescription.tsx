@@ -73,7 +73,11 @@ export function ArchivalDescriptionPage() {
 }
 function ArchiveWorkspace({ institution }: { institution: string }) {
     const { records, me } = useSession(); const api = useMemo(() => new ArchivesApi(records!.transport), [records]); const cancellation = useAbort();
-    const [kind, setKind] = useState<ArchiveKind>('descriptions'); const [functionsView, setFunctionsView] = useState(false); const [editor, setEditor] = useState<{ kind: ArchiveKind; row?: DescriptionView | AuthorityView } | null>(null);
+    // ouvert depuis la recherche générale : l'onglet et les mots cherchés viennent avec l'adresse
+    const asked = useMemo(() => new URLSearchParams(location.search), []);
+    const askedText = asked.get('q')?.slice(0, 200) ?? '';
+    const [kind, setKind] = useState<ArchiveKind>(asked.get('notices') === 'authorities' ? 'authorities' : 'descriptions');
+    const [functionsView, setFunctionsView] = useState(false); const [editor, setEditor] = useState<{ kind: ArchiveKind; row?: DescriptionView | AuthorityView } | null>(null);
     const [importing, setImporting] = useState(false); const [importingEad, setImportingEad] = useState(false); const [importingEac, setImportingEac] = useState(false); const [error, setError] = useState<unknown>(); const [busy, setBusy] = useState(false); const [success, setSuccess] = useState('');
     const [relationsFor, setRelationsFor] = useState<AuthorityView | null>(null);
     const [revision,setRevision]=useState(0);
@@ -96,6 +100,7 @@ function ArchiveWorkspace({ institution }: { institution: string }) {
         {functionsView ? <ArchivalFunctionsPanel api={api} institution={institution} canManage={manage} canExport={exporting}/>
         : <div className="panel">
             {kind==='descriptions'?<ArchiveBrowse<DescriptionView> key={kind} api={api} institution={institution} kind={kind} revision={revision} columns={6}
+                initialText={askedText}
                 headers={<><th>Niveau</th><th>État</th><th>ISAD(G)</th><th>Confidentialité</th><th>Actions</th></>}
                 renderCells={({row,producerKnown:known})=><>
                     <td>{levelLabels[row.input.level]}</td><td>{STATUS_LABELS[row.input.details.status??'']??'Brouillon'}</td>
@@ -106,6 +111,7 @@ function ArchiveWorkspace({ institution }: { institution: string }) {
                     <button className="btn small secondary" disabled={busy} onClick={()=>download('descriptions/'+row.id+'/ead2002','fonds-'+row.id+'.ead2002.xml')}>Exporter EAD 2002</button></>}</td>
                 </>}/>
             :<ArchiveBrowse<AuthorityView> key={kind} api={api} institution={institution} kind={kind} revision={revision} columns={5}
+                initialText={askedText}
                 headers={<><th>Type</th><th>État</th><th>Relations</th><th>Actions</th></>}
                 renderCells={({row,relationCount})=><>
                     <td>{{PERSONNE:'Personne',COLLECTIVITE:'Collectivité',FAMILLE:'Famille'}[row.input.kind]}</td><td>{authorityStatusLabels[row.input.details.status??'']??'Brouillon'}</td>

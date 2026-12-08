@@ -407,6 +407,12 @@ export interface SearchHit {
     reference?: string | null;
     /** Le document ne répond à la recherche que par un texte reconnu par le moteur, jugé fiable mais pas encore validé par une personne. */
     texteNonVerifie?: boolean;
+    /** Le passage où les mots ont été trouvés, quand la personne peut le lire. */
+    extrait?: SearchExcerpt | null;
+}
+export interface SearchExcerpt {
+    origine: 'TEXTE' | 'TEXTE_NON_VERIFIE' | 'METADONNEES' | 'DESCRIPTION';
+    segments: Array<{ texte: string; trouve: boolean }>;
 }
 export interface SearchResultPage {
     hasMore: boolean;

@@ -32,12 +32,13 @@ export function ArchiveProducerFilter({api,institution,value,onChange}:{api:Arch
         </div>}
     </div>;
 }
-type BrowseProps<T extends ArchiveBrowseRow>={api:ArchivesApi;institution:string;kind:ArchiveBrowseKind;revision?:number;headers:React.ReactNode;columns:number;renderCells:(item:ArchiveBrowseItem<T>)=>React.ReactNode};
+type BrowseProps<T extends ArchiveBrowseRow>={api:ArchivesApi;institution:string;kind:ArchiveBrowseKind;revision?:number;headers:React.ReactNode;columns:number;renderCells:(item:ArchiveBrowseItem<T>)=>React.ReactNode;
+    initialText?:string};
 export function ArchiveBrowse<T extends ArchiveBrowseRow>(props:BrowseProps<T>) {
     return <ArchiveBrowseContent key={props.institution+props.kind} {...props}/>;
 }
 function ArchiveBrowseContent<T extends ArchiveBrowseRow>(props:BrowseProps<T>) {
-    const [text,setText]=useState(''),[type,setType]=useState(''),[status,setStatus]=useState('');
+    const [text,setText]=useState(props.initialText??''),[type,setType]=useState(''),[status,setStatus]=useState('');
     const [producer,setProducer]=useState<Producer|null>(null),[treeRevision,setTreeRevision]=useState(0);
     const search=useSearchText(text.trim());
     const types=props.kind==='descriptions'?levels:props.kind==='functions'?functionKinds:authorityKinds;
