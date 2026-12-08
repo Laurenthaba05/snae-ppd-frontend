@@ -13,6 +13,7 @@ const labels: Record<string, string> = {
     roleId: 'Rôle', utilisateurId: 'Utilisateur', permissionIds: 'Permissions',
     comment: 'Commentaire', required: 'Obligatoire', active: 'Actif',
     classificationNodeId: 'Rubrique du plan de classement', origin: 'Origine', documentDate: 'Date du document', subject: 'Objet',
+    successorId: 'Service successeur', actReference: 'Référence de l’acte',
     groupId: 'Groupe', defaultGroup: 'Groupe par défaut', mode: 'Mode', authority: 'Autorité', documentIds: 'Documents',
     dossierIds: 'Dossiers', classificationNodeIds: 'Rubriques du plan de classement', decisionMotif: 'Motif de la décision',
 };

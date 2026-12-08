@@ -12,7 +12,7 @@ const institutionTypes: Record<string, string> = {
 };
 const hidden = new Set(['expectedVersion', 'expectedRoleVersion', 'idempotencyKey']);
 // Un identifiant ne se montre jamais : les champs dont on sait le type se lisent par leur nom, les autres par un texte neutre.
-const entityFields: Record<string, Catalog> = { institutionId: 'institutions', departmentId: 'departments', departementId: 'departments', roleId: 'roles', utilisateurId: 'users', delegataireId: 'users' };
+const entityFields: Record<string, Catalog> = { institutionId: 'institutions', departmentId: 'departments', departementId: 'departments', successorId: 'departments', roleId: 'roles', utilisateurId: 'users', delegataireId: 'users' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isId = (value: unknown) => typeof value === 'string' && UUID.test(value);
 const idField = (field?: string) => !!field && field !== 'ssoId' && /Ids?$/.test(field);

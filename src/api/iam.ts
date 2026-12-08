@@ -5,7 +5,7 @@ import { uuid } from '../core/validation.js';
 import type { PermissionAttribution } from '../core/permissionGroups.js';
 import { parseMemberPage } from '../core/userGroups.js';
 import type { UserGroup, GroupMember } from '../core/userGroups.js';
-import type { Me, Page, Catalog, RecordEntity, RolePermissions, Permission, Assignment, Delegation, Change, Impact, Summary, DepartmentImpact, Role, AccessMail } from '../core/types.js';
+import type { Me, Page, Catalog, RecordEntity, RolePermissions, Permission, Assignment, Delegation, Change, Impact, Summary, DepartmentImpact, DepartmentSuccession, Role, AccessMail } from '../core/types.js';
 export class IamApi {
     constructor(readonly transport: Transport) { }
     async me(signal?: AbortSignal): Promise<Me> { return parseMe(await this.transport.request('/iam/me', { signal })); }
@@ -69,6 +69,9 @@ export class IamApi {
     impact(id: string, signal?: AbortSignal): Promise<Impact> { return this.transport.request(`/iam/roles/${uuid(id)}/impact`, { signal }); }
     summary(id: string, signal?: AbortSignal): Promise<Summary> { return this.transport.request(`/iam/users/${uuid(id)}/access-summary`, { signal }); }
     departmentImpact(id: string, signal?: AbortSignal): Promise<DepartmentImpact> { return this.transport.request(`/iam/departments/${uuid(id)}/impact`, { signal }); }
+    departmentSuccession(id: string, signal?: AbortSignal): Promise<DepartmentSuccession> {
+        return this.transport.request(`/iam/departments/${uuid(id)}/succession`, { signal });
+    }
     async assignments(id: string, page = 0, signal?: AbortSignal): Promise<Page<Assignment>> { return parsePage<Assignment>(await this.transport.request(`/iam/users/${uuid(id)}/role-assignments` + query({ page, size: 20 }), { signal })); }
     async delegations(id: string, page = 0, signal?: AbortSignal): Promise<Page<Delegation>> { return parsePage<Delegation>(await this.transport.request(`/iam/users/${uuid(id)}/delegations` + query({ page, size: 20 }), { signal })); }
     async changes(roleId: string, page = 0, signal?: AbortSignal): Promise<Page<Change>> { return parsePage<Change>(await this.transport.request(`/iam/roles/${uuid(roleId)}/permission-changes` + query({ page, size: 20 }), { signal })); }

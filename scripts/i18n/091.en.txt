@@ -1,0 +1,20 @@
+1	. Current or upcoming role assignments:
+2	. Attached accounts:
+3	. Its rights are taken over by
+4	Order or memo that decides the reorganisation.
+5	This unit has been closed since
+6	Choose the successor unit.
+7	Close this unit
+8	Close and appoint a successor
+9	Close the unit
+10	The successor unit receives the rights over its documents and folders.
+11	Documents keep their unit of origin. Sub-units close too, and their roles stop applying.
+12	Act reference
+13	Act reference:
+14	Unit reorganisation
+15	Select the successor
+16	Successor unit *
+17	Units taken over by this one:
+18	Sub-units concerned:
+19	Removed or merged? Close it and appoint the unit that takes over its documents.
+20	A sub-unit that continues to exist must be moved before closing.

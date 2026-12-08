@@ -1,0 +1,20 @@
+1	. Attributions de rôle en cours ou à venir :
+2	. Comptes rattachés :
+3	. Ses droits sont repris par
+4	Arrêté ou note qui décide la réorganisation.
+5	Ce service est fermé depuis le
+6	Choisissez le service successeur.
+7	Fermer ce service
+8	Fermer et désigner un successeur
+9	Fermer le service
+10	Le service successeur reçoit les droits sur ses documents et dossiers.
+11	Les documents gardent leur service d’origine. Les sous-services ferment aussi, et leurs rôles cessent d’agir.
+12	Référence de l’acte
+13	Référence de l’acte :
+14	Réorganisation du service
+15	Sélectionner le successeur
+16	Service successeur *
+17	Services repris par celui-ci :
+18	Sous-services concernés :
+19	Supprimé ou fusionné ? Fermez-le et désignez le service qui reprend ses documents.
+20	Un sous-service qui continue d’exister doit être déplacé avant la fermeture.

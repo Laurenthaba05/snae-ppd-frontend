@@ -173,6 +173,20 @@ export interface DepartmentImpact {
     currentOrFutureAssignments: number;
     observedAt: string;
 }
+export interface SuccessionDepartment {
+    id: string;
+    code: string;
+    nom: string;
+}
+/** `successor` : qui a repris ce service ; `predecessors` : les services que celui-ci a repris. */
+export interface DepartmentSuccession {
+    departmentId: string;
+    successor: SuccessionDepartment | null;
+    reason: string | null;
+    actReference: string | null;
+    closedAt: string | null;
+    predecessors: SuccessionDepartment[];
+}
 export interface ScopeTarget {
     institutionId?: string | null;
     departmentId?: string | null;

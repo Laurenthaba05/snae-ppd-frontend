@@ -5,6 +5,7 @@ import { DelegationDialog, UserScopeDialog, mayDelegate } from '../ui/IdentitySc
 import { ResourceDetailsButton } from '../ui/ResourceDetails';
 import { UserGroupsPanel } from '../ui/UserGroupsPanel';
 import { AccessMailPanel } from '../ui/AccessMailPanel';
+import { DepartmentSuccessionPanel } from '../ui/DepartmentSuccessionPanel';
 import React, { useState } from 'react';
 import { useSession } from '../auth/session';
 import { navigate } from '../ui/navigation';
@@ -18,7 +19,7 @@ import { RolePermissionsDialog } from './RolePermissions';
 import { InstitutionFichePanel } from '../ui/InstitutionFiche';
 import { catalogMeta } from './Catalog';
 import { can, platform } from '../core/policy';
-import type { Catalog, RecordEntity, User, Role, Assignment, Delegation, Page } from '../core/types';
+import type { Catalog, RecordEntity, User, Role, Assignment, Delegation, Page, Department } from '../core/types';
 export function Associated({ user }: {
     user: User;
 }) {
@@ -82,6 +83,7 @@ export function DetailPage({ kind, id }: {
  {selfReview && <button type="button" className="btn primary full" onClick={() => setDialog('self-review')}>M’attribuer le rôle de relecture</button>}
  {!editable && !selfConservation && !selfExtraction && !selfReview && <Notice>Modification indisponible pour votre compte, cette ressource ou son état.</Notice>}</section></div>
  {kind === 'departments' && <ResourceDetailsButton resource="departmentImpact" id={id} label="Consulter l’impact du département" />}{kind === 'institutions' && <InstitutionFichePanel institutionId={e.id}/>} {kind === 'users' && <UserGroupsPanel user={e as User}/>} {kind === 'users' && <Associated user={e as User}/>} {kind === 'roles' && <RolePermissionList role={e as Role}/>}
+ {kind === 'departments' && <DepartmentSuccessionPanel department={e as Department} canManage={editable} onChanged={q.refresh}/>}
  {dialog === 'self-review' && selfReview && <ExtractionReviewSelfAssignmentDialog onClose={() => setDialog('')} onSuccess={() => { setDialog(''); q.refresh(); }} />}
  {dialog === 'self-extraction' && selfExtraction && <ExtractionSelfAssignmentDialog onClose={() => setDialog('')} onSuccess={() => { setDialog(''); q.refresh(); }} />}
  {dialog === 'self-conservation' && selfConservation && <ConservationSelfAssignmentDialog onClose={() => setDialog('')} onSuccess={() => { setDialog(''); q.refresh(); }} />}
