@@ -16,6 +16,7 @@ import { IntermediatePanel } from '../ui/Intermediate';
 import { ArchiveTransfersPanel } from '../ui/ArchiveTransfers';
 import { TriggerEventTypesPanel } from '../ui/TriggerEvents';
 import { SamplingCampaignsPanel } from '../ui/SamplingCampaigns';
+import { RetentionBacklogPanel } from '../ui/RetentionBacklog';
 import type { RetentionEvent, LegalHold } from '../core/types';
 
 export function RetentionNationalPage() {
@@ -43,6 +44,7 @@ export function RetentionNationalPage() {
             {canReview && <RefreshDueButton institutionId={institutionId} departmentId={scope.departmentId} onDone={eventsQ.refresh}/>}
             {eventsQ.loading ? <Busy /> : eventsQ.error ? <ErrorNotice error={eventsQ.error} onRetry={eventsQ.refresh}/> : events.length ? <div className="table-scroll"><table><thead><tr><th>Statut</th><th>Date de base</th><th>Échéance</th><th>Révisions</th></tr></thead><tbody>{events.map(ev => <React.Fragment key={ev.id}><tr><td><Badge value={ev.status}/><ResourceDetailsButton resource="retentionEvent" id={ev.id} /></td><td>{formatDate(ev.baseDate)}</td><td>{formatDate(ev.dueDate)}</td><td><button className="btn small secondary" onClick={() => setExpanded(x => x === ev.id ? null : ev.id)}>{ev.reviewCount} · {expanded === ev.id ? 'Masquer' : 'Dispositions'}</button></td></tr>{expanded === ev.id && <EventDispositions eventId={ev.id} eventStatus={ev.status}/>}</React.Fragment>)}</tbody></table></div> : <Empty title="Aucune échéance de rétention" description="Aucune échéance planifiée pour ce périmètre." icon="clock"/>}
         </div>}
+        {canReview && <RetentionBacklogPanel institutionId={institutionId} departmentId={scope.departmentId}/>}
         {canManageHolds && <div className="panel">
             <div className="section-heading"><h3>Gels légaux</h3>{canManageHolds && <button className="btn small secondary" onClick={() => setOpeningHold(true)}>Ouvrir un gel</button>}</div>
             {holdsQ.loading ? <Busy /> : holdsQ.error ? <ErrorNotice error={holdsQ.error} onRetry={holdsQ.refresh}/> : holds.length ? <div className="table-scroll"><table><thead><tr><th>Référence</th><th>Statut</th><th>Motif</th><th>Ouvert le</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{holds.map(h => <tr key={h.id}><td><code>{h.reference}</code><ResourceDetailsButton resource="legalHold" id={h.id} title={h.reference} /></td><td><Badge value={h.status}/></td><td>{h.reason}{h.description && <small className="cell-sub">{h.description}</small>}{h.authority && <small className="cell-sub">Autorité : {h.authority}</small>}</td><td>{formatDate(h.openedAt)}</td><td>{h.status === 'ACTIF' && <button className="btn small danger-outline" onClick={() => setReleasing(h.id)}>Lever</button>}</td></tr>)}</tbody></table></div> : <Empty title="Aucun gel légal" description="Aucun gel légal actif ou passé pour ce périmètre." icon="shield"/>}

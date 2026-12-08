@@ -9,6 +9,7 @@ import type { DocumentTransferInfo, Transfer, TransferCandidate, TransferDestina
 import type { TriggerEvent, TriggerEventDocument, TriggerEventScheduling, TriggerEventType } from '../core/triggerEvents.js';
 import type { Campaign, CampaignSummary, DocumentSampling, SamplingCandidate, SamplingRun } from '../core/sampling.js';
 import type { ActSeal, ActType } from '../core/actSeals.js';
+import type { BacklogPage, RecalculationResult } from '../core/retentionBacklog.js';
 export class RetentionApi {
     constructor(readonly transport: Transport) { }
     // ---- sceau des actes (certificat de destruction, accusés de réception) : lire, vérifier, télécharger, sceller à la demande
@@ -111,6 +112,14 @@ export class RetentionApi {
     cancelSamplingCampaign(id: string, reason: string, key: string): Promise<Campaign> { return this.command('/sampling-campaigns/' + uuid(id) + '/cancel', { reason }, key); }
     /** Le sort décidé par une campagne de tri pour le document ; null s'il n'est dans aucune campagne. */
     documentSampling(documentId: string, signal?: AbortSignal): Promise<DocumentSampling | null> { return this.transport.request('/retention/documents/' + uuid(documentId) + '/sampling', { signal }); }
+    // ---- documents clos sans échéance (V163)
+    backlog(params: { institutionId: string; departmentId?: string | null; reason?: string; page: number; size: number },
+        signal?: AbortSignal): Promise<BacklogPage> {
+        return this.transport.request('/retention/backlog' + query(params), { signal });
+    }
+    recalculateBacklog(institutionId: string, departmentId: string | null | undefined, key: string): Promise<RecalculationResult> {
+        return this.command('/backlog/recalculate', { institutionId, departmentId: departmentId ?? null }, key);
+    }
     schedule(documentId: string, key: string): Promise<RetentionEvent> { return this.transport.request('/retention/documents/' + uuid(documentId) + '/schedule', { method: 'POST', idempotencyKey: key }); }
     command<T>(path: string, body: unknown, key: string, method: 'POST' | 'PUT' = 'POST'): Promise<T> { return this.transport.request('/retention' + path, { method, body, idempotencyKey: key }); }
 }

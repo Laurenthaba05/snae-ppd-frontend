@@ -23,6 +23,7 @@ vi.mock('../../src/ui/Intermediate', () => ({ IntermediatePanel: () => <div data
 vi.mock('../../src/ui/ArchiveTransfers', () => ({ ArchiveTransfersPanel: () => <div data-testid="transfers" /> }));
 vi.mock('../../src/ui/TriggerEvents', () => ({ TriggerEventTypesPanel: () => <div data-testid="trigger-types" /> }));
 vi.mock('../../src/ui/SamplingCampaigns', () => ({ SamplingCampaignsPanel: () => <div data-testid="sampling" /> }));
+vi.mock('../../src/ui/RetentionBacklog', () => ({ RetentionBacklogPanel: () => <div data-testid="backlog" /> }));
 import { RetentionNationalPage } from '../../src/pages/RetentionNational';
 
 const event = (n: number, over: Record<string, unknown> = {}) => ({ id: 'e' + n, documentId: 'd' + n, dossierId: null, ruleVersionId: 'v1', institutionId: 'i-1', departmentId: null, baseDate: '2020-01-01', dueDate: '2030-01-01', status: 'ACTIF', suspendedFromStatus: null, suspendedAt: null, reviewCount: n, closedAt: null, ...over });
@@ -46,7 +47,7 @@ it('sans aucune habilitation, aucune requête interdite ni panneau ne s’ouvre'
     expect(screen.queryByText(/exige une habilitation/)).toBeNull();
     expect(fixture.retention.events).not.toHaveBeenCalled();
     expect(fixture.retention.legalHolds).not.toHaveBeenCalled();
-    for (const id of ['rules', 'trigger-types', 'refresh', 'intermediate', 'sampling', 'bordereaux', 'transfers', 'certificates']) expect(screen.queryByTestId(id)).toBeNull();
+    for (const id of ['rules', 'trigger-types', 'refresh', 'backlog', 'intermediate', 'sampling', 'bordereaux', 'transfers', 'certificates']) expect(screen.queryByTestId(id)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ouvrir un gel' })).toBeNull();
 });
 
@@ -54,7 +55,7 @@ it('la revue ouvre les échéances et les panneaux de suite, mais pas la gestion
     fixture.allowed = new Set(['RETENTION_REVIEW']);
     render(<RetentionNationalPage />);
     await waitFor(() => expect(screen.getAllByRole('row').length).toBeGreaterThan(1));
-    for (const id of ['refresh', 'intermediate', 'sampling', 'bordereaux', 'transfers', 'certificates', 'trigger-types']) expect(screen.getByTestId(id)).toBeTruthy();
+    for (const id of ['refresh', 'backlog', 'intermediate', 'sampling', 'bordereaux', 'transfers', 'certificates', 'trigger-types']) expect(screen.getByTestId(id)).toBeTruthy();
     expect(screen.queryByTestId('rules')).toBeNull();
     expect(fixture.retention.legalHolds).not.toHaveBeenCalled();
     expect(fixture.retention.events).toHaveBeenCalledWith('i-1', null, expect.anything());
