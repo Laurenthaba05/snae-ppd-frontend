@@ -11,6 +11,10 @@ const HIT_LABELS: Record<SearchHit['type'], string> = {
 const UNVERIFIED_HINT =
     'Seule la lecture automatique d’un scan répond à cette recherche ; aucune personne n’a validé ce texte.';
 
+/** La description d'une archive physique porte aussi son emplacement : elle reste affichée. */
+const repeatsExcerpt = (hit: SearchHit): boolean =>
+    hit.type !== 'ARCHIVE_PHYSIQUE' && hit.extrait?.origine === 'DESCRIPTION';
+
 function hitPath(hit: SearchHit): string {
     if (hit.type === 'ARCHIVE_PHYSIQUE') return '/app/archives-physiques?archive=' + encodeURIComponent(hit.id);
     return '/app/' + (hit.type === 'DOCUMENT' ? 'documents' : 'dossiers') + '/' + hit.id;
@@ -29,7 +33,7 @@ export function SearchResults({ hits, onShowWord }: { hits: SearchHit[]; onShowW
                     <span>
                         <strong>{hit.titre ?? 'Sans titre'}</strong>
                         {hit.reference && <small>Cote : {hit.reference}</small>}
-                        {hit.description && hit.extrait?.origine !== 'DESCRIPTION' && <small>{hit.description}</small>}
+                        {hit.description && !repeatsExcerpt(hit) && <small>{hit.description}</small>}
                         {hit.texteNonVerifie && <small>
                             <span className="rel-pill rel-a-verifier" title={UNVERIFIED_HINT}>
                                 Texte non vérifié

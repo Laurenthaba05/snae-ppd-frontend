@@ -5,7 +5,8 @@ const SOURCES: Record<Excerpt['origine'], string> = {
     TEXTE: 'Dans le texte',
     TEXTE_NON_VERIFIE: 'Dans le texte reconnu, non vérifié',
     METADONNEES: 'Dans les métadonnées',
-    DESCRIPTION: 'Dans la description'
+    DESCRIPTION: 'Dans la description',
+    OBJET: 'Dans l’objet'
 };
 
 /** Le passage où les mots cherchés ont été trouvés, mots surlignés. */

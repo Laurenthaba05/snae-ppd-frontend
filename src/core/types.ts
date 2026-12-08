@@ -411,7 +411,7 @@ export interface SearchHit {
     extrait?: SearchExcerpt | null;
 }
 export interface SearchExcerpt {
-    origine: 'TEXTE' | 'TEXTE_NON_VERIFIE' | 'METADONNEES' | 'DESCRIPTION';
+    origine: 'TEXTE' | 'TEXTE_NON_VERIFIE' | 'METADONNEES' | 'DESCRIPTION' | 'OBJET';
     segments: Array<{ texte: string; trouve: boolean }>;
 }
 export interface SearchResultPage {

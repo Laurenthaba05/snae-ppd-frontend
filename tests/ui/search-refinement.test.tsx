@@ -84,6 +84,21 @@ it('chaque résultat montre le passage trouvé, mots surlignés', async () => {
     expect(screen.getByText('Dans le texte')).toBeTruthy();
 });
 
+it('une archive physique garde son emplacement sous l’extrait de sa description', async () => {
+    fixture.search.search.mockResolvedValue({
+        page: 0, size: 20, hasMore: false,
+        hits: [{
+            id: 'arc-1', type: 'ARCHIVE_PHYSIQUE', titre: 'Registres', description: 'Salle 3 › RAY-B', score: 1,
+            extrait: { origine: 'DESCRIPTION', segments: [{ texte: 'budget', trouve: true }] }
+        }]
+    });
+    render(<SearchPage/>);
+    await find('budget');
+
+    expect(await screen.findByText('Salle 3 › RAY-B')).toBeTruthy();
+    expect(screen.getByText('Dans la description')).toBeTruthy();
+});
+
 it('le patrimoine répond à part, avec ses propres droits', async () => {
     fixture.me = reader('SEARCH_READ', 'HERITAGE_READ');
     fixture.heritage.assets.mockResolvedValue({

@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 9527 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 9528 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -2933,6 +2933,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "dans {n} jours": "in {1} days",
     "dans environ {n} ans": "in about {1} years",
     "dans environ {n} mois": "in about {1} months",
+    "Dans l’objet": "In the subject",
     "Dans la description": "In the description",
     "dans le parcours. Choisissez une étape pour voir ce qui l’attend.": "in the journey. Choose a step to see what awaits it.",
     "dans le périmètre actuel.": "in the current scope.",
