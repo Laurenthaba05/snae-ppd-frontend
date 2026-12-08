@@ -1,0 +1,47 @@
+1	(.xlsx or .csv). You will check everything before anything is created.
+2	{1} is set aside: this heading cannot be created.
+3	{1} headings and 2 MB per file. A heading whose code already exists is not changed.
+4	to create
+5	No heading (top level)
+6	Loop: in the file, this heading is filed under itself.
+7	heading code
+8	Code too long (100 characters max).
+9	Columns: Code, Title, Parent code, Type, Description, Order
+10	Required columns not found on the first line: Code, Title. Use the Excel template provided.
+11	created
+12	Create the headings
+13	Already in the plan: nothing to do.
+14	Already in the plan under the title “{1}”: not changed.
+15	Already present
+16	already present
+17	Move
+18	Move the heading
+19	Set aside
+20	set aside
+21	and fill in one heading per line.
+22	Optional: a heading already in the plan or another line of the file, in any order.
+23	Optional (40 characters max). Default: {1}. Example: SERIE, SOUS-SERIE.
+24	Optional. The order is a number that sorts headings of the same level.
+25	Importing a classification plan
+26	Import a plan
+27	Import a classification plan
+28	Title too long (500 characters max).
+29	The order must be a whole number.
+30	The file has {1} lines: an import is limited to {2} headings at a time.
+31	The file contains no heading (only the header line).
+32	The parent “{1}” (line {2})
+33	References already assigned do not change.
+34	Edit the heading
+35	Reason for the move
+36	Not created: its parent heading was not created.
+37	Required (500 characters max).
+38	Required and unique (100 characters max). Example: 1.2 or RH-03.
+39	Parent not found: “{1}” is neither in the plan nor in the file.
+40	File under
+41	heading filed under it follows it.
+42	headings filed under it follow it.
+43	node type
+44	Type too long (40 characters max).
+45	A heading cannot be its own parent.
+46	One heading per line in the “Plan” sheet, then save as .xlsx and import.
+47	Valid from

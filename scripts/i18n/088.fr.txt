@@ -1,0 +1,47 @@
+1	(.xlsx ou .csv). Vous vérifierez tout avant la création.
+2	{n} est écarté : cette rubrique ne peut pas être créée.
+3	{n} rubriques et 2 Mo par fichier. Une rubrique dont le code existe déjà n’est pas modifiée.
+4	à créer
+5	Aucune rubrique (premier niveau)
+6	Boucle : cette rubrique est rangée sous elle-même dans le fichier.
+7	code de la rubrique
+8	Code trop long (100 caractères max).
+9	Colonnes : Code, Intitulé, Code du parent, Type, Description, Ordre
+10	Colonnes obligatoires introuvables en première ligne : Code, Intitulé. Utilisez le modèle Excel fourni.
+11	créées
+12	Créer les rubriques
+13	Déjà dans le plan : rien à faire.
+14	Déjà dans le plan sous l’intitulé « {n} » : non modifiée.
+15	Déjà présente
+16	déjà présentes
+17	Déplacer
+18	Déplacer la rubrique
+19	Écartée
+20	écartées
+21	et remplissez une rubrique par ligne.
+22	Facultatif : une rubrique déjà dans le plan ou une autre ligne du fichier, dans n’importe quel ordre.
+23	Facultatif (40 caractères max). À défaut : {n}. Exemple : SERIE, SOUS-SERIE.
+24	Facultatifs. L’ordre est un nombre qui range les rubriques de même niveau.
+25	Import d’un plan de classement
+26	Importer un plan
+27	Importer un plan de classement
+28	Intitulé trop long (500 caractères max).
+29	L’ordre doit être un nombre entier.
+30	Le fichier contient {n} lignes : l’import est limité à {n} rubriques à la fois.
+31	Le fichier ne contient aucune rubrique (seulement la ligne d’en-têtes).
+32	Le parent « {n} » (ligne {n})
+33	Les cotes déjà attribuées ne changent pas.
+34	Modifier la rubrique
+35	Motif du déplacement
+36	Non créée : sa rubrique parente n’a pas été créée.
+37	Obligatoire (500 caractères max).
+38	Obligatoire et unique (100 caractères max). Exemple : 1.2 ou RH-03.
+39	Parent introuvable : « {n} » n’est ni dans le plan ni dans le fichier.
+40	Ranger sous
+41	rubrique rangée sous elle la suit.
+42	rubriques rangées sous elle la suivent.
+43	type de noeud
+44	Type trop long (40 caractères max).
+45	Une rubrique ne peut pas être son propre parent.
+46	Une rubrique par ligne dans la feuille « Plan », puis enregistrez en .xlsx et importez.
+47	Valable à partir du
