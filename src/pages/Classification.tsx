@@ -1,9 +1,13 @@
+import { ClassificationImport } from '../ui/ClassificationImport';
+import { EditNodeButton } from '../ui/ClassificationNodeEdit';
+import { MoveNodeButton } from '../ui/ClassificationNodeMove';
 import { ClassificationKeywordsButton } from '../ui/ClassificationSuggestions';
 import { OptionalFields, useOptionalFields } from '../ui/OptionalFields';
 import { ResourceDetailsButton } from '../ui/ResourceDetails';
 import React, { useMemo, useState } from 'react';
 import { useSession } from '../auth/session';
 import { useWorkspace } from '../ui/workspace';
+import { orderedPlan } from '../core/classificationPlan';
 import { can } from '../core/policy';
 import { PageHead, Busy, ErrorNotice, Empty, useResource, Modal, Field, Badge } from '../ui/components';
 import type { ClassificationNode } from '../core/types';
@@ -58,61 +62,85 @@ export function CreateNodeDialog({ nodes, onClose, onCreated }: {
     </Modal>;
 }
 
-function NodeRow({ node, depth, children, canManage, onToggle, pending }: {
+/** Les actions d'une rubrique. Une rubrique nationale ne se modifie qu'avec un droit national. */
+function NodeActions({ node, nodes, pending, onToggle, onChanged }: {
     node: ClassificationNode;
-    depth: number;
-    children: React.ReactNode;
-    canManage: boolean;
-    onToggle: (node: ClassificationNode) => void;
+    nodes: ClassificationNode[];
     pending: boolean;
+    onToggle: (node: ClassificationNode) => void;
+    onChanged: () => void;
 }) {
-    return <><tr>
-        <td style={{ paddingLeft: 12 + depth * 20 }}><strong>{node.libelle}</strong><ResourceDetailsButton resource="classificationNode" id={node.id} title={node.libelle} /></td>
-        <td>{display(node.typeNoeud)}</td>
-        <td>{node.code ?? '—'}</td>
-        <td><Badge value={node.statut}/></td>
-        <td>{canManage && <ClassificationKeywordsButton id={node.id}/>} {canManage && <button className="btn small secondary" disabled={pending} onClick={() => onToggle(node)}>{node.statut === 'ACTIF' ? 'Désactiver' : 'Activer'}</button>}</td>
-    </tr>{children}</>;
+    const { me } = useSession();
+    const editable = can(me, 'CLASSIFICATION_MANAGE', { institutionId: node.institutionId });
+    return <div className="table-actions">
+        {editable && <EditNodeButton node={node} onChanged={onChanged}/>}
+        {editable && <MoveNodeButton node={node} nodes={nodes} onChanged={onChanged}/>}
+        <ClassificationKeywordsButton id={node.id}/>
+        <button className="btn small secondary" disabled={pending} onClick={() => onToggle(node)}>
+            {node.statut === 'ACTIF' ? 'Désactiver' : 'Activer'}
+        </button>
+    </div>;
 }
 
 export function ClassificationPage() {
     const { me, classification, epoch } = useSession();
     const { scope } = useWorkspace();
     const [creating, setCreating] = useState(false);
-    const q = useResource(s => classification!.nodes(scope.institutionId, s), JSON.stringify(['classification-nodes', scope.institutionId, epoch]));
-    const nodes = useMemo(() => (q.data ?? []).slice().sort((a, b) => (a.ordre ?? 0) - (b.ordre ?? 0) || a.libelle.localeCompare(b.libelle)), [q.data]);
-    const byParent = useMemo(() => {
-        const map = new Map<string, ClassificationNode[]>();
-        for (const n of nodes) {
-            const key = n.parentId ?? '';
-            const list = map.get(key) ?? [];
-            list.push(n);
-            map.set(key, list);
-        }
-        return map;
-    }, [nodes]);
+    const [importing, setImporting] = useState(false);
+    const q = useResource(
+        signal => classification!.nodes(scope.institutionId, signal),
+        JSON.stringify(['classification-nodes', scope.institutionId, epoch])
+    );
+    const nodes = useMemo(() => q.data ?? [], [q.data]);
+    const plan = useMemo(() => orderedPlan(nodes), [nodes]);
     const canManage = can(me, 'CLASSIFICATION_MANAGE', scope);
     const [pending, setPending] = useState<string | null>(null);
+    const [failure, setFailure] = useState<unknown>(null);
     const toggle = async (node: ClassificationNode) => {
         setPending(node.id);
+        setFailure(null);
         try {
-            await classification!.command(`/nodes/${node.id}/${node.statut === 'ACTIF' ? 'deactivate' : 'activate'}`, {}, crypto.randomUUID(), 'POST');
+            const action = node.statut === 'ACTIF' ? 'deactivate' : 'activate';
+            await classification!.command(`/nodes/${node.id}/${action}`, {}, crypto.randomUUID(), 'POST');
             q.refresh();
+        }
+        catch (e) {
+            setFailure(e);
         }
         finally {
             setPending(null);
         }
     };
-    const renderChildren = (parentId: string, depth: number): React.ReactNode => {
-        const list = byParent.get(parentId) ?? [];
-        return list.map(n => <NodeRow key={n.id} node={n} depth={depth} canManage={canManage} onToggle={toggle} pending={pending === n.id}>{renderChildren(n.id, depth + 1)}</NodeRow>);
-    };
-    return <><PageHead eyebrow="MODULE · CLASSEMENT" title="Plan de classement" description="Organiser les séries et catégories documentaires du périmètre courant.">
-        {canManage && <button className="btn primary" onClick={() => setCreating(true)}>Créer un nœud</button>}
-    </PageHead>
+    return <>
+        <PageHead eyebrow="MODULE · CLASSEMENT" title="Plan de classement"
+            description="Organiser les séries et catégories documentaires du périmètre courant.">
+            {canManage && <button className="btn secondary" disabled={q.loading || !!q.error} onClick={() => setImporting(true)}>
+                Importer un plan
+            </button>}
+            {canManage && <button className="btn primary" onClick={() => setCreating(true)}>Créer un nœud</button>}
+        </PageHead>
+        {failure ? <ErrorNotice error={failure}/> : null}
         <div className="panel">
-        {q.loading ? <Busy /> : q.error ? <div className="panel-padding"><ErrorNotice error={q.error} onRetry={q.refresh}/></div> : nodes.length ? <div className="table-scroll"><table><thead><tr><th>Libellé</th><th>Type</th><th>Code</th><th>Statut</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{renderChildren('', 0)}</tbody></table></div> : <Empty title="Aucun nœud de classement" description="Créez le premier nœud pour ce périmètre."/>}
+            {q.loading ? <Busy/>
+                : q.error ? <div className="panel-padding"><ErrorNotice error={q.error} onRetry={q.refresh}/></div>
+                : !plan.length ? <Empty title="Aucun nœud de classement" description="Créez le premier nœud pour ce périmètre."/>
+                : <div className="table-scroll"><table>
+                    <thead><tr><th>Libellé</th><th>Type</th><th>Code</th><th>Statut</th><th><span className="sr-only">Actions</span></th></tr></thead>
+                    <tbody>{plan.map(({ node, depth }) => <tr key={node.id}>
+                        <td style={{ paddingLeft: 12 + depth * 20 }}>
+                            <strong>{node.libelle}</strong>
+                            <ResourceDetailsButton resource="classificationNode" id={node.id} title={node.libelle}/>
+                        </td>
+                        <td>{display(node.typeNoeud)}</td>
+                        <td>{node.code ?? '—'}</td>
+                        <td><Badge value={node.statut}/></td>
+                        <td>{canManage && <NodeActions node={node} nodes={nodes} pending={pending === node.id}
+                            onToggle={toggle} onChanged={q.refresh}/>}</td>
+                    </tr>)}</tbody>
+                </table></div>}
         </div>
         {creating && <CreateNodeDialog nodes={nodes} onClose={() => setCreating(false)} onCreated={q.refresh}/>}
-        </>;
+        {importing && <ClassificationImport nodes={nodes} institutionId={scope.institutionId ?? null}
+            onClose={() => setImporting(false)} onDone={q.refresh}/>}
+    </>;
 }
