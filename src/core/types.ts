@@ -190,6 +190,8 @@ export interface DepartmentSuccession {
 export interface ScopeTarget {
     institutionId?: string | null;
     departmentId?: string | null;
+    /** Pour un document versé : l'institution d'archives qui le détient. */
+    holderInstitutionId?: string | null;
 }
 export type RecordEntity = Institution | Department | User | Role;
 export type Catalog = 'institutions' | 'departments' | 'users' | 'roles';

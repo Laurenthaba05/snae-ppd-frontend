@@ -18,6 +18,17 @@ caseTest('Rôle institutionnel couvre les départements de son institution',()=>
 caseTest('Rôle départemental ne couvre que son département exact',()=>{const g={...grant,scope:'DEPARTEMENT',departmentId:D};assert.equal(covers(g,{institutionId:I,departmentId:D}),true);assert.equal(covers(g,{institutionId:I}),false);assert.equal(covers(g,{institutionId:I,departmentId:A}),false);});
 caseTest('Rôle départemental couvre ses sous-unités quand le serveur les donne, jamais une unité sœur',()=>{const S='50000000-0000-4000-8000-000000000001',T='60000000-0000-4000-8000-000000000001';const g={...grant,scope:'DEPARTEMENT',departmentId:D,departmentIds:[D,S]};assert.equal(covers(g,{institutionId:I,departmentId:D}),true);assert.equal(covers(g,{institutionId:I,departmentId:S}),true);assert.equal(covers(g,{institutionId:I,departmentId:T}),false);assert.equal(covers(g,{institutionId:A,departmentId:S}),false);assert.equal(covers(g,{institutionId:I}),false);assert.equal(covers({...g,departmentIds:[]},{institutionId:I,departmentId:S}),false);assert.equal(covers({...g,departmentIds:[]},{institutionId:I,departmentId:D}),true);assert.equal(can({...me,grants:[g]},'IAM_USER_READ',{institutionId:I,departmentId:S}),true);});
 caseTest('Permission absente refusée',()=>assert.equal(can(me,'DOCUMENT_CREATE',{institutionId:I}),false));
+caseTest('Après un versement, les archives agissent et le service versant consulte',()=>{
+    const document={institutionId:A,holderInstitutionId:I};
+    const holding=permission=>({...me,grants:[{...grant,permission}]});
+    const producing=permission=>({...me,grants:[{...grant,permission,institutionId:A}]});
+    for(const permission of ['DOCUMENT_READ','FILE_CONTENT_DOWNLOAD','DOCUMENT_CORRECT'])
+        assert.equal(can(holding(permission),permission,document),true);
+    assert.equal(can(producing('DOCUMENT_READ'),'DOCUMENT_READ',document),true);
+    assert.equal(can(producing('FILE_CONTENT_DOWNLOAD'),'FILE_CONTENT_DOWNLOAD',document),true);
+    assert.equal(can(producing('DOCUMENT_CORRECT'),'DOCUMENT_CORRECT',document),false);
+    assert.equal(can(producing('DOCUMENT_CORRECT'),'DOCUMENT_CORRECT',{institutionId:A}),true);
+});
 caseTest('Droit expiré ou date invalide refusés',()=>{for(const expiresAt of ['2020-01-01T00:00:00Z','bad'])assert.equal(can({...me,grants:[{...grant,expiresAt}]},'IAM_USER_READ',{institutionId:I}),false);});
 caseTest('Administrateur central direct uniquement',()=>{const g={...grant,roleCode:'SNAE_PLATFORM_ADMIN',scope:'NATIONAL',institutionId:null};assert.equal(platform({...me,grants:[g]}),true);assert.equal(platform({...me,grants:[{...g,delegationId:D}]}),false);assert.equal(platform({...me,grants:[{...g,scope:'INSTITUTION'}]}),false);});
 caseTest('Indépendance des approbateurs et échéance',()=>{const admin={...me,grants:[{...grant,roleCode:'SNAE_PLATFORM_ADMIN',scope:'NATIONAL',institutionId:null}]};const change={requestedBy:A,status:'PENDING',expiresAt:'2099-01-01T00:00:00Z'};assert.equal(canResolve(admin,change,'approve'),false);assert.equal(canResolve(admin,change,'cancel'),true);assert.equal(canResolve(admin,{...change,requestedBy:D},'approve'),true);assert.equal(canResolve(admin,{...change,requestedBy:D,expiresAt:'2020-01-01'},'approve'),false);assert.equal(canResolve(admin,{...change,status:'APPLIED'},'cancel'),false);});

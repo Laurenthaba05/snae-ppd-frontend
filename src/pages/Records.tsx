@@ -32,6 +32,7 @@ import { DocumentArchivalPanel, DocumentRelationsPanel, DocumentTypeName, Classi
 import { SignaturesPanel } from '../ui/Signatures';
 import { DocumentIntermediateNotice } from '../ui/Intermediate';
 import { DocumentTransferNotice } from '../ui/ArchiveTransfers';
+import { DocumentHolderNotice } from '../ui/DocumentHolderNotice';
 import { DocumentSamplingNotice } from '../ui/SamplingCampaigns';
 import { PendingUpload, VersionsPanel } from '../ui/RecordFiles';
 import { ActorsPanel } from '../ui/RecordActors';
@@ -113,8 +114,11 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
     if (q.loading) return <Busy />;
     if (q.error) return <ErrorNotice error={q.error} onRetry={q.refresh}/>;
     const e=q.data!;
-    const scope={institutionId:e.institutionId,departmentId:e.departmentId};
     const isDocument=kind==='documents';
+    // après un versement, l'institution d'archives agit sur le document et le service versant le consulte
+    const holder=isDocument?(e as RecordDocument).holderInstitutionId??null:null;
+    const scope={institutionId:e.institutionId,departmentId:e.departmentId,holderInstitutionId:holder};
+    const managing=holder?{institutionId:holder,departmentId:null}:{institutionId:e.institutionId,departmentId:e.departmentId};
     // une saisie annulée se lit seulement : le serveur refuse toute écriture
     const cancelled=isDocument&&entryCancelled(e);
     const allowed=(permission:string,national=false)=>
@@ -142,6 +146,8 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
       </PageHead>
       <div className="f3-status-summary"><span>Cycle archivistique <Badge value={e.archivalStatus}/></span><span>Confidentialité <Badge value={e.confidentiality}/></span></div>
       {cancelled&&<Notice tone="warning">Saisie annulée : cette fiche est gardée pour trace et ne se modifie plus.</Notice>}
+      {holder&&<DocumentHolderNotice holderId={holder} transferredAt={(e as RecordDocument).transferredAt}
+          manages={can(me,'DOCUMENT_READ',managing)}/>}
       <Tabs label="Rubriques de la fiche" items={available} value={current} onChange={setTab}/>
       <section role="tabpanel" id="f3-active-tab-panel" className="f3-tab-panel" aria-label={available.find(x=>x.id===current)?.label}>
       {current==='description'&&<>
@@ -161,8 +167,8 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
       </>}
       {current==='files'&&<><VersionsPanel documentId={id} goTo={setTab}/>{isDocument&&allowed('DOCUMENT_READ')&&<SignaturesPanel documentId={id} canEdit={allowed('DOCUMENT_DESCRIPTION_UPDATE')} destroyed={!!(e as RecordDocument).destroyed}/>}</>}
       {current==='workflow'&&<WorkflowPanel documentId={id}/>}
-      {current==='rights'&&<>{allowed('RIGHTS_READ',true)&&<RightsPanel documentId={id} institutionId={isDocument?e.institutionId:undefined} destroyed={isDocument&&!!(e as RecordDocument).destroyed}/>} {allowed('PUBLICATION_READ')&&<><Notice>L’aperçu gratuit est disponible dans le portail, rubrique Documents publiés : premières 20 % des pages, puis compte et paiement pour la lecture intégrale. Aucun téléchargement. Il exige une publication PUBLIC, une confidentialité PUBLIC, des données personnelles déclarées AUCUNE et un fichier vérifié. Les restrictions ou occultations actives ferment cet accès.</Notice><PublicationPanel documentId={id} confidentiality={e.confidentiality} documentVersion={e.versionLock} institutionId={e.institutionId} departmentId={e.departmentId} onPublished={q.refresh}/></>}</>}
-      {current==='preservation'&&<>{isDocument&&allowed('RETENTION_REVIEW')&&<DocumentIntermediateNotice documentId={id}/>}{isDocument&&allowed('RETENTION_REVIEW')&&<DocumentTransferNotice documentId={id}/>}{isDocument&&allowed('RETENTION_REVIEW')&&<DocumentSamplingNotice documentId={id}/>}{allowed('RETENTION_REVIEW')&&<RetentionPanel documentId={id} dossierId={isDocument ? (e as RecordDocument).dossierId : null} businessStatus={e.businessStatus} onDocumentChanged={q.refresh}/>}{allowed('LEGAL_HOLD_MANAGE')&&<LegalHoldsPanel documentId={id} institutionId={e.institutionId} departmentId={e.departmentId}/>} {isDocument&&(allowed('DISSEMINATION_READ')||allowed('DISSEMINATION_MANAGE'))&&<ArkPanel objectType="DOCUMENT" objectId={id} institutionId={e.institutionId} canManage={allowed('DISSEMINATION_MANAGE')}/>} {isDocument&&allowed('PRESERVATION_EVENT_READ')&&<DocumentPremisPanel documentId={id} reference={e.reference} canManage={allowed('PRESERVATION_EVENT_MANAGE')} canExport={allowed('PRESERVATION_PACKAGE_EXPORT')}/>} {allowed('HERITAGE_READ',true)&&<HeritagePanel documentId={id}/>}</>}
+      {current==='rights'&&<>{allowed('RIGHTS_READ',true)&&<RightsPanel documentId={id} institutionId={isDocument?managing.institutionId:undefined} destroyed={isDocument&&!!(e as RecordDocument).destroyed}/>} {allowed('PUBLICATION_READ')&&<><Notice>L’aperçu gratuit est disponible dans le portail, rubrique Documents publiés : premières 20 % des pages, puis compte et paiement pour la lecture intégrale. Aucun téléchargement. Il exige une publication PUBLIC, une confidentialité PUBLIC, des données personnelles déclarées AUCUNE et un fichier vérifié. Les restrictions ou occultations actives ferment cet accès.</Notice><PublicationPanel documentId={id} confidentiality={e.confidentiality} documentVersion={e.versionLock} institutionId={e.institutionId} departmentId={e.departmentId} holderInstitutionId={holder} onPublished={q.refresh}/></>}</>}
+      {current==='preservation'&&<>{isDocument&&allowed('RETENTION_REVIEW')&&<DocumentIntermediateNotice documentId={id}/>}{isDocument&&allowed('RETENTION_REVIEW')&&<DocumentTransferNotice documentId={id}/>}{isDocument&&allowed('RETENTION_REVIEW')&&<DocumentSamplingNotice documentId={id}/>}{allowed('RETENTION_REVIEW')&&<RetentionPanel documentId={id} dossierId={isDocument ? (e as RecordDocument).dossierId : null} businessStatus={e.businessStatus} onDocumentChanged={q.refresh}/>}{allowed('LEGAL_HOLD_MANAGE')&&<LegalHoldsPanel documentId={id} institutionId={managing.institutionId} departmentId={managing.departmentId}/>} {isDocument&&(allowed('DISSEMINATION_READ')||allowed('DISSEMINATION_MANAGE'))&&<ArkPanel objectType="DOCUMENT" objectId={id} institutionId={managing.institutionId} canManage={allowed('DISSEMINATION_MANAGE')}/>} {isDocument&&allowed('PRESERVATION_EVENT_READ')&&<DocumentPremisPanel documentId={id} reference={e.reference} canManage={allowed('PRESERVATION_EVENT_MANAGE')} canExport={allowed('PRESERVATION_PACKAGE_EXPORT')}/>} {allowed('HERITAGE_READ',true)&&<HeritagePanel documentId={id}/>}</>}
       {current==='history'&&allowed('AUDIT_READ',true)&&<AuditPanel objectType={isDocument?'DOCUMENT':'DOSSIER'} objectId={id}/>}
       </section>
       {creatingChild&&<RecordForm kind="dossiers" parent={e as Dossier} onClose={()=>setCreatingChild(false)} onCreated={data=>{setCreatingChild(false);navigate('/app/dossiers/'+data.id);}}/>}

@@ -102,12 +102,15 @@ function PublishDialog({ documentId, confidentiality, documentVersion, canApprov
     </Modal>;
 }
 
-export function PublicationPanel({ documentId, confidentiality, documentVersion, institutionId, departmentId, onPublished }: {
+export function PublicationPanel({
+    documentId, confidentiality, documentVersion, institutionId, departmentId, holderInstitutionId, onPublished,
+}: {
     documentId: string;
     confidentiality?: string;
     documentVersion?: number;
     institutionId?: string;
     departmentId?: string | null;
+    holderInstitutionId?: string | null;
     onPublished?: () => void;
 }) {
     const { me, publication, epoch } = useSession();
@@ -116,7 +119,7 @@ export function PublicationPanel({ documentId, confidentiality, documentVersion,
     const [publish, setPublish] = useState(false);
     const [busy, setBusy] = useState(false);
     const [actionError,setActionError]=useState<unknown>(null);
-    const documentScope = institutionId ? { institutionId, departmentId: departmentId ?? null } : scope;
+    const documentScope = institutionId ? { institutionId, departmentId: departmentId ?? null, holderInstitutionId } : scope;
     const canManage = can(me, 'PUBLICATION_MANAGE', documentScope);
     const canApprovePublic = documentVersion !== undefined && can(me, 'DOCUMENT_READ', documentScope) && can(me, 'DOCUMENT_DESCRIPTION_UPDATE', documentScope);
     const withdraw = async (id: string) => {

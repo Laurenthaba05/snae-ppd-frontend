@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 9548 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 9553 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -148,6 +148,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "· proposé le": "· proposed on",
     "· rangée à": "· shelved at",
     "· reçu": "· received",
+    "· Remis le": "· Handed over on",
     "· Responsable :": "· Person in charge:",
     "· Sans dossier de destination": "· No destination file",
     "· scellée": "· sealed",
@@ -3512,6 +3513,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Document non disponible": "Document not available",
     "Document numérique relié": "Linked digital document",
     "Document ou dossier et bénéficiaire requis.": "Document or file and beneficiary required.",
+    "Document remis aux archives.": "Document handed over to the archives.",
     "document Word mal formé": "malformed Word document",
     "document Word trop volumineux une fois ouvert": "Word document too large once opened",
     "Document_original.pdf": "Original_document.pdf",
@@ -4821,6 +4823,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Institution de rattachement": "Parent institution",
     "Institution destinataire": "Receiving institution",
     "Institution détentrice": "Holding institution",
+    "Institution détentrice :": "Holding institution:",
     "Institution du périmètre de travail": "Institution of the work scope",
     "Institution non disponible": "Institution not available",
     "Institution sélectionnée": "Selected institution",
@@ -9506,6 +9509,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Votre demande est déposée. L’institution qui conserve ce document vous répondra par courriel ; vous suivez l’avancement dans": "Your request is filed. The institution that keeps this document will reply by e-mail; you can follow progress in",
     "Votre demande précédente attend encore son règlement.": "Your previous request is still awaiting its payment.",
     "Votre dernière demande a été refusée": "Your last request was refused",
+    "Votre institution le gère.": "Your institution manages it.",
     "Votre mot de passe est provisoire : choisissez-en un nouveau avant de continuer.": "Your password is temporary: choose a new one before continuing.",
     "Votre question": "Your question",
     "Votre rôle ne comporte pas d’habilitation de sortie : vous consultez les dossiers.": "Your role has no withdrawal permission: you are viewing the files.",
@@ -9519,6 +9523,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Vous êtes": "You are",
     "Vous êtes (facultatif)": "You are (optional)",
     "Vous êtes à l’origine de cette demande. Une autre autorité centrale doit l’approuver ou la rejeter.": "You are the origin of this request. Another central authority must approve or reject it.",
+    "Vous le consultez ; les modifications reviennent à cette institution.": "You can consult it; changes are made by that institution.",
     "Vous n’avez aucun document acheté pour le moment.": "You have no purchased document at the moment.",
     "Vous n’avez aucun paiement pour le moment.": "You have no payment at the moment.",
     "Vous n’avez pas d’abonnement en cours : la lecture des documents est fermée.": "You have no current subscription: reading documents is closed.",

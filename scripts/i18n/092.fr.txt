@@ -1,0 +1,5 @@
+1	· Remis le
+2	Document remis aux archives.
+3	Institution détentrice :
+4	Votre institution le gère.
+5	Vous le consultez ; les modifications reviennent à cette institution.

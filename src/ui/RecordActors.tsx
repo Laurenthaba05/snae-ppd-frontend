@@ -90,7 +90,9 @@ export function ActorsPanel({ documentId, document }: { documentId: string; docu
     const [revision, setRevision] = useState(0);
     const [done, setDone] = useState('');
     const editable = actorLinksEditable(document);
-    const canManage = can(me, 'DOCUMENT_ACTOR_MANAGE', { institutionId: document.institutionId, departmentId: document.departmentId }) && editable;
+    const canManage = can(me, 'DOCUMENT_ACTOR_MANAGE', {
+        institutionId: document.institutionId, departmentId: document.departmentId, holderInstitutionId: document.holderInstitutionId,
+    }) && editable;
     const changed = (message: string) => { q.refresh(); setRevision(n => n + 1); setDone(message); };
     return <section className="panel" aria-label="Acteurs du document"><div className="section-heading"><h3>Acteurs</h3>
         <div className="table-actions"><button type="button" className="btn small secondary" aria-expanded={history} onClick={() => setHistory(!history)}>Historique des rattachements</button>

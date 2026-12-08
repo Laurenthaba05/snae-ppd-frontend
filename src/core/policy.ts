@@ -12,8 +12,19 @@ export function covers(grant: Grant, target: ScopeTarget): boolean {
     // une unité couvre ses sous-unités, jamais ses sœurs : le serveur donne la liste des unités couvertes (sans elle, l'unité nommée seulement)
     return !!target.departmentId && (grant.departmentIds?.length ? grant.departmentIds.includes(target.departmentId) : grant.departmentId === target.departmentId);
 }
+/** Les droits qui ne changent rien au document. Le serveur et la base tiennent la même liste. */
+export function isConsultation(permission: string): boolean {
+    return permission.endsWith('_READ') || permission === 'FILE_CONTENT_DOWNLOAD' || permission === 'CONSULTATION_REQUEST_CREATE';
+}
+/** Après un versement, l'institution détentrice exerce ses droits sur le document ; le service versant le consulte seulement. */
+function coversRecord(grant: Grant, permission: string, target: ScopeTarget): boolean {
+    if (!target.holderInstitutionId)
+        return covers(grant, target);
+    return covers(grant, { institutionId: target.holderInstitutionId }) || (isConsultation(permission) && covers(grant, target));
+}
 export function can(me: Me | null, permission: string, target: ScopeTarget = {}, now = Date.now()): boolean {
-    return !!me && me.user.status === 'ACTIF' && me.user.accountType === 'USER' && me.grants.some(g => g.permission === permission && activeGrant(g, now) && covers(g, target));
+    return !!me && me.user.status === 'ACTIF' && me.user.accountType === 'USER'
+        && me.grants.some(g => g.permission === permission && activeGrant(g, now) && coversRecord(g, permission, target));
 }
 /** La personne a-t-elle cette permission dans un périmètre quelconque ? Sert à montrer un écran dont le serveur réduit le contenu à ce qu'elle couvre. */
 export function canAnywhere(me: Me | null, permission: string, now = Date.now()): boolean {
