@@ -1,0 +1,21 @@
+1	Add the file
+2	Approve or send back, from the task inbox.
+3	Document completed.
+4	Waiting:
+5	Files to add
+6	Files to validate
+7	The record exists, the file is missing.
+8	The file is sealed, but closing did not succeed. You can try again.
+9	The file is validated: the document only needs to be locked.
+10	The file will be sealed and the document closed: they can no longer be changed.
+11	My work
+12	Ready to complete
+13	Looking for what is waiting for you…
+14	Look at the uploaded file, then validate it.
+15	Nothing is waiting for you right now.
+16	Only the most recent are shown.
+17	Complete the document
+18	Process
+19	Approvals assigned to you
+20	View and validate
+21	See all documents

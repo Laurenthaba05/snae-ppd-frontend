@@ -12,6 +12,7 @@ import { formatLongDate, formatShortDate, monthShort } from '../core/locale';
 import { can } from '../core/policy';
 import { supportAddress } from '../auth/support';
 import { moduleVisible } from '../design/navigation';
+import { MyWorkPanel } from '../ui/MyWork';
 import type { Page, RecordDocument } from '../core/types';
 
 /**
@@ -185,7 +186,11 @@ function TaskRow({ tone, icon, count, label, route, hint }: { tone: string; icon
     </button></li>;
 }
 
-export function HomeView({ data, loading, name, canGo, canCreate = () => true }: { data: HomeData | null; loading: boolean; name: string; canGo: (route: string) => boolean; canCreate?: (permission: string) => boolean }) {
+export function HomeView({ data, loading, name, canGo, canCreate = () => true, work }: {
+    data: HomeData | null; loading: boolean; name: string; canGo: (route: string) => boolean; canCreate?: (permission: string) => boolean;
+    /** Ce qui attend la personne : placé avant les chiffres, c'est par là qu'on commence. */
+    work?: React.ReactNode;
+}) {
     // on ne montre que les gestes que la personne peut accomplir
     const actions = quickActions.filter(action => canGo(action.route) && (!action.creates || canCreate(action.creates)));
     const [period, setPeriod] = useState<'year' | 'rolling'>('year');
@@ -227,6 +232,8 @@ export function HomeView({ data, loading, name, canGo, canCreate = () => true }:
             <div className="hm-card-head"><div className="dv-card-title"><h2>Actions rapides</h2><p>Les gestes les plus fréquents</p></div></div>
             <div className="db-quick">{actions.map(action => <button key={action.label} type="button" className={'db-quick-btn hm-q ' + action.tone} onClick={() => navigate('/app/' + action.route + (action.creates ? '?nouveau=1' : ''))}><Icon name={action.icon} size={20} />{action.hint ? <span className="hm-q-text">{action.label} <small>{action.hint}</small></span> : action.label}</button>)}</div>
         </section>}
+
+        {work}
 
         <section className="hm-kpis dv-kpis" aria-label="Indicateurs clés">
             <Kpi icon="docList" tone="green" value={kpiValue(documentCount)} suffix={sampled && data?.docs?.partial ? '+' : ''} label="Documents" onClick={() => navigate('/app/documents')}
@@ -304,7 +311,8 @@ export function Dashboard() {
     const home = useHomeData();
     const name = [me?.user.prenom, me?.user.nom].filter(Boolean).join(' ') || 'dans votre espace';
     return <>
-        <HomeView data={home.data ?? null} loading={home.loading} name={name} canGo={route => moduleVisible(me, route, scope, demo)} canCreate={permission => demo || can(me, permission, scope)} />
+        <HomeView data={home.data ?? null} loading={home.loading} name={name} work={<MyWorkPanel />}
+            canGo={route => moduleVisible(me, route, scope, demo)} canCreate={permission => demo || can(me, permission, scope)} />
         {home.error ? <Notice tone="warning">Impossible de charger les indicateurs de l’accueil. <button className="text-link" onClick={home.refresh}>Réessayer</button></Notice> : null}
         {me?.truncated && <Notice tone="warning">Le serveur a transmis une liste de droits tronquée. Certains accès peuvent ne pas apparaître.</Notice>}
     </>;

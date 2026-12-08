@@ -110,7 +110,8 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
     const q = useResource<RecordDocument | Dossier>(s => kind === 'documents' ? records!.document(id, s) : records!.dossier(id, s), 'record-detail:' + kind + id + epoch);
     const [reclassifying, setReclassifying] = useState(false);
     const [creatingChild, setCreatingChild] = useState(false);
-    const [tab,setTab] = useState('description');
+    // « Mon travail » ouvre la fiche directement sur les fichiers quand c'est là qu'il faut agir
+    const [tab,setTab] = useState(()=>new URLSearchParams(location.search).get('onglet')==='fichiers'?'files':'description');
     if (q.loading) return <Busy />;
     if (q.error) return <ErrorNotice error={q.error} onRetry={q.refresh}/>;
     const e=q.data!;

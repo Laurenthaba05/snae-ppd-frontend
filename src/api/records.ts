@@ -8,6 +8,8 @@ import type { PreservationMonitor, BackupMonitor, StreamTicket } from '../core/t
 import type { Volumetry, DocumentRelation, DocumentRelations, RelationType } from '../core/recordInfo.js';
 import type { DocumentSignature } from '../core/signatures.js';
 import type { CorrectionSituation, correctionBody } from '../core/documentCorrection.js';
+import type { MyWork } from '../core/myWork.js';
+import type { ScopeTarget } from '../core/types.js';
 import type { TrustAnchor } from '../core/trustAnchors.js';
 import type { RevocationList } from '../core/revocationLists.js';
 import type { ReplicationStatus } from '../core/replication.js';
@@ -19,6 +21,11 @@ export class RecordsApi {
     replicationStatus(signal?: AbortSignal): Promise<ReplicationStatus> { return this.transport.request('/storage/replication', { signal }); }
     documentTypes(signal?: AbortSignal): Promise<DocumentType[]> { return this.transport.request('/document-types', { signal }); }
     async documents(params: Record<string, string | number | null | undefined>, signal?: AbortSignal): Promise<Page<RecordDocument>> { return parsePage<RecordDocument>(await this.transport.request('/documents' + query(params), { signal })); }
+    /** Les documents qui attendent un geste de la personne connectée, rangés par geste. */
+    myWork(scope: ScopeTarget, signal?: AbortSignal): Promise<MyWork> {
+        const filters = { institutionId: scope.institutionId, departmentId: scope.departmentId };
+        return this.transport.request('/my-work' + query(filters), { signal });
+    }
     /** Où en est le document sur le chemin brouillon → version scellée → clos, et ce qui empêche l'étape suivante. */
     lifecycle(id: string, signal?: AbortSignal): Promise<DocumentLifecycle> { return this.transport.request('/documents/' + uuid(id) + '/lifecycle', { signal }); }
     document(id: string, signal?: AbortSignal): Promise<RecordDocument> { return this.transport.request('/documents/' + uuid(id), { signal }); }

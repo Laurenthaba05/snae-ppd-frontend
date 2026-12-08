@@ -1,0 +1,21 @@
+1	Ajouter le fichier
+2	Approuvez ou renvoyez, depuis la boîte des tâches.
+3	Document terminé.
+4	En attente :
+5	Fichiers à ajouter
+6	Fichiers à valider
+7	La fiche existe, le fichier manque.
+8	Le fichier est scellé, mais la clôture n’a pas abouti. Vous pouvez réessayer.
+9	Le fichier est validé : il reste à figer le document.
+10	Le fichier sera scellé et le document clos : ils ne se modifieront plus.
+11	Mon travail
+12	Prêts à terminer
+13	Recherche de ce qui vous attend…
+14	Regardez le fichier déposé, puis validez-le.
+15	Rien ne vous attend pour le moment.
+16	Seuls les plus récents sont affichés.
+17	Terminer le document
+18	Traiter
+19	Validations qui vous sont confiées
+20	Voir et valider
+21	Voir tous les documents
