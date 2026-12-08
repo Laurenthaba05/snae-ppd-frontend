@@ -7,6 +7,10 @@ import React, { useEffect, useState } from 'react';
 import { useSession } from '../auth/session';
 import { useWorkspace, RecordWorkspaceProvider } from '../ui/workspace';
 import { navigate, usePath } from '../ui/navigation';
+import { entryCancelled } from '../core/documentCorrection';
+import { DocumentCorrectionButton } from '../ui/DocumentCorrection';
+import { DocumentCorrectionHistory } from '../ui/DocumentCorrectionHistory';
+import { CancelEntryButton } from '../ui/DocumentEntryCancellation';
 import { PageHead, Badge, Busy, ErrorNotice, Empty, Pagination, useResource, CopyId, formatDate, Notice } from '../ui/components';
 import { Tabs } from '../ui/Tabs';
 import { Icon } from '../ui/icons';
@@ -110,14 +114,17 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
     if (q.error) return <ErrorNotice error={q.error} onRetry={q.refresh}/>;
     const e=q.data!;
     const scope={institutionId:e.institutionId,departmentId:e.departmentId};
-    const allowed=(permission:string,national=false)=>can(me,permission,national?{}:scope);
     const isDocument=kind==='documents';
+    // une saisie annulée se lit seulement : le serveur refuse toute écriture
+    const cancelled=isDocument&&entryCancelled(e);
+    const allowed=(permission:string,national=false)=>
+        (!cancelled||permission.endsWith('_READ'))&&can(me,permission,national?{}:scope);
     const available=[
       {id:'description',label:'Description',show:true},
-      {id:'files',label:'Fichiers & versions',show:isDocument&&allowed('DOCUMENT_READ')},
-      {id:'workflow',label:'Traitement',show:isDocument&&allowed('WORKFLOW_READ')},
-      {id:'rights',label:'Accès & diffusion',show:isDocument&&(allowed('RIGHTS_READ',true)||allowed('PUBLICATION_READ'))},
-      {id:'preservation',label:'Conservation',show:isDocument && documentPreservationVisible(me, scope)},
+      {id:'files',label:'Fichiers & versions',show:!cancelled&&isDocument&&allowed('DOCUMENT_READ')},
+      {id:'workflow',label:'Traitement',show:!cancelled&&isDocument&&allowed('WORKFLOW_READ')},
+      {id:'rights',label:'Accès & diffusion',show:!cancelled&&isDocument&&(allowed('RIGHTS_READ',true)||allowed('PUBLICATION_READ'))},
+      {id:'preservation',label:'Conservation',show:!cancelled && isDocument && documentPreservationVisible(me, scope)},
       {id:'history',label:'Historique',show:allowed('AUDIT_READ',true)}
     ].filter(x=>x.show);
     const current=available.some(x=>x.id===tab)?tab:'description';
@@ -128,14 +135,19 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
       <button className="back-link" onClick={()=>navigate('/app/'+kind)}>← Retour aux {recordMeta[kind].name.toLowerCase()}</button>
       <PageHead eyebrow="ARCHIVES · FICHE DOCUMENTAIRE" title={e.title} description={e.reference}>
         {!isDocument && <DossierCloseButton dossier={e as Dossier} onChanged={q.refresh} />}
+        {isDocument&&allowed('DOCUMENT_CORRECT')&&<DocumentCorrectionButton documentId={id} onChanged={q.refresh}/>}
+        {isDocument&&e.businessStatus==='BROUILLON'&&allowed('DOCUMENT_CORRECT')&&
+            <CancelEntryButton documentId={id} onChanged={q.refresh}/>}
         {isDocument&&classificationEditable(e)&&allowed('DOCUMENT_CLASSIFY')&&allowed('CLASSIFICATION_READ')&&<button className="btn secondary" onClick={()=>setReclassifying(true)}>Reclasser</button>}
       </PageHead>
       <div className="f3-status-summary"><span>Cycle archivistique <Badge value={e.archivalStatus}/></span><span>Confidentialité <Badge value={e.confidentiality}/></span></div>
+      {cancelled&&<Notice tone="warning">Saisie annulée : cette fiche est gardée pour trace et ne se modifie plus.</Notice>}
       <Tabs label="Rubriques de la fiche" items={available} value={current} onChange={setTab}/>
       <section role="tabpanel" id="f3-active-tab-panel" className="f3-tab-panel" aria-label={available.find(x=>x.id===current)?.label}>
       {current==='description'&&<>
         <section className="panel f3-preview-description"><div className="section-heading"><h3>Description et contexte</h3>{descriptionEditable(e) && allowed(isDocument ? 'DOCUMENT_DESCRIPTION_UPDATE' : 'DOSSIER_DESCRIPTION_UPDATE') && <RecordDescriptionButton kind={kind} id={id} onChanged={q.refresh} />}</div>{e.description && <p style={{ whiteSpace: 'pre-wrap' }}>{e.description}</p>}{!isDocument && (e as Dossier).subject && <p><strong>Objet : </strong>{(e as Dossier).subject}</p>}<dl className="f3-description-list">{fields.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v===null||v===undefined||v===''?'—':React.isValidElement(v)?v:String(v)}</dd></div>)}</dl><details className="f3-contract-details"><summary>Identifiants techniques</summary><CopyId value={id}/>{isDocument&&<p>Verrou de version : {(e as RecordDocument).versionLock}</p>}</details></section>
-        {allowed('CLASSIFICATION_READ')&&<ClassificationSuggestionsPanel kind={kind} id={id} canAccept={allowed(isDocument?'DOCUMENT_CLASSIFY':'DOSSIER_DESCRIPTION_UPDATE')} onChanged={q.refresh}/>}
+        {isDocument&&allowed('DOCUMENT_READ')&&<DocumentCorrectionHistory documentId={id} version={(e as RecordDocument).versionLock}/>}
+        {!cancelled&&allowed('CLASSIFICATION_READ')&&<ClassificationSuggestionsPanel kind={kind} id={id} canAccept={allowed(isDocument?'DOCUMENT_CLASSIFY':'DOSSIER_DESCRIPTION_UPDATE')} onChanged={q.refresh}/>}
         {isDocument&&<DocumentCaptureContext documentId={id}/>}
         {isDocument&&<ArchivalConcordancePanel documentId={id}/>}
         {isDocument&&<DocumentArchivalPanel document={e as RecordDocument} canEdit={allowed('DOCUMENT_DESCRIPTION_UPDATE')} onChanged={q.refresh}/>}
@@ -143,8 +155,8 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
         {isDocument&&allowed('DOCUMENT_READ')&&<DocumentFormPanel documentId={id} canEdit={allowed('DOCUMENT_DESCRIPTION_UPDATE')&&!(e as RecordDocument).destroyed}/>}
         {isDocument&&allowed('DOCUMENT_READ')&&<KeywordsPanel kind="DOCUMENT" objectId={id} institutionId={e.institutionId} canEdit={allowed('DOCUMENT_DESCRIPTION_UPDATE')&&!(e as RecordDocument).destroyed}/>}
         {!isDocument&&allowed('DOSSIER_READ')&&<KeywordsPanel kind="DOSSIER" objectId={id} institutionId={e.institutionId} canEdit={allowed('DOSSIER_DESCRIPTION_UPDATE')}/>}
-        {isDocument&&allowed('DOCUMENT_METADATA_READ')&&<MetadataPanel documentId={id}/>}
-        {isDocument&&allowed('DOCUMENT_READ')&&<details className="f3-contract-details"><summary>Acteurs du document</summary><ActorsPanel documentId={id} document={e as RecordDocument}/></details>}
+        {!cancelled&&isDocument&&allowed('DOCUMENT_METADATA_READ')&&<MetadataPanel documentId={id}/>}
+        {!cancelled&&isDocument&&allowed('DOCUMENT_READ')&&<details className="f3-contract-details"><summary>Acteurs du document</summary><ActorsPanel documentId={id} document={e as RecordDocument}/></details>}
         {!isDocument&&<DossierStructurePanel dossier={e as Dossier} canEdit={allowed('DOSSIER_DESCRIPTION_UPDATE')} canCreate={allowed('DOSSIER_CREATE')} onChanged={q.refresh} onCreateChild={()=>setCreatingChild(true)}/>}
       </>}
       {current==='files'&&<><VersionsPanel documentId={id} goTo={setTab}/>{isDocument&&allowed('DOCUMENT_READ')&&<SignaturesPanel documentId={id} canEdit={allowed('DOCUMENT_DESCRIPTION_UPDATE')} destroyed={!!(e as RecordDocument).destroyed}/>}</>}

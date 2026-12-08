@@ -9,7 +9,7 @@ export function usableClassification(node: ClassificationNode, institutionId: st
 }
 /** Mêmes états que DocumentService.classify ; une archive semi-active encore ouverte reste classable. */
 export const classificationEditable = (record: { businessStatus: string; archivalStatus: string; destroyed?: boolean }) =>
-    !record.destroyed && record.businessStatus !== 'CLOS' && !['ARCHIVE_DEFINITIVE', 'ELIMINATION_APPROUVEE', 'DETRUIT'].includes(record.archivalStatus);
+    !record.destroyed && !['CLOS', 'ANNULE'].includes(record.businessStatus) && !['ARCHIVE_DEFINITIVE', 'ELIMINATION_APPROUVEE', 'DETRUIT'].includes(record.archivalStatus);
 export const classificationLabel = (node: ClassificationNode) => [node.code, node.libelle].filter(Boolean).join(' · ');
 
 export function ReclassifyDialog({ documentId, institutionId, currentNodeId, onClose, onSuccess }: {

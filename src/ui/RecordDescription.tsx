@@ -5,7 +5,7 @@ import type { Dossier, RecordDocument } from '../core/types';
 import { Busy, ErrorNotice, Field, Modal, Notice, useResource } from './components';
 
 export const descriptionEditable = (record: Dossier | RecordDocument) =>
-    !('destroyed' in record && record.destroyed) && record.businessStatus !== 'CLOS' && ['BROUILLON', 'ACTIF'].includes(record.archivalStatus);
+    !('destroyed' in record && record.destroyed) && !['CLOS', 'ANNULE'].includes(record.businessStatus) && ['BROUILLON', 'ACTIF'].includes(record.archivalStatus);
 
 export function RecordDescriptionButton({ kind, id, onChanged }: { kind: 'documents' | 'dossiers'; id: string; onChanged: () => void }) {
     const [open, setOpen] = useState(false);

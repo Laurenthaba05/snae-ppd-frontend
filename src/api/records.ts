@@ -7,6 +7,7 @@ import type { SealKeyStatus } from '../core/sealKey.js';
 import type { PreservationMonitor, BackupMonitor, StreamTicket } from '../core/types.js';
 import type { Volumetry, DocumentRelation, DocumentRelations, RelationType } from '../core/recordInfo.js';
 import type { DocumentSignature } from '../core/signatures.js';
+import type { CorrectionSituation, correctionBody } from '../core/documentCorrection.js';
 import type { TrustAnchor } from '../core/trustAnchors.js';
 import type { RevocationList } from '../core/revocationLists.js';
 import type { ReplicationStatus } from '../core/replication.js';
@@ -43,6 +44,16 @@ export class RecordsApi {
     fileContent(fileId: string, signal?: AbortSignal): Promise<Blob> { return this.transport.request('/files/' + uuid(fileId) + '/content', { signal, responseType: 'blob' }); }
     async dossiers(params: Record<string, string | number | null | undefined>, signal?: AbortSignal): Promise<Page<Dossier>> { return parsePage<Dossier>(await this.transport.request('/dossiers' + query(params), { signal })); }
     dossier(id: string, signal?: AbortSignal): Promise<Dossier> { return this.transport.request('/dossiers/' + uuid(id), { signal }); }
+    // ---- correction d'une erreur de saisie (V163)
+    corrections(documentId: string, signal?: AbortSignal): Promise<CorrectionSituation> {
+        return this.transport.request('/documents/' + uuid(documentId) + '/corrections', { signal });
+    }
+    correctDocument(documentId: string, body: ReturnType<typeof correctionBody>, key: string): Promise<RecordDocument> {
+        return this.command('/documents/' + uuid(documentId) + '/corrections', body, key);
+    }
+    cancelEntry(documentId: string, expectedVersion: number, reason: string, key: string): Promise<RecordDocument> {
+        return this.command('/documents/' + uuid(documentId) + '/cancel-entry', { expectedVersion, reason }, key);
+    }
     // ---- informations d'archivage, relations, structure des dossiers (V77)
     documentByPersistentId(pid: string, signal?: AbortSignal): Promise<RecordDocument> { return this.transport.request('/documents/by-persistent-id/' + encodeURIComponent(pid.trim()), { signal }); }
     saveDocumentInfo(id: string, body: Record<string, unknown>, key: string): Promise<RecordDocument> { return this.command('/documents/' + uuid(id) + '/record-info', body, key, 'PUT'); }
