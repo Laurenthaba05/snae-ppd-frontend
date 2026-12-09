@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 9603 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 9604 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -8836,6 +8836,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Tous les documents visés ont été détruits : le bordereau est exécuté.": "All the targeted documents have been destroyed: the schedule is executed.",
     "Tous les documents, sur douze mois": "All documents, over twelve months",
     "Tous les écarts": "All discrepancies",
+    "Tous les écrans": "All screens",
     "Tous les éléments sont terminés ou annulés. Cette clôture ne nécessite pas de correction.": "All elements are completed or cancelled. This closing does not need a correction.",
     "Tous les états": "All states",
     "Tous les formats sont acceptés : document, image, son, vidéo, archive…": "All formats are accepted: document, image, sound, video, archive…",

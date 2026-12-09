@@ -37,6 +37,12 @@
 .nx-item:hover{background:rgba(255,255,255,.07)}
 .nx-item.active{background:#e4c475;color:#17332f;font-weight:700}
 .nx-item.active svg{color:inherit}
+/* Le menu court : les écrans de tous les jours en liens directs, puis ce que le métier ajoute ; le reste se déplie sous « Tous les écrans ». */
+.nx-short{display:grid;gap:2px;margin:0 0 6px}
+.nx-short .nx-item{min-height:44px;font-size:15px}
+.nx-short-part{margin-top:8px}
+.nx-short-title{margin:0;padding:8px 8px 2px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#a9c4b8}
+.nx-all{margin-top:12px;padding-top:8px;border-top:1px solid #3a5c50}
 .nx-nav-filter{display:flex;align-items:center;gap:7px;margin:10px 0 14px;padding:4px 8px;min-height:40px;border:1px solid #4b6b60;border-radius:8px;background:#173d32;color:#dcebe3}
 .nx-nav-filter:focus-within{outline:2px solid #f0ce77;outline-offset:2px}
 .nx-nav-filter>svg{flex:none}

@@ -61,6 +61,30 @@ export function navigationSections<T extends NavigationItem>(items: readonly T[]
   if (remaining.size) sections.push({id:'other', label:'Autres espaces', icon:'grid', routes:[...remaining.keys()], items:[...remaining.values()]});
   return sections;
 }
+/**
+ * Le menu court : ce que l'on utilise tous les jours, puis quelques entrées selon ce que le compte permet. Rien n'est retiré :
+ * tout le reste reste sous « Tous les écrans ». Une rubrique ne paraît que si le compte voit un de ses écrans « signal »
+ * (un écran propre au métier), et ne montre que les écrans autorisés.
+ */
+export const shortMenu = {
+  daily: ['documents', 'dossiers', 'recherche', 'taches'],
+  sections: [
+    { id: 'archives', label: 'Archives', signals: ['versements', 'sort-final', 'eliminations', 'conservation'],
+      routes: ['versements', 'classement', 'fonds', 'sort-final'] },
+    { id: 'admin', label: 'Administration', signals: ['users', 'roles', 'institutions', 'departments', 'governance'],
+      routes: ['users', 'roles', 'institutions'] }
+  ]
+} as const;
+export function shortMenuOf<T extends NavigationItem>(items: readonly T[]) {
+  const allowed = new Map(items.filter(item => item.ok).map(item => [item.path, item]));
+  const pick = (paths: readonly string[]) => paths.flatMap(path => allowed.has(path) ? [allowed.get(path)!] : []);
+  return {
+    daily: pick(shortMenu.daily),
+    sections: shortMenu.sections.filter(section => section.signals.some(path => allowed.has(path)))
+      .map(section => ({ id: section.id, label: section.label, items: pick(section.routes) }))
+      .filter(section => section.items.length > 0)
+  };
+}
 /** Icône de chaque entrée du menu latéral (clé = route). */
 export const navIcons: Record<string,string> = {
   institutions:'building', departments:'users', users:'user', groups:'userCheck', roles:'shield', permissions:'key', governance:'scale',

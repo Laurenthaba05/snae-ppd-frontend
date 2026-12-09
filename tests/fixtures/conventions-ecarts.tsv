@@ -28,7 +28,7 @@ api/readingRoom.ts	34	0
 api/records.ts	55	0
 api/retention.ts	74	0
 api/rights.ts	18	0
-api/search.ts	9	0
+api/search.ts	7	0
 api/vocabulary.ts	14	0
 api/workflow.ts	9	0
 app.tsx	72	1
@@ -113,7 +113,7 @@ core/physicalOccupation.ts	7	0
 core/physicalRisk.ts	34	0
 core/physicalSearch.ts	9	0
 core/placement.ts	18	0
-core/policy.ts	7	0
+core/policy.ts	6	0
 core/portal.ts	56	0
 core/preservationPlanning.ts	43	0
 core/qrcode.ts	30	0
@@ -158,9 +158,9 @@ pages/ArchiveModules.tsx	47	0
 pages/AssignmentDialog.tsx	14	0
 pages/Audit.tsx	5	0
 pages/Catalog.tsx	17	0
-pages/Classification.tsx	16	0
+pages/Classification.tsx	9	0
 pages/Consultations.tsx	34	0
-pages/Dashboard.tsx	56	0
+pages/Dashboard.tsx	54	0
 pages/DesignPreview.tsx	28	0
 pages/Detail.tsx	22	1
 pages/Digitization.tsx	77	0
@@ -179,14 +179,13 @@ pages/PhysicalArchives.tsx	82	0
 pages/PortalAdmin.tsx	4	0
 pages/Profile.tsx	2	0
 pages/ReadingRoom.tsx	7	0
-pages/RecordForm.tsx	24	0
-pages/Records.tsx	30	0
+pages/Records.tsx	28	0
 pages/RetentionNational.tsx	8	0
 pages/Rights.tsx	38	0
 pages/RolePermissions.tsx	6	0
 pages/Scanners.tsx	14	0
 pages/ScopeDashboard.tsx	40	0
-pages/Search.tsx	19	0
+pages/Search.tsx	18	0
 pages/TaskInbox.tsx	12	0
 pages/TreatmentDashboard.tsx	47	0
 pages/Workflow.tsx	63	0
@@ -335,9 +334,9 @@ ui/ReadingRoomOrders.tsx	64	0
 ui/ReadingRoomParts.tsx	10	0
 ui/ReadingRoomSlips.tsx	45	0
 ui/ReadingRoomStatistics.tsx	5	0
-ui/RecordActors.tsx	22	0
+ui/RecordActors.tsx	21	0
 ui/RecordDescription.tsx	11	0
-ui/RecordFiles.tsx	62	0
+ui/RecordFiles.tsx	58	0
 ui/RecordInfo.tsx	77	0
 ui/RecordPublication.tsx	21	0
 ui/RecordRetention.tsx	44	0
@@ -367,7 +366,6 @@ ui/SearchOcrPreview.tsx	4	0
 ui/ShelvingDialog.tsx	12	0
 ui/Signatures.tsx	45	0
 ui/StaffAssistant.tsx	20	0
-ui/StaffNavigation.tsx	8	0
 ui/StructuredIntake.tsx	19	0
 ui/Tabs.tsx	1	0
 ui/TreatmentClassification.tsx	18	0

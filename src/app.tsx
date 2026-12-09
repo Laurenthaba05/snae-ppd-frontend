@@ -133,7 +133,7 @@ function Shell() {
         { path: 'help', label: 'Guide & assistance', group: 'support', ok: true, demo: false },
         { path: 'parcours', label: 'Parcours utilisateurs', group: 'support', ok: true, demo: false }
     ];
-    const title = tr(!section ? 'Tableau de bord' : nav.find(item => item.path === section)?.label ?? 'Guide');
+    const title = tr(!section ? 'Mon travail' : nav.find(item => item.path === section)?.label ?? 'Guide');
     const go = (route: string) => navigate(staffHref(route));
     const fullName = [me!.user.prenom, me!.user.nom].filter(Boolean).join(' ') || tr('Utilisateur');
     const quickItems = navigationSections(nav.filter(item => !isReaderManagementModule(item.path))).filter(group => group.id !== 'identity' && group.id !== 'support').flatMap(group => group.items);
@@ -299,7 +299,7 @@ function Shell() {
                 <button className="nx-republic" onClick={() => go('')} aria-label={tr('République de Guinée — retour au tableau de bord')}><img src="/dashboard/emblem-header.png" alt="" width="48" height="46" /><span><strong>{tr('République de Guinée')}</strong><small>{tr('Travail – Justice – Solidarité')}</small></span></button>
                 <form className="nx-search" role="search" onSubmit={submitSearch}><Icon name="search" size={19} /><input type="search" aria-label={tr('Rechercher un document, un dossier, une référence')} placeholder={tr('Rechercher un document, un dossier, une référence…')} value={term} maxLength={200} onChange={event => setTerm(event.target.value)} /></form>
                 <div className="nx-actions" ref={popArea}>
-                    <ModuleFinder userId={me!.user.id} items={[{path:'',label:'Tableau de bord',ok:true},...nav]} onGo={go} />
+                    <ModuleFinder userId={me!.user.id} items={[{path:'',label:'Mon travail',ok:true},...nav]} onGo={go} />
                     <LanguageSwitch className="nx-language" />
                     <NotificationBell open={pop === 'notifications'} onToggle={() => setPop(pop === 'notifications' ? null : 'notifications')} onClose={() => setPop(null)} />
                     <div className="nx-pop">
