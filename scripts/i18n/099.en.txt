@@ -1,0 +1,27 @@
+1	Add the digital copy
+2	None: search for the original by its reference or title
+3	No original without a document
+4	This file does not look like a scan (PDF, JPEG, PNG or TIFF). Check that it is the file produced by the scanner.
+5	That of the paper original.
+6	Search for a paper original
+7	Choose the paper original
+8	Digital copy of an original
+9	Reference, title, place or office
+10	More originals exist: narrow your search.
+11	Document digitised
+12	From paper to digital document, in one go.
+13	Digitised file
+14	The paper original is linked to this document: the physical archive record points to it.
+15	Text reading has started: the document will be found by its content once it is finished.
+16	Text reading could not be requested. The document and its file are fine.
+17	The document is created, but the paper original could not be linked to it. Link it from the physical archive record.
+18	The PDF or image produced by the scanner. Several pages: a single PDF file.
+19	Text reading
+20	Link to the paper original
+21	Read the text of the document so it can be found by its content.
+22	Digitise this original
+23	Digitise another paper
+24	Digitise a paper document
+25	Paper original (optional)
+26	Paper original chosen
+27	Remove the original

@@ -9,3 +9,11 @@
 .add-dot { width: 8px; height: 8px; margin: 0 4px; border-radius: 50%; background: #c3ccd8; flex: none; }
 .add-validate { display: flex; align-items: flex-start; gap: 8px; }
 .add-validate input { margin-top: 3px; }
+
+/* L'original papier : la cote et le titre, le lieu en dessous, et de quoi le changer ou le retirer. */
+.paper-original { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 10px 14px;
+    border: 1px solid #d6dde6; border-left: 5px solid #a6823c; border-radius: 8px; background: #fffaee; }
+.paper-original small { flex: 1 1 100%; color: #5b6675; }
+.paper-original .table-actions { margin-left: auto; }
+.reference-options button strong, .reference-options button small { display: block; text-align: left; }
+.reference-options button small { color: #5b6675; font-size: 12px; }

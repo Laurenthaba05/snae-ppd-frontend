@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useSession } from '../auth/session';
 import { defaultType, titleFromFile, type AddForm } from '../core/addDocument';
 import { formatBytes } from '../core/format';
+import {
+    PAPER_ACCEPT, formWithOriginal, originLocked, paperFileHint, titleFromOriginal, type PaperOriginal,
+} from '../core/paperScan';
 import { can } from '../core/policy';
 import type { ClassificationNode } from '../core/types';
 import { ArchiveRecordPicker } from './ArchiveRecordPicker';
@@ -11,6 +14,7 @@ import { CreateDocumentTypeDialog } from './CreateDocumentTypeDialog';
 import { ErrorNotice, Field, useResource } from './components';
 import { Icon } from './icons';
 import { InstitutionChoice } from './InstitutionChoice';
+import { PaperOriginalPicker } from './PaperOriginalPicker';
 import { rememberedDocumentType } from './lastDocumentType';
 import { ReferencePicker } from './ReferencePicker';
 import { useWorkspace } from './workspace';
@@ -18,13 +22,28 @@ import { useWorkspace } from './workspace';
 export type SetField = <K extends keyof AddForm>(field: K, value: AddForm[K]) => void;
 
 const FILE_HINT = 'Texte, image, son ou vidéo : tous les formats sont acceptés. Facultatif : un document peut être créé sans fichier.';
+const PAPER_HINT = 'Le PDF ou l’image produit par le scanner. Plusieurs pages : un seul fichier PDF.';
+
+/** Ce que le mode « document papier » ajoute au formulaire. */
+export interface PaperFields {
+    original: PaperOriginal | null;
+    onOriginal: (original: PaperOriginal | null) => void;
+    /** L'original est imposé : on est parti de sa fiche. */
+    fixed: boolean;
+    /** La personne peut chercher un original et le relier à la fiche. */
+    mayLink: boolean;
+    /** La lecture du texte (OCR) peut être demandée : le service est actif et la personne en a le droit. */
+    textAvailable: boolean;
+    text: boolean;
+    onText: (value: boolean) => void;
+}
 
 /**
  * Les champs de l'ajout d'un document : l'essentiel d'abord (le fichier, le titre, le type, la référence), le reste sous
  * « Informations complémentaires ». Le fichier propose le titre, le type pris la dernière fois est repris, la référence suivante
  * est proposée d'elle-même.
  */
-export function AddDocumentFields({ form, set, file, onFile, validate, onValidate, mayValidate, disabled }: {
+export function AddDocumentFields({ form, set, file, onFile, validate, onValidate, mayValidate, disabled, paper }: {
     form: AddForm;
     set: SetField;
     file: File | null;
@@ -34,6 +53,8 @@ export function AddDocumentFields({ form, set, file, onFile, validate, onValidat
     /** La personne a le droit de valider le fichier : la case est proposée. */
     mayValidate: boolean;
     disabled: boolean;
+    /** Numériser un document papier : le formulaire gagne l'original papier et la lecture du texte. */
+    paper?: PaperFields;
 }) {
     const { me, records, classification } = useSession();
     const { scope } = useWorkspace();
@@ -50,8 +71,17 @@ export function AddDocumentFields({ form, set, file, onFile, validate, onValidat
         defaulted.current = true;
         if (!form.typeDocumentId) set('typeDocumentId', defaultType(types.data, rememberedDocumentType()));
     }, [types.data, form.typeDocumentId, set]);
+    const pickOriginal = (original: PaperOriginal | null) => {
+        paper!.onOriginal(original);
+        if (!original) return;
+        const next = formWithOriginal(form, original, proposedTitle.current);
+        if (next.title !== form.title) proposedTitle.current = titleFromOriginal(original);
+        for (const field of Object.keys(next) as Array<keyof AddForm>) if (next[field] !== form[field]) set(field, next[field]);
+    };
     const chooseFile = (picked: File | null) => {
         onFile(picked);
+        // le titre de l'original vaut mieux que le nom du fichier du scanner
+        if (paper?.original) return;
         const proposal = picked ? titleFromFile(picked.name) : '';
         // un titre saisi par la personne n'est jamais remplacé
         if (!form.title.trim() || form.title === proposedTitle.current) {
@@ -65,18 +95,24 @@ export function AddDocumentFields({ form, set, file, onFile, validate, onValidat
     const choose = (field: 'confidentiality' | 'origin' | 'typeDocumentId' | 'classificationNodeId') => ({
         value: form[field], onChange: (event: React.ChangeEvent<HTMLSelectElement>) => set(field, event.target.value),
     });
-    const institution = <Field label="Institution *">
-        <InstitutionChoice value={form.institutionId} disabled={disabled} onChange={value => {
+    const locked = originLocked(paper?.original ?? null);
+    const institution = <Field label="Institution *" hint={locked ? 'Celle de l’original papier.' : undefined}>
+        <InstitutionChoice value={form.institutionId} disabled={disabled || locked} onChange={value => {
             set('institutionId', value);
             set('departmentId', '');
             set('classificationNodeId', '');
             set('dossierId', '');
         }} />
     </Field>;
+    const fileHint = file ? 'Sélectionné : ' + file.name + ' (' + formatBytes(file.size) + ')' : paper ? PAPER_HINT : FILE_HINT;
     return <>
-        <Field label="Fichier" wide hint={file ? 'Sélectionné : ' + file.name + ' (' + formatBytes(file.size) + ')' : FILE_HINT}>
-            <input type="file" disabled={disabled} onChange={event => chooseFile(event.target.files?.[0] ?? null)} />
+        {paper && (paper.mayLink || paper.original) && <PaperOriginalPicker value={paper.original} locked={paper.fixed}
+            institutionId={form.institutionId} departmentId={form.departmentId || null} disabled={disabled} onChange={pickOriginal} />}
+        <Field label={paper ? 'Fichier numérisé' : 'Fichier'} wide hint={fileHint}>
+            <input type="file" disabled={disabled} accept={paper ? PAPER_ACCEPT : undefined}
+                onChange={event => chooseFile(event.target.files?.[0] ?? null)} />
         </Field>
+        {paper && paperFileHint(file) && <p className="span2 page-note" role="note">{paperFileHint(file)}</p>}
         <Field label="Titre *" wide><input {...typed('title')} maxLength={500} /></Field>
         <Field label="Type de document *"><div className="input-icon">
             <select {...choose('typeDocumentId')} disabled={disabled || types.loading}>
@@ -108,10 +144,15 @@ export function AddDocumentFields({ form, set, file, onFile, validate, onValidat
             <input type="checkbox" checked={validate} disabled={disabled} onChange={event => onValidate(event.target.checked)} />
             <span>Valider le fichier tout de suite : je confirme que c’est le bon fichier.</span>
         </label>}
+        {paper?.textAvailable && file && mayValidate && validate && <label className="span2 add-validate">
+            <input type="checkbox" checked={paper.text} disabled={disabled} onChange={event => paper.onText(event.target.checked)} />
+            <span>Lire le texte du document pour le retrouver par son contenu.</span>
+        </label>}
         <details className="span2 form-more"><summary>Informations complémentaires</summary><div className="form-grid">
             {!!scope.institutionId && institution}
             <Field label="Département" hint="Optionnel.">
-                <ReferencePicker kind="departments" label="Sélectionner un département" value={form.departmentId} disabled={disabled}
+                <ReferencePicker kind="departments" label="Sélectionner un département" value={form.departmentId}
+                    disabled={disabled || locked}
                     nullable scope={{ institutionId: form.institutionId }}
                     onChange={value => { set('departmentId', value); set('dossierId', ''); }} />
             </Field>

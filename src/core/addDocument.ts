@@ -57,19 +57,28 @@ export function defaultType(types: readonly { id: string }[], remembered: string
     return types.length === 1 ? types[0]!.id : '';
 }
 
-export type AddStep = 'CREATE' | 'SEND' | 'CHECK' | 'VALIDATE';
+export type AddStep = 'CREATE' | 'LINK' | 'SEND' | 'CHECK' | 'VALIDATE' | 'TEXT';
 
 export const STEP_LABEL: Record<AddStep, string> = {
     CREATE: 'Création du document',
+    LINK: 'Lien avec l’original papier',
     SEND: 'Envoi du fichier',
     CHECK: 'Contrôle antivirus',
     VALIDATE: 'Validation du fichier',
+    TEXT: 'Lecture du texte',
 };
 
-/** Les étapes de cet ajout, dans l'ordre : sans fichier, il n'y a que la création. */
-export function stepsOf(input: { hasFile: boolean; validate: boolean }): AddStep[] {
-    if (!input.hasFile) return ['CREATE'];
-    return input.validate ? ['CREATE', 'SEND', 'CHECK', 'VALIDATE'] : ['CREATE', 'SEND', 'CHECK'];
+/**
+ * Les étapes de cet ajout, dans l'ordre : sans fichier, il n'y a que la création (et le lien avec l'original papier s'il y en a un).
+ * `link` : un original papier est à relier ; `text` : la lecture du texte est demandée (elle suit la validation du fichier).
+ */
+export function stepsOf(input: { hasFile: boolean; validate: boolean; link?: boolean; text?: boolean }): AddStep[] {
+    const steps: AddStep[] = input.link ? ['CREATE', 'LINK'] : ['CREATE'];
+    if (!input.hasFile) return steps;
+    steps.push('SEND', 'CHECK');
+    if (input.validate) steps.push('VALIDATE');
+    if (input.validate && input.text) steps.push('TEXT');
+    return steps;
 }
 
 /** Ce que la liste des fichiers de la version dit de l'analyse du fichier envoyé. */

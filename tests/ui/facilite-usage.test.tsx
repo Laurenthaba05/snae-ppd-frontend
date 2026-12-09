@@ -36,6 +36,9 @@ it('depuis l’accueil, « Ajouter un document » et « Créer un dossier » ouv
     expect(navigate).toHaveBeenLastCalledWith('/app/documents?nouveau=1');
     fireEvent.click(within(quick).getByRole('button', { name: 'Créer un dossier' }));
     expect(navigate).toHaveBeenLastCalledWith('/app/dossiers?nouveau=1');
+    // le papier a son propre geste : la même fenêtre, en mode « document papier »
+    fireEvent.click(within(quick).getByRole('button', { name: /^Numériser un document papier.*Copie numérique d’un original$/ }));
+    expect(navigate).toHaveBeenLastCalledWith('/app/documents?papier=1');
     fireEvent.click(within(quick).getByRole('button', { name: 'Recherche avancée' }));
     expect(navigate).toHaveBeenLastCalledWith('/app/recherche');
 });
@@ -58,6 +61,24 @@ it('l’adresse « ?nouveau=1 » ouvre le formulaire puis se nettoie', async () 
     render(<RecordCatalogPage kind="documents" />);
     expect(await screen.findByRole('dialog')).toBeTruthy();
     expect(navigate).toHaveBeenCalledWith('/app/documents', { replace: true });
+});
+
+it('l’adresse « ?papier=1 » ouvre la fenêtre en mode « document papier » puis se nettoie', async () => {
+    fixture.path = '/app/documents?papier=1';
+    render(<RecordCatalogPage kind="documents" />);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Numériser un document papier')).toBeTruthy();
+    expect(navigate).toHaveBeenCalledWith('/app/documents', { replace: true });
+});
+
+it('la liste des documents propose « Numériser un document papier » à côté de « Ajouter un document », mais pas pour les dossiers', async () => {
+    const view = render(<RecordCatalogPage kind="documents" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Numériser un document papier' }));
+    expect(within(await screen.findByRole('dialog')).getByText('Du papier au document numérique, en une fois.')).toBeTruthy();
+    view.unmount();
+    render(<RecordCatalogPage kind="dossiers" />);
+    await screen.findByRole('button', { name: 'Ajouter un dossier' });
+    expect(screen.queryByRole('button', { name: 'Numériser un document papier' })).toBeNull();
 });
 
 it('sans le droit de créer, « ?nouveau=1 » n’ouvre rien', async () => {

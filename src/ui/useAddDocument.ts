@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { AcquisitionApi } from '../api/acquisition';
 import { useSession } from '../auth/session';
 import { documentBody, scanVerdict, sendOutcome, type AddForm, type AddStep } from '../core/addDocument';
 import { IntentKey, uuid } from '../core/validation';
@@ -8,6 +9,10 @@ export interface AddRequest {
     form: AddForm;
     file: File | null;
     validate: boolean;
+    /** L'original papier dont le document est la copie numérique : il lui est relié dès la création. */
+    originalId?: string | null;
+    /** Faire lire le texte du fichier (OCR) pour que le document se retrouve par son contenu ; suppose la validation. */
+    text?: boolean;
 }
 
 export interface AddedDocument {
@@ -37,9 +42,20 @@ export interface AddState {
     /** Dès que le document est créé : même si la suite n'a pas abouti, il existe. */
     added: AddedDocument | null;
     finished: boolean;
+    /** L'original papier est relié au document. */
+    linked: boolean;
+    /** Le lien avec l'original a été refusé : le document existe, rien ne s'arrête, la personne est prévenue. */
+    linkProblem: unknown;
+    /** La lecture du texte est lancée. */
+    textAsked: boolean;
+    /** La lecture du texte n'a pas pu être demandée : le document et son fichier sont bons. */
+    textProblem: unknown;
 }
 
-const IDLE: AddState = { busy: false, step: null, done: [], sent: null, error: null, halt: null, added: null, finished: false };
+const IDLE: AddState = {
+    busy: false, step: null, done: [], sent: null, error: null, halt: null, added: null, finished: false,
+    linked: false, linkProblem: null, textAsked: false, textProblem: null,
+};
 const SEND_LIMIT_MS = 120_000;
 const SCAN_LIMIT_MS = 90_000;
 const SLOW_SEND = 'Le serveur met plus de temps que prévu à enregistrer le fichier. Réessayez dans un instant.';
@@ -64,6 +80,8 @@ interface Kept {
     fileId: string | null;
     clean: boolean;
     validated: boolean;
+    linked: boolean;
+    texted: boolean;
 }
 
 /**
@@ -71,12 +89,16 @@ interface Kept {
  * Les clés d'idempotence ne changent pas d'un essai à l'autre : rejouer une étape ne la fait pas deux fois.
  */
 export function useAddDocument({ onCreated, pollMs = 1500 }: { onCreated: () => void; pollMs?: number }) {
-    const { records } = useSession();
+    const { records, physicalArchives } = useSession();
     const [state, setState] = useState<AddState>(IDLE);
     const request = useRef<(AddRequest & { body: ReturnType<typeof documentBody> }) | null>(null);
     const kept = useRef<Kept | null>(null);
     const controller = useRef<AbortController | null>(null);
-    const keys = useRef({ create: new IntentKey(), send: crypto.randomUUID(), validate: crypto.randomUUID() });
+    const newKeys = () => ({
+        create: new IntentKey(), send: crypto.randomUUID(), validate: crypto.randomUUID(),
+        link: crypto.randomUUID(), text: crypto.randomUUID(),
+    });
+    const keys = useRef(newKeys());
     const created = useRef(onCreated);
     created.current = onCreated;
     useEffect(() => () => controller.current?.abort(), []);
@@ -92,10 +114,26 @@ export function useAddDocument({ onCreated, pollMs = 1500 }: { onCreated: () => 
         const made = await records!.command<{ id: string }>('/documents', body, keys.current.create.forRequest('POST', '/documents', body));
         const [version] = await records!.versions(made.id);
         if (!version) throw new Error('Le document est créé, mais sa première version est introuvable.');
-        kept.current = { documentId: made.id, versionId: version.id, fileId: null, clean: false, validated: false };
+        kept.current = {
+            documentId: made.id, versionId: version.id, fileId: null, clean: false, validated: false, linked: false, texted: false,
+        };
         patch({ added: { id: made.id, reference: body.reference, title: body.title, versionId: version.id, fileValidated: false } });
         complete('CREATE');
         created.current();
+    };
+
+    /** Le document est la copie numérique d'un original papier : on les relie. Un refus se dit, il n'arrête rien. */
+    const linkOriginal = async (originalId: string) => {
+        begin('LINK');
+        try {
+            await physicalArchives!.command(
+                '/archives/' + uuid(originalId) + '/document/' + uuid(kept.current!.documentId), {}, keys.current.link, 'POST');
+            kept.current!.linked = true;
+            patch({ linked: true, linkProblem: null });
+            complete('LINK');
+        } catch (error) {
+            patch({ linkProblem: error, step: null });
+        }
     };
 
     const sendFile = async (file: File, signal: AbortSignal) => {
@@ -140,17 +178,33 @@ export function useAddDocument({ onCreated, pollMs = 1500 }: { onCreated: () => 
         complete('VALIDATE');
     };
 
+    /** Faire lire le texte du fichier validé. Un refus se dit, le document et son fichier restent bons. */
+    const requestText = async () => {
+        begin('TEXT');
+        try {
+            await new AcquisitionApi(records!.transport).extract(
+                kept.current!.fileId!, { ocr: 'AUTO', language: 'fra+eng' }, keys.current.text);
+            kept.current!.texted = true;
+            patch({ textAsked: true, textProblem: null });
+            complete('TEXT');
+        } catch (error) {
+            patch({ textProblem: error, step: null });
+        }
+    };
+
     const execute = async () => {
-        const { body, file, validate } = request.current!;
+        const { body, file, validate, originalId, text } = request.current!;
         const abort = new AbortController();
         controller.current = abort;
         patch({ busy: true, error: null, halt: null, sent: null, finished: false });
         try {
             if (!kept.current) await createDocument(body);
+            if (originalId && !kept.current!.linked) await linkOriginal(originalId);
             if (file) {
                 if (!kept.current!.fileId) await sendFile(file, abort.signal);
                 if (!kept.current!.clean) await checkFile(abort.signal);
                 if (validate && !kept.current!.validated) await validateFile();
+                if (validate && text && kept.current!.validated && !kept.current!.texted) await requestText();
             }
             patch({ finished: true });
         } catch (error) {
@@ -170,7 +224,7 @@ export function useAddDocument({ onCreated, pollMs = 1500 }: { onCreated: () => 
             const body = documentBody(asked.form);
             request.current = { ...asked, body };
             kept.current = null;
-            keys.current = { create: new IntentKey(), send: crypto.randomUUID(), validate: crypto.randomUUID() };
+            keys.current = newKeys();
             setState(IDLE);
             void execute();
         },

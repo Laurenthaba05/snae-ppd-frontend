@@ -40,6 +40,16 @@ vi.mock('../../src/ui/names', () => ({
     DocumentName: ({ id }: { id: string }) => <span>{id === 'doc-1' ? 'Registre des naissances' : 'Document'}</span>,
     EntityName: ({ id }: { id: string }) => <span>{'Institution ' + id}</span>
 }));
+// « Numériser cet original » ouvre la fenêtre d'ajout en mode papier (testée à part) ; le choix d'un document passe par un sélecteur nommé.
+vi.mock('../../src/ui/AddDocumentDialog', () => ({
+    AddDocumentDialog: ({ paper }: { paper?: { original?: { cote: string; place: string; institutionId: string | null } } }) =>
+        <div role="dialog" aria-label="Numériser un document papier"><span>{paper?.original?.cote}</span><span>{paper?.original?.place}</span></div>
+}));
+vi.mock('../../src/ui/ArchiveRecordPicker', () => ({
+    ArchiveRecordPicker: ({ institution, onChange }: { institution: string; onChange: (id: string) => void }) =>
+        <button type="button" aria-label="Choisir le document" data-institution={institution}
+            onClick={() => onChange('99999999-9999-4999-8999-999999999999')}>Choisir</button>
+}));
 import { PhysicalArchivesPage, RestorationListPage } from '../../src/pages/PhysicalArchives';
 
 const location = (id: string, libelle: string, over: Record<string, unknown> = {}) => ({ id, libelle, typeLocalisation: 'MAGASIN', code: null, statut: 'ACTIVE', parentId: null, ...over });
@@ -451,4 +461,43 @@ it('les réglages d’une unité ne sont proposés qu’à qui gère son propri�
     expect(within(theirs).queryByRole('button', { name: 'Réglages' })).toBeNull();
     fireEvent.click(within(mine).getByRole('button', { name: 'Réglages' }));
     expect(await screen.findByRole('dialog', { name: 'Capacité et conditions de conservation' })).toBeTruthy();
+});
+
+const openUnlinked = async (rights: string[]) => {
+    fixture.physicalArchives.archivesByStorageUnit.mockResolvedValue([archive('a1', 'ARCH-1950-001', { institutionId: 'inst-a', description: 'Registre relié' })]);
+    fixture.physicalArchives.placement.mockResolvedValue({
+        archiveId: 'a1', cote: 'ARCH-1950-001', ecarts: [], habituel: { cote: 'B-3', localisation: ['Magasin central'] } });
+    fixture.allowed = new Set(rights);
+    render(<PhysicalArchivesPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Archive trouvée' }));
+    return await screen.findByRole('dialog', { name: /Archive ARCH-1950-001/ });
+};
+
+it('« Numériser cet original » n’est proposé qu’à qui gère l’archive, crée des documents et dépose des fichiers ; il ouvre la fenêtre en mode papier', async () => {
+    const dialog = await openUnlinked(['PHYSICALARCHIVES_MANAGE@inst-a', 'DOCUMENT_CREATE@inst-a', 'FILE_INGEST@inst-a']);
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Numériser cet original' }));
+    const scan = await screen.findByRole('dialog', { name: 'Numériser un document papier' });
+    expect(within(scan).getByText('ARCH-1950-001')).toBeTruthy();
+    expect(within(scan).getByText('Magasin central · B-3')).toBeTruthy();                   // le lieu, écrit pour une personne
+});
+
+it('sans le droit de créer un document ou de déposer un fichier, « Numériser cet original » n’est pas proposé', async () => {
+    const dialog = await openUnlinked(['PHYSICALARCHIVES_MANAGE@inst-a', 'DOCUMENT_CREATE@inst-a']);
+    await within(dialog).findByRole('button', { name: 'Rattacher un document' });
+    expect(within(dialog).queryByRole('button', { name: 'Numériser cet original' })).toBeNull();
+});
+
+it('rattacher un document se fait en le choisissant par son nom, parmi ceux de l’origine de l’archive, sans saisir d’identifiant', async () => {
+    const dialog = await openUnlinked(['PHYSICALARCHIVES_MANAGE@inst-a']);
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Rattacher un document' }));
+    const attach = await screen.findByRole('dialog', { name: 'Rattacher un document' });
+    expect(within(attach).queryByLabelText('Identifiant du document')).toBeNull();
+    const submit = within(attach).getByRole('button', { name: 'Rattacher' }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);                                                     // rien n'est choisi
+    const picker = within(attach).getByRole('button', { name: 'Choisir le document' });
+    expect(picker.getAttribute('data-institution')).toBe('inst-a');
+    fireEvent.click(picker);
+    fireEvent.click(submit);
+    await waitFor(() => expect(fixture.physicalArchives.command).toHaveBeenCalledWith(
+        '/archives/a1/document/99999999-9999-4999-8999-999999999999', {}, expect.any(String), 'POST'));
 });

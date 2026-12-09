@@ -1,3 +1,5 @@
+import { AddDocumentDialog } from '../ui/AddDocumentDialog';
+import { ArchiveRecordPicker } from '../ui/ArchiveRecordPicker';
 import { ShelvingDialog } from '../ui/ShelvingDialog';
 import { ResourceDetailsButton } from '../ui/ResourceDetails';
 import { OptionalFields, useOptionalFields } from '../ui/OptionalFields';
@@ -177,8 +179,11 @@ export function CreateArchiveDialog({ unitId, unitInstitution = null, onClose, o
     </Modal>;
 }
 
-function AttachDocumentDialog({ archiveId, onClose, onAttached }: {
+function AttachDocumentDialog({ archiveId, institutionId, departmentId, onClose, onAttached }: {
     archiveId: string;
+    /** L'origine de l'archive : seuls ses documents peuvent lui être rattachés. */
+    institutionId: string | null;
+    departmentId: string | null;
     onClose: () => void;
     onAttached: () => void;
 }) {
@@ -205,10 +210,12 @@ function AttachDocumentDialog({ archiveId, onClose, onAttached }: {
     return <Modal title="Rattacher un document" onClose={onClose} locked={busy}>
         <form onSubmit={submit}>
             <div className="form-grid">
-                <Field label="Identifiant du document" wide><input value={documentId} onChange={e => setDocumentId(e.target.value)} required disabled={busy}/></Field>
+                <ArchiveRecordPicker kind="documents" required institution={institutionId ?? ''} department={departmentId}
+                    value={documentId || null} onChange={id => setDocumentId(id ?? '')} disabled={busy}/>
             </div>
             {error ? <ErrorNotice error={error}/> : null}
-            <footer className="modal-footer"><button type="button" className="btn secondary" onClick={onClose} disabled={busy}>Annuler</button><button type="submit" className="btn primary" disabled={busy}>Rattacher</button></footer>
+            <footer className="modal-footer"><button type="button" className="btn secondary" onClick={onClose} disabled={busy}>Annuler</button>
+                <button type="submit" className="btn primary" disabled={busy || !documentId}>Rattacher</button></footer>
         </form>
     </Modal>;
 }
@@ -272,6 +279,8 @@ function ArchiveDetailDialog({ archive, onClose, onChanged }: {
 }) {
     const { me, physicalArchives, epoch } = useSession();
     const [attachingDocument, setAttachingDocument] = useState(false);
+    // « Numériser cet original » : la copie numérique de ce papier, rangée dans une nouvelle fiche
+    const [scanning, setScanning] = useState(false);
     const [creatingRestoration, setCreatingRestoration] = useState(false);
     const [editingOrigin, setEditingOrigin] = useState(false);
     const [describing, setDescribing] = useState(false);
@@ -282,6 +291,7 @@ function ArchiveDetailDialog({ archive, onClose, onChanged }: {
     // les droits sont ceux du propriétaire de l'archive (son institution et son unité) ; sans propriétaire, seul le niveau national
     const target = { institutionId: archive.institutionId ?? null, departmentId: archive.departmentId ?? null };
     const canManage = can(me, 'PHYSICALARCHIVES_MANAGE', target);
+    const canScan = canManage && can(me, 'DOCUMENT_CREATE', target) && can(me, 'FILE_INGEST', target);
     const canRequestExit = can(me, EXIT_REQUEST, target);
     const canReadRestoration = can(me, 'RESTORATION_READ', target);
     const canManageRestoration = can(me, 'RESTORATION_MANAGE', target);
@@ -325,7 +335,7 @@ function ArchiveDetailDialog({ archive, onClose, onChanged }: {
                 <div><dt>Étiquette</dt><dd><LabelsButton label="Imprimer l’étiquette" title={'Étiquette ' + archive.cote} disabled={!placementQ.data} build={() => [{ kind: 'ARCHIVE', id: archive.id, cote: archive.cote, title: archive.intitule || null, place: placeText(placementQ.data!.habituel) }]}/></dd></div>
                 <div><dt>Intitulé</dt><dd><span className="table-actions"><span>{archive.intitule || '—'}</span>{canManage && <button className="btn small secondary" onClick={() => setDescribing(true)}>Décrire</button>}</span></dd></div>
                 <div><dt>État physique</dt><dd>{display(archive.etatPhysique)}</dd></div>
-                <div><dt>Document lié</dt><dd>{archive.documentId ? <DocumentName id={archive.documentId}/> : <span className="table-actions"><span>—</span>{canManage && <button className="btn small secondary" onClick={() => setAttachingDocument(true)}>Rattacher un document</button>}</span>}</dd></div>
+                <div><dt>Document lié</dt><dd>{archive.documentId ? <DocumentName id={archive.documentId}/> : <span className="table-actions"><span>—</span>{canManage && <button className="btn small secondary" onClick={() => setAttachingDocument(true)}>Rattacher un document</button>}{canScan && placementQ.data && <button className="btn small primary" onClick={() => setScanning(true)}>Numériser cet original</button>}</span>}</dd></div>
                 <div><dt>Dossier numérique</dt><dd><ArchiveDossierField archive={archive} canManage={canManage} onChanged={onChanged}/></dd></div>
                 <div><dt>Origine</dt><dd><span className="table-actions"><OriginText institutionId={archive.institutionId} departmentId={archive.departmentId}/>{canManage && !archive.documentId && !archive.dossierId && <button className="btn small secondary" onClick={() => setEditingOrigin(true)}>Modifier</button>}</span></dd></div>
                 <div><dt>Dates extrêmes</dt><dd>{archive.dateExtremeDebut ?? '—'} → {archive.dateExtremeFin ?? '—'}</dd></div>
@@ -343,7 +353,12 @@ function ArchiveDetailDialog({ archive, onClose, onChanged }: {
             </div>}
         </div>
         <footer className="modal-footer"><button type="button" className="btn secondary" onClick={onClose}>Fermer</button></footer>
-        {attachingDocument && <AttachDocumentDialog archiveId={archive.id} onClose={() => setAttachingDocument(false)} onAttached={onChanged}/>}
+        {attachingDocument && <AttachDocumentDialog archiveId={archive.id} institutionId={archive.institutionId ?? null}
+            departmentId={archive.departmentId ?? null} onClose={() => setAttachingDocument(false)} onAttached={onChanged}/>}
+        {scanning && placementQ.data && <AddDocumentDialog onClose={() => setScanning(false)} onChanged={onChanged} paper={{ original: {
+            id: archive.id, cote: archive.cote, intitule: archive.intitule ?? null, description: archive.description,
+            institutionId: archive.institutionId ?? null, departmentId: archive.departmentId ?? null, place: placeText(placementQ.data.habituel),
+        } }}/>}
         {describing && <DescribeArchiveDialog archive={archive} onClose={() => setDescribing(false)} onSaved={onChanged}/>}
         {editingOrigin && <OriginDialog title="Origine de l’archive" subject={archive.cote} institutionId={archive.institutionId ?? null} departmentId={archive.departmentId ?? null}
             onSave={async (institutionId, departmentId) => { await physicalArchives!.command(`/archives/${archive.id}/origin`, { institutionId, departmentId }, crypto.randomUUID(), 'POST'); onChanged(); }} onClose={() => setEditingOrigin(false)}/>}

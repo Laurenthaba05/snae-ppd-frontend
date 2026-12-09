@@ -1,0 +1,27 @@
+1	Ajouter la copie numérique
+2	Aucun : chercher l’original par sa cote ou son titre
+3	Aucun original sans document
+4	Ce fichier ne ressemble pas à un scan (PDF, JPEG, PNG ou TIFF). Vérifiez que c’est bien le fichier produit par le scanner.
+5	Celle de l’original papier.
+6	Chercher un original papier
+7	Choisir l’original papier
+8	Copie numérique d’un original
+9	Cote, titre, lieu ou service
+10	D’autres originaux existent : précisez votre recherche.
+11	Document numérisé
+12	Du papier au document numérique, en une fois.
+13	Fichier numérisé
+14	L’original papier est relié à ce document : la fiche de l’archive physique y renvoie.
+15	La lecture du texte est lancée : le document se retrouvera par son contenu quand elle sera finie.
+16	La lecture du texte n’a pas pu être demandée. Le document et son fichier sont bons.
+17	Le document est créé, mais l’original papier n’a pas pu lui être relié. Reliez-le depuis la fiche de l’archive physique.
+18	Le PDF ou l’image produit par le scanner. Plusieurs pages : un seul fichier PDF.
+19	Lecture du texte
+20	Lien avec l’original papier
+21	Lire le texte du document pour le retrouver par son contenu.
+22	Numériser cet original
+23	Numériser un autre papier
+24	Numériser un document papier
+25	Original papier (facultatif)
+26	Original papier choisi
+27	Retirer l’original
