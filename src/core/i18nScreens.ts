@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 9758 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 9761 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -1335,6 +1335,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Aucun original ne demande d’attention dans votre périmètre.": "No original needs attention in your scope.",
     "Aucun original relié": "No linked original",
     "Aucun original sans document": "No original without a document",
+    "Aucun original trouvé": "No original found",
     "Aucun paiement": "No payment",
     "Aucun paiement ne correspond à ces critères.": "No payment matches these criteria.",
     "Aucun paiement ne correspond à cet état.": "No payment matches this status.",
@@ -2233,6 +2234,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Choisissez l’évaluation.": "Choose the assessment.",
     "Choisissez l’institution": "Choose the institution",
     "Choisissez l’institution dans l’application, remplissez la feuille « Départements » (un département par ligne), enregistrez au format .xlsx puis importez le fichier.": "Choose the institution in the application, fill in the “Departments” sheet (one department per line), save as .xlsx then import the file.",
+    "Choisissez l’original papier, le document numérique, ou les deux.": "Choose the paper original, the digital document, or both.",
     "Choisissez l’unité.": "Choose the unit.",
     "Choisissez la base juridique.": "Choose the legal basis.",
     "Choisissez la catégorie à appliquer.": "Choose the category to apply.",
@@ -3560,6 +3562,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Document indisponible à la lecture": "Document unavailable for reading",
     "Document lié": "Linked document",
     "Document non disponible": "Document not available",
+    "Document numérique": "Digital document",
     "Document numérique relié": "Linked digital document",
     "Document numérisé": "Document digitised",
     "Document ou dossier et bénéficiaire requis.": "Document or file and beneficiary required.",

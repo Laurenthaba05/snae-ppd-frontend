@@ -5,15 +5,15 @@ import type { Actor } from '../core/types';
 
 export const actorLabel = (a: Actor): string => a.legalName || [a.firstName, a.name].filter(Boolean).join(' ') || a.externalId || 'Acteur sans nom';
 type Props = { kind: 'documents' | 'dossiers' | 'actors'; institution: string; department?: string | null; value: string | null;
-    disabled: boolean; required?: boolean; onChange: (id: string | null) => void };
+    disabled: boolean; required?: boolean; label?: string; onChange: (id: string | null) => void };
 export function ArchiveRecordPicker(props: Props) {
     return <CataloguePicker key={JSON.stringify([props.kind, props.institution, props.department])} {...props} />;
 }
-function CataloguePicker({ kind, institution, department, value, disabled, required = false, onChange }: Props) {
+function CataloguePicker({ kind, institution, department, value, disabled, required = false, label: given, onChange }: Props) {
     const { records, epoch } = useSession();
     const [open, setOpen] = useState(false); const [page, setPage] = useState(0); const [filter, setFilter] = useState('');
     const [chosen, setChosen] = useState<{ id: string; label: string } | null>(null);
-    const label = kind === 'documents' ? 'Document lié' : kind === 'dossiers' ? 'Dossier lié' : 'Acteur du référentiel';
+    const label = given ?? (kind === 'documents' ? 'Document lié' : kind === 'dossiers' ? 'Dossier lié' : 'Acteur du référentiel');
     const selected = useResource(async signal => {
         if (!value || chosen?.id === value) return null;
         if (kind === 'actors') return actorLabel(await records!.actor(value, signal));

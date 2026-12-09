@@ -22,6 +22,7 @@ import { BatchImportDialog, CodeLookup, SheetsButton, elementSheet } from '../ui
 import type { DigitizationProject, DigitizationElement, QualityControl, QualityControlListItem, OcrResult, Contribution, ScanLot } from '../core/types';
 import { display, elementName } from '../core/format';
 import { OriginDialog, OriginFields, OriginText, originPayload } from '../ui/Origin';
+import { CreateElementDialog } from '../ui/CreateElementDialog';
 
 export function CreateProjectDialog({ onClose, onCreated }: {
     onClose: () => void;
@@ -68,58 +69,6 @@ export function CreateProjectDialog({ onClose, onCreated }: {
             </div>
             {error ? <ErrorNotice error={error}/> : null}
             <footer className="modal-footer"><button type="button" className="btn secondary" onClick={onClose} disabled={busy}>Annuler</button><button type="submit" className="btn primary" disabled={busy}>Créer</button></footer>
-        </form>
-    </Modal>;
-}
-
-function CreateElementDialog({ projectId, onClose, onCreated }: {
-    projectId: string;
-    onClose: () => void;
-    onCreated: () => void;
-}) {
-    const extra = useOptionalFields('elementOrder');
-    const { digitization, epoch } = useSession();
-    const [archivePhysiqueId, setArchivePhysiqueId] = useState('');
-    const [documentId, setDocumentId] = useState('');
-    const [descriptionSource, setDescriptionSource] = useState('');
-    const [lotId, setLotId] = useState('');
-    const [pagesAttendues, setPagesAttendues] = useState('');
-    const [rectoVerso, setRectoVerso] = useState(false);
-    const lotsQ = useResource<ScanLot[]>(s => digitization!.lotsByProject(projectId, s), 'element-lots:' + projectId + ':' + epoch);
-    const openLots = (lotsQ.data ?? []).filter(l => l.statut === 'OUVERT');
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<unknown>(null);
-    const submit = async (event: React.FormEvent) => {
-        event.preventDefault();
-        setBusy(true);
-        setError(null);
-        try {
-            const trimmedArchive = archivePhysiqueId.trim();
-            const trimmedDocument = documentId.trim();
-            await digitization!.command('/elements', { ...extra.payload(), projetNumerisationId: projectId, archivePhysiqueId: trimmedArchive ? uuid(trimmedArchive) : null, documentId: trimmedDocument ? uuid(trimmedDocument) : null, descriptionSource: descriptionSource.trim() || null, lotId: lotId || null, pagesAttendues: pagesAttendues.trim() ? Number(pagesAttendues) : null, rectoVerso }, crypto.randomUUID(), 'POST');
-            onCreated();
-            onClose();
-        }
-        catch (e) {
-            setError(e);
-        }
-        finally {
-            setBusy(false);
-        }
-    };
-    return <Modal title="Créer un élément à numériser" onClose={onClose} locked={busy}>
-        <form onSubmit={submit}>
-            <div className="form-grid">
-                <Field label="Archive physique" hint="Identifiant, optionnel si document renseigné" wide><input value={archivePhysiqueId} onChange={e => setArchivePhysiqueId(e.target.value)} disabled={busy}/></Field>
-                <Field label="Document" hint="Identifiant, optionnel si archive renseignée" wide><input value={documentId} onChange={e => setDocumentId(e.target.value)} disabled={busy}/></Field>
-                <Field label="Description de la source" wide><textarea value={descriptionSource} onChange={e => setDescriptionSource(e.target.value)} disabled={busy}/></Field>
-                <Field label="Lot de numérisation" hint="Optionnel : réglages communs et suivi des pages"><select value={lotId} onChange={e => { setLotId(e.target.value); const lot = openLots.find(l => l.id === e.target.value); if (lot) setRectoVerso(lot.rectoVerso); }} disabled={busy}><option value="">Aucun lot</option>{openLots.map(l => <option key={l.id} value={l.id}>{l.code}{l.nom ? ' · ' + l.nom : ''}</option>)}</select></Field>
-                <Field label="Pages attendues" hint="Optionnel : permet de détecter les pages manquantes"><input type="number" min={1} max={100000} value={pagesAttendues} onChange={e => setPagesAttendues(e.target.value)} disabled={busy}/></Field>
-                <OptionalFields form={extra} disabled={busy} />
-                <Field label="Faces"><select value={rectoVerso ? 'oui' : 'non'} onChange={e => setRectoVerso(e.target.value === 'oui')} disabled={busy}><option value="non">Recto seul</option><option value="oui">Recto-verso</option></select></Field>
-            </div>
-            {error ? <ErrorNotice error={error}/> : null}
-            <footer className="modal-footer"><button type="button" className="btn secondary" onClick={onClose} disabled={busy}>Annuler</button><button type="submit" className="btn primary" disabled={busy || (!archivePhysiqueId.trim() && !documentId.trim())}>Créer</button></footer>
         </form>
     </Modal>;
 }
@@ -415,7 +364,7 @@ export function DigitizationPage({ initialProjectId, initialElementId }: {
         {closureOf && <ProjectClosureDialog projectId={closureOf} onClose={() => setClosureOf(null)} onChanged={() => { projectsQ.refresh(); elementsQ.refresh(); }}/>}
         {originOf && <OriginDialog title="Rattachement du projet" hint="Ce choix détermine les accès au projet. Les documents rattachés doivent appartenir à cette institution. Le changement est conservé dans l’historique." subject={originOf.nom} institutionId={originOf.institutionId ?? null} departmentId={originOf.departmentId ?? null}
             onSave={async (institutionId, departmentId) => { await digitization!.command(`/projects/${originOf.id}/origin`, { institutionId, departmentId, expectedVersion: originOf.versionLock }, crypto.randomUUID(), 'POST'); projectsQ.refresh(); }} onClose={() => setOriginOf(null)}/>}
-        {creatingElement && selectedProjectId && <CreateElementDialog projectId={selectedProjectId} onClose={() => setCreatingElement(false)} onCreated={elementsQ.refresh}/>}
+        {creatingElement && selectedProjectId && <CreateElementDialog projectId={selectedProjectId} scope={projectScope} onClose={() => setCreatingElement(false)} onCreated={elementsQ.refresh}/>}
         {selectedElement && <ElementDetailDialog element={selectedElement} canManage={canManage} onClose={() => setSelectedElementId(null)} onChanged={elementsQ.refresh}/>}
         </TreatmentProjectScope>;
 }

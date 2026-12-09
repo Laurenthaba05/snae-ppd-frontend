@@ -13,6 +13,8 @@ export interface PaperOriginal {
     description: string | null;
     institutionId: string | null;
     departmentId: string | null;
+    /** Le document numérique déjà relié à cet original, s'il y en a un. */
+    documentId?: string | null;
     /** Où il est rangé, écrit pour une personne : « Magasin 1 › Travée 4 · B-3 ». */
     place: string;
 }

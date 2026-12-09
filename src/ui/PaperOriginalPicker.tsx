@@ -8,15 +8,16 @@ import { Busy, Empty, ErrorNotice, useResource } from './components';
 const SEARCH_DELAY_MS = 300;
 
 const toOriginal = (found: ArchiveFound): PaperOriginal => ({
-    id: found.id, cote: found.cote, intitule: found.intitule, description: found.description,
+    id: found.id, cote: found.cote, intitule: found.intitule, description: found.description, documentId: found.documentId,
     institutionId: found.institutionId, departmentId: found.departmentId, place: placeText(found.habituel),
 });
 
 /**
- * Choisir l'original papier dont on fait la copie numérique, par sa cote ou son titre. Ne sont proposés que les originaux
+ * Choisir l'original papier dont on fait la copie numérique, par sa cote ou son titre. Par défaut, ne sont proposés que les originaux
  * encore sans document : un original n'a qu'un document numérique. Facultatif : un papier pas encore enregistré se numérise quand même.
+ * Pour numériser un original dont le document existe déjà (créer un élément de numérisation), `unlinkedOnly` est faux.
  */
-export function PaperOriginalPicker({ value, institutionId, departmentId, disabled, locked = false, onChange }: {
+export function PaperOriginalPicker({ value, institutionId, departmentId, disabled, locked = false, unlinkedOnly = true, onChange }: {
     value: PaperOriginal | null;
     /** Limite la recherche aux originaux de cette institution (et de cette unité) ; vide : tous ceux que la personne peut lire. */
     institutionId: string;
@@ -24,6 +25,8 @@ export function PaperOriginalPicker({ value, institutionId, departmentId, disabl
     disabled: boolean;
     /** L'original est imposé (on part de sa fiche) : il ne se change pas. */
     locked?: boolean;
+    /** Faux : les originaux qui ont déjà un document sont proposés aussi. */
+    unlinkedOnly?: boolean;
     onChange: (original: PaperOriginal | null) => void;
 }) {
     const { physicalArchives, epoch } = useSession();
@@ -36,10 +39,11 @@ export function PaperOriginalPicker({ value, institutionId, departmentId, disabl
     }, [typed]);
     const found = useResource(async signal => {
         if (!open) return { items: [] as ArchiveFound[], hasMore: false };
-        const criteria = { ...emptyCriteria(), q: term, linked: 'non' as const, institutionId, departmentId: departmentId ?? '' };
+        const linked = unlinkedOnly ? 'non' as const : '' as const;
+        const criteria = { ...emptyCriteria(), q: term, linked, institutionId, departmentId: departmentId ?? '' };
         const page = await physicalArchives!.findArchives(criteria, 0, signal);
-        return { ...page, items: page.items.filter(archive => !archive.documentId && !archive.detruite) };
-    }, JSON.stringify(['paper-original', open, term, institutionId, departmentId, epoch]));
+        return { ...page, items: page.items.filter(archive => (!unlinkedOnly || !archive.documentId) && !archive.detruite) };
+    }, JSON.stringify(['paper-original', open, term, institutionId, departmentId, unlinkedOnly, epoch]));
     return <div className="field span2">
         <span>Original papier (facultatif)</span>
         <div className="reference-picker">
@@ -68,7 +72,7 @@ export function PaperOriginalPicker({ value, institutionId, departmentId, disabl
                             <small translate="no">{placeText(archive.habituel)}</small>
                         </button>)}
                     </div>
-                    {!found.data?.items.length && <Empty title="Aucun original sans document" />}
+                    {!found.data?.items.length && <Empty title={unlinkedOnly ? 'Aucun original sans document' : 'Aucun original trouvé'} />}
                     {found.data?.hasMore && <p className="page-note">D’autres originaux existent : précisez votre recherche.</p>}
                 </>}
             </div>}
