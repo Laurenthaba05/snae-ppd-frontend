@@ -137,7 +137,7 @@ export function CreateArchiveDialog({ unitId, unitInstitution = null, onClose, o
     const [support, setSupport] = useState('');
     const [etatPhysique, setEtatPhysique] = useState('');
     const [description, setDescription] = useState('');
-    const [documentId, setDocumentId] = useState('');
+    const [documentId, setDocumentId] = useState<string | null>(null);
     const [institutionId, setInstitutionId] = useState('');
     const [departmentId, setDepartmentId] = useState('');
     const extra = useOptionalFields('archive');
@@ -148,8 +148,7 @@ export function CreateArchiveDialog({ unitId, unitInstitution = null, onClose, o
         setBusy(true);
         setError(null);
         try {
-            const trimmedDocumentId = documentId.trim();
-            await physicalArchives!.command('/archives', { ...extra.payload(), uniteStockageId: unitId, cote: cote.trim(), intitule: intitule.trim() || null, support: support.trim() || null, etatPhysique: etatPhysique.trim() || null, description: description.trim() || null, ...originPayload(institutionId, departmentId), documentId: trimmedDocumentId ? uuid(trimmedDocumentId) : null }, crypto.randomUUID(), 'POST');
+            await physicalArchives!.command('/archives', { ...extra.payload(), uniteStockageId: unitId, cote: cote.trim(), intitule: intitule.trim() || null, support: support.trim() || null, etatPhysique: etatPhysique.trim() || null, description: description.trim() || null, ...originPayload(institutionId, departmentId), documentId }, crypto.randomUUID(), 'POST');
             onCreated();
             onClose();
         }
@@ -168,8 +167,9 @@ export function CreateArchiveDialog({ unitId, unitInstitution = null, onClose, o
                 <Field label="Intitulé" hint="Le titre court sous lequel on la cherchera, par exemple « Dossier personnel Camara, 2015 »." wide><input value={intitule} onChange={e => setIntitule(e.target.value)} maxLength={500} disabled={busy}/></Field>
                 <Field label="Support" hint="Optionnel"><input value={support} onChange={e => setSupport(e.target.value)} maxLength={80} disabled={busy} list="physical-support"/></Field><Suggestions id="physical-support" field="SUPPORT"/>
                 <Field label="État physique" hint="Optionnel"><input value={etatPhysique} onChange={e => setEtatPhysique(e.target.value)} maxLength={40} disabled={busy} list="physical-etat"/></Field><Suggestions id="physical-etat" field="ETAT_PHYSIQUE"/>
-                <Field label="Document lié" hint="Identifiant du document, optionnel" wide><input value={documentId} onChange={e => setDocumentId(e.target.value)} disabled={busy}/></Field>
-                <OriginFields institutionId={institutionId} departmentId={departmentId} onChange={(i, d) => { setInstitutionId(i); setDepartmentId(d); }} disabled={busy} hint="Facultatif : l’institution qui a produit ces archives (celle du document quand il y en a un)."/>
+                <ArchiveRecordPicker kind="documents" institution={institutionId} department={departmentId || null} value={documentId}
+                    disabled={busy} onChange={setDocumentId} />
+                <OriginFields institutionId={institutionId} departmentId={departmentId} onChange={(i, d) => { if (i !== institutionId || d !== departmentId) setDocumentId(null); setInstitutionId(i); setDepartmentId(d); }} disabled={busy} hint="Facultatif : l’institution qui a produit ces archives (celle du document quand il y en a un)."/>
                 <Field label="Description" wide><textarea value={description} onChange={e => setDescription(e.target.value)} disabled={busy}/></Field>
             <details className="span2"><summary>Informations complémentaires</summary><div className="form-grid"><OptionalFields form={extra} disabled={busy}/></div></details>
             </div>

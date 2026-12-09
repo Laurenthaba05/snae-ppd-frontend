@@ -6,6 +6,8 @@ import { useSession } from '../auth/session';
 import { can } from '../core/policy';
 import { PageHead, Busy, ErrorNotice, Empty, useResource, Modal, Field, Badge, formatDate, Notice } from '../ui/components';
 import { ArchiveRecordPicker } from '../ui/ArchiveRecordPicker';
+import { PaperOriginalPicker } from '../ui/PaperOriginalPicker';
+import type { PaperOriginal } from '../core/paperScan';
 import { ReferencePicker } from '../ui/ReferencePicker';
 import { DepositAgreementsPanel, useAuthorities } from '../ui/DepositAgreements';
 import { StructuredSection } from '../ui/StructuredIntake';
@@ -99,7 +101,7 @@ export function CreateIntakeDialog({ onClose, onCreated }: {
     </Modal>;
 }
 
-function LinkDialog({ intakeId, kind, onClose, onLinked }: {
+export function LinkDialog({ intakeId, kind, onClose, onLinked }: {
     intakeId: string;
     kind: 'documents' | 'dossiers' | 'physical-archives';
     onClose: () => void;
@@ -108,6 +110,7 @@ function LinkDialog({ intakeId, kind, onClose, onLinked }: {
     const { archivalIntake } = useSession();
     const {scope}=useWorkspace();
     const [targetId, setTargetId] = useState('');
+    const [archive, setArchive] = useState<PaperOriginal | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<unknown>(null);
     const labels: Record<typeof kind, string> = { documents: 'un document', dossiers: 'un dossier', 'physical-archives': 'une archive physique' };
@@ -130,7 +133,12 @@ function LinkDialog({ intakeId, kind, onClose, onLinked }: {
     return <Modal title={'Rattacher ' + labels[kind]} onClose={onClose} locked={busy}>
         <form onSubmit={submit}>
             <div className="form-grid">
-                {kind==='physical-archives'?<Field label="Identifiant de l’archive physique" wide hint="La sélection par emplacement reste à développer."><input value={targetId} onChange={e=>setTargetId(e.target.value)} required disabled={busy}/></Field>:<ArchiveRecordPicker kind={kind} institution={scope.institutionId??''} value={targetId||null} disabled={busy} onChange={value=>setTargetId(value??'')}/> }
+                {kind === 'physical-archives'
+                    ? <PaperOriginalPicker label="Archive physique" unlinkedOnly={false} institutionId={scope.institutionId ?? ''}
+                        departmentId={scope.departmentId ?? null} value={archive} disabled={busy}
+                        onChange={original => { setArchive(original); setTargetId(original?.id ?? ''); }} />
+                    : <ArchiveRecordPicker kind={kind} institution={scope.institutionId ?? ''} value={targetId || null} disabled={busy}
+                        onChange={value => setTargetId(value ?? '')} />}
             </div>
             {error ? <ErrorNotice error={error}/> : null}
             <footer className="modal-footer"><button type="button" className="btn secondary" onClick={onClose} disabled={busy}>Annuler</button><button type="submit" className="btn primary" disabled={busy || !targetId}>Rattacher</button></footer>

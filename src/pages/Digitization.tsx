@@ -23,6 +23,8 @@ import type { DigitizationProject, DigitizationElement, QualityControl, QualityC
 import { display, elementName } from '../core/format';
 import { OriginDialog, OriginFields, OriginText, originPayload } from '../ui/Origin';
 import { CreateElementDialog } from '../ui/CreateElementDialog';
+import { LinkFileDialog } from '../ui/LinkFileDialog';
+import { assetLabel, distinctAssets } from '../core/elementFiles';
 
 export function CreateProjectDialog({ onClose, onCreated }: {
     onClose: () => void;
@@ -69,44 +71,6 @@ export function CreateProjectDialog({ onClose, onCreated }: {
             </div>
             {error ? <ErrorNotice error={error}/> : null}
             <footer className="modal-footer"><button type="button" className="btn secondary" onClick={onClose} disabled={busy}>Annuler</button><button type="submit" className="btn primary" disabled={busy}>Créer</button></footer>
-        </form>
-    </Modal>;
-}
-
-function LinkFileDialog({ elementId, onClose, onLinked }: {
-    elementId: string;
-    onClose: () => void;
-    onLinked: () => void;
-}) {
-    const { digitization } = useSession();
-    const [fichierId, setFichierId] = useState('');
-    const [typeSortie, setTypeSortie] = useState('');
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<unknown>(null);
-    const submit = async (event: React.FormEvent) => {
-        event.preventDefault();
-        setBusy(true);
-        setError(null);
-        try {
-            await digitization!.command(`/elements/${elementId}/files/${uuid(fichierId.trim())}`, { typeSortie: typeSortie.trim() }, crypto.randomUUID(), 'POST');
-            onLinked();
-            onClose();
-        }
-        catch (e) {
-            setError(e);
-        }
-        finally {
-            setBusy(false);
-        }
-    };
-    return <Modal title="Rattacher un fichier numérisé" onClose={onClose} locked={busy}>
-        <form onSubmit={submit}>
-            <div className="form-grid">
-                <Field label="Identifiant du fichier" wide><input value={fichierId} onChange={e => setFichierId(e.target.value)} required disabled={busy}/></Field>
-                <Field label="Type de sortie" hint="Ex. MAITRE, DERIVE"><input value={typeSortie} onChange={e => setTypeSortie(e.target.value)} required maxLength={40} disabled={busy}/></Field>
-            </div>
-            {error ? <ErrorNotice error={error}/> : null}
-            <footer className="modal-footer"><button type="button" className="btn secondary" onClick={onClose} disabled={busy}>Annuler</button><button type="submit" className="btn primary" disabled={busy}>Rattacher</button></footer>
         </form>
     </Modal>;
 }
@@ -192,7 +156,7 @@ export function CreateContributionDialog({ elementId, onClose, onCreated }: {
         <form onSubmit={submit}>
             <div className="form-grid">
                 <Field label="Type" hint="Ex. TRANSCRIPTION, CORRECTION"><input value={typeContribution} onChange={e => setTypeContribution(e.target.value)} required maxLength={40} disabled={busy}/></Field>
-                <Field label="Fichier OCR" hint="Facultatif : pour corriger un résultat précis.">{files.error ? <ErrorNotice error={files.error} onRetry={files.refresh}/> : <select aria-label="Fichier OCR de la contribution" value={fileId} disabled={busy || files.loading} onChange={e => { setFileId(e.target.value); setResultatOcrId(''); }}><option value="">Contribution générale</option>{files.data?.items.filter((f, i, all) => all.findIndex(x => x.fichierId === f.fichierId) === i).map(f => <option key={f.fichierId} value={f.fichierId}>{f.numeroPage ? 'Page ' + f.numeroPage : 'Fichier'} · {f.mediaType} · {f.role}</option>)}</select>}</Field>
+                <Field label="Fichier OCR" hint="Facultatif : pour corriger un résultat précis.">{files.error ? <ErrorNotice error={files.error} onRetry={files.refresh}/> : <select aria-label="Fichier OCR de la contribution" value={fileId} disabled={busy || files.loading} onChange={e => { setFileId(e.target.value); setResultatOcrId(''); }}><option value="">Contribution générale</option>{distinctAssets(files.data?.items ?? []).map(f => <option key={f.fichierId} value={f.fichierId}>{assetLabel(f)}</option>)}</select>}</Field>
                 {fileId && <Field label="Résultat OCR">{ocr.error ? <ErrorNotice error={ocr.error} onRetry={ocr.refresh}/> : <select aria-label="Résultat OCR de la contribution" value={resultatOcrId} disabled={busy || ocr.loading} required onChange={e => setResultatOcrId(e.target.value)}><option value="">Choisir un résultat</option>{ocr.data?.filter(r => r.fichierId === fileId).map(r => <option key={r.id} value={r.id}>{r.typeReconnaissance} · {r.moteur ?? 'Moteur non précisé'} · {r.statutValidation} · {r.createdAt}</option>)}</select>}</Field>}
                 <Field label="Contenu" wide><textarea value={contenu} onChange={e => setContenu(e.target.value)} required disabled={busy}/></Field>
             </div>
@@ -202,14 +166,13 @@ export function CreateContributionDialog({ elementId, onClose, onCreated }: {
     </Modal>;
 }
 
-function OcrSection({ canManage, onChanged }: {
+export function OcrSection({ elementId, canManage, onChanged }: {
     elementId: string;
     canManage: boolean;
     onChanged: () => void;
 }) {
     const { digitization, epoch } = useSession();
     const [layoutItem, setLayoutItem] = useState<OcrResult | null>(null);
-    const [fichierId, setFichierId] = useState('');
     const [lookedUp, setLookedUp] = useState('');
     const [creating, setCreating] = useState(false);
     const [texte, setTexte] = useState('');
@@ -217,6 +180,8 @@ function OcrSection({ canManage, onChanged }: {
     const extra = useOptionalFields('ocr');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<unknown>(null);
+    const files = useResource(s => digitization!.fileAssets(elementId, s), 'ocr-section-files:' + elementId + ':' + epoch);
+    const choices = distinctAssets(files.data?.items ?? []);
     const q = useResource<OcrResult[]>(s => lookedUp ? digitization!.ocrResultsByFile(lookedUp, s) : Promise.resolve([]), 'ocr-results:' + lookedUp + ':' + epoch);
     const results = q.data ?? [];
     const validate = async (result: OcrResult) => {
@@ -246,8 +211,12 @@ function OcrSection({ canManage, onChanged }: {
         <h4>Résultats OCR</h4>
         {layoutItem && <OcrLayoutDialog resultId={layoutItem.id} pageNumber={layoutItem.numeroPage} layoutPages={layoutItem.layoutPages} onClose={() => setLayoutItem(null)} />}
         <div className="form-grid">
-            <Field label="Identifiant du fichier numérisé" wide hint="Renseignez l’identifiant pour consulter ou ajouter des résultats OCR de ce fichier.">
-                <div className="input-icon"><input value={fichierId} onChange={e => setFichierId(e.target.value)} placeholder="Identifiant du fichier"/><button type="button" className="btn small secondary" onClick={() => setLookedUp(fichierId.trim() ? uuid(fichierId.trim()) : '')}>Consulter</button></div>
+            <Field label="Fichier numérisé" wide hint="Choisissez le fichier pour consulter ou ajouter ses résultats OCR.">
+                {files.error ? <ErrorNotice error={files.error} onRetry={files.refresh} /> : <select value={lookedUp} disabled={files.loading}
+                    onChange={e => setLookedUp(e.target.value)}>
+                    <option value="">{choices.length || files.loading ? 'Choisir un fichier' : 'Aucun fichier numérisé pour cet élément'}</option>
+                    {choices.map(f => <option key={f.fichierId} value={f.fichierId}>{assetLabel(f)}</option>)}
+                </select>}
             </Field>
         </div>
         {lookedUp && <>
@@ -309,7 +278,7 @@ function ElementDetailDialog({ element, canManage, onClose, onChanged }: {
             </div>
         </div>
         <footer className="modal-footer"><button type="button" className="btn secondary" onClick={onClose}>Fermer</button></footer>
-        {linkingFile && <LinkFileDialog elementId={element.id} onClose={() => setLinkingFile(false)} onLinked={filesChanged}/>}
+        {linkingFile && <LinkFileDialog element={element} onClose={() => setLinkingFile(false)} onLinked={filesChanged}/>}
         {creatingQc && <CreateQualityControlDialog elementId={element.id} onClose={() => setCreatingQc(false)} onCreated={() => { qcQ.refresh(); filesChanged(); }}/>}
         {creatingContribution && <CreateContributionDialog elementId={element.id} onClose={() => setCreatingContribution(false)} onCreated={contributionsQ.refresh}/>}
     </Modal>;

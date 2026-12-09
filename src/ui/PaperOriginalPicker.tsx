@@ -17,7 +17,9 @@ const toOriginal = (found: ArchiveFound): PaperOriginal => ({
  * encore sans document : un original n'a qu'un document numérique. Facultatif : un papier pas encore enregistré se numérise quand même.
  * Pour numériser un original dont le document existe déjà (créer un élément de numérisation), `unlinkedOnly` est faux.
  */
-export function PaperOriginalPicker({ value, institutionId, departmentId, disabled, locked = false, unlinkedOnly = true, onChange }: {
+export function PaperOriginalPicker({
+    value, institutionId, departmentId, disabled, locked = false, unlinkedOnly = true, label = 'Original papier (facultatif)', onChange,
+}: {
     value: PaperOriginal | null;
     /** Limite la recherche aux originaux de cette institution (et de cette unité) ; vide : tous ceux que la personne peut lire. */
     institutionId: string;
@@ -27,6 +29,8 @@ export function PaperOriginalPicker({ value, institutionId, departmentId, disabl
     locked?: boolean;
     /** Faux : les originaux qui ont déjà un document sont proposés aussi. */
     unlinkedOnly?: boolean;
+    /** Le titre du champ, quand « Original papier (facultatif) » ne convient pas. */
+    label?: string;
     onChange: (original: PaperOriginal | null) => void;
 }) {
     const { physicalArchives, epoch } = useSession();
@@ -45,7 +49,7 @@ export function PaperOriginalPicker({ value, institutionId, departmentId, disabl
         return { ...page, items: page.items.filter(archive => (!unlinkedOnly || !archive.documentId) && !archive.detruite) };
     }, JSON.stringify(['paper-original', open, term, institutionId, departmentId, unlinkedOnly, epoch]));
     return <div className="field span2">
-        <span>Original papier (facultatif)</span>
+        <span>{label}</span>
         <div className="reference-picker">
             {value
                 ? <div className="paper-original" aria-label="Original papier choisi">

@@ -5,10 +5,11 @@ import { LotArchivalDialog } from './ArchivalWorkflow';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from '../auth/session';
 import { canAdvance, isCaptureStage, stageName } from '../core/workflow';
-import { IntentKey, uuid } from '../core/validation';
+import { IntentKey } from '../core/validation';
 import { readImageInfo, type ImageInfo } from '../core/scanImage';
 import { formatRanges, planPages, remainingGaps, type PlanRow } from '../core/pageNumbering';
 import type { ColorMode, DigitizationElement, DocumentVersion, LotSummary, PageCheck, ScanLot, ScanPage, Scanner, ScannerStatus, ScannerType } from '../core/types';
+import { ArchiveRecordPicker } from './ArchiveRecordPicker';
 import { Badge, Busy, ErrorNotice, Field, Modal, Notice, useResource } from './components';
 import { Icon } from './icons';
 import { importPageRows, type ImportOutcome } from './pageImportRunner';
@@ -187,17 +188,18 @@ export function LotsPanel({ projectId, canManage, focusLotId, projectName }: { p
 /* ---------- Plan de numérisation d'un élément ---------- */
 export function ScanPlanDialog({ element, lots, onClose, onSaved }: { element: DigitizationElement; lots: ScanLot[]; onClose: () => void; onSaved: () => void }) {
     const { digitization } = useSession();
+    const scope = useTreatmentProjectScope();
     const [lotId, setLotId] = useState(element.lotId ?? '');
     const [attendues, setAttendues] = useState(element.pagesAttendues?.toString() ?? '');
     const [rectoVerso, setRectoVerso] = useState(!!element.rectoVerso);
-    const [documentId, setDocumentId] = useState('');
+    const [documentId, setDocumentId] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<unknown>(null);
     const lot = lots.find(l => l.id === lotId);
     const submit = async (event: React.FormEvent) => {
         event.preventDefault(); setBusy(true); setError(null);
         try {
-            await digitization!.command(`/elements/${element.id}/scan-plan`, { lotId: lotId || null, pagesAttendues: num(attendues), rectoVerso, documentId: documentId.trim() ? uuid(documentId.trim()) : null }, crypto.randomUUID(), 'PUT');
+            await digitization!.command(`/elements/${element.id}/scan-plan`, { lotId: lotId || null, pagesAttendues: num(attendues), rectoVerso, documentId }, crypto.randomUUID(), 'PUT');
             onSaved(); onClose();
         } catch (e) { setError(e); } finally { setBusy(false); }
     };
@@ -206,7 +208,11 @@ export function ScanPlanDialog({ element, lots, onClose, onSaved }: { element: D
             <Field label="Lot" wide><select value={lotId} onChange={e => { setLotId(e.target.value); const l = lots.find(x => x.id === e.target.value); if (l) setRectoVerso(l.rectoVerso); }} disabled={busy}><option value="">Aucun lot</option>{lots.filter(l => l.statut === 'OUVERT' || l.id === element.lotId).map(l => <option key={l.id} value={l.id}>{l.code} · {scannerSettings(l)}</option>)}</select></Field>
             <Field label="Pages attendues" hint="Nombre de pages du document source"><input type="number" min={1} max={100000} value={attendues} onChange={e => setAttendues(e.target.value)} disabled={busy} /></Field>
             <Field label="Faces"><select value={rectoVerso ? 'oui' : 'non'} onChange={e => setRectoVerso(e.target.value === 'oui')} disabled={busy}><option value="non">Recto seul</option><option value="oui">Recto-verso (impair = recto, pair = verso)</option></select></Field>
-            {!element.documentId && <Field label="Document de destination" hint="Identifiant du document qui recevra les images (obligatoire pour importer des fichiers)" wide><input value={documentId} onChange={e => setDocumentId(e.target.value)} disabled={busy} /></Field>}
+            {!element.documentId && <>
+                <ArchiveRecordPicker kind="documents" label="Document de destination" institution={scope.institutionId ?? ''}
+                    department={scope.departmentId ?? null} value={documentId} disabled={busy} onChange={setDocumentId} />
+                <p className="page-note span2">Le document qui recevra les images : obligatoire pour importer des fichiers.</p>
+            </>}
         </div>
             {lot && <Notice>Réglages du lot : {scannerSettings(lot)} · minimum {lot.resolutionMinDpi} dpi.</Notice>}
             {error ? <ErrorNotice error={error} /> : null}
