@@ -9,6 +9,8 @@ const fixture = vi.hoisted(() => {
     });
     const commands: string[] = [];
     const failures = new Set<string>();
+    /** des listes de plus que le serveur renvoie, selon l'essai */
+    const extra: unknown[] = [];
     const node = (id: string, statut = 'ACTIF') => ({
         id, institutionId: null, code: id.toUpperCase(), libelle: `Rubrique ${id}`, statut,
         dateDebutValidite: null, dateFinValidite: null,
@@ -23,6 +25,8 @@ const fixture = vi.hoisted(() => {
     return {
         commands,
         failures,
+        extra,
+        document,
         filing,
         node,
         value: {
@@ -32,6 +36,7 @@ const fixture = vi.hoisted(() => {
                     { code: 'FICHIER_A_AJOUTER', total: 1, items: [document(1, { versionId: null })] },
                     { code: 'A_TERMINER', total: 1, items: [document(2)] },
                     { code: 'FICHIER_A_VALIDER', total: 0, items: [] },
+                    ...extra,
                 ] }),
                 command: async (path: string) => run(path),
                 document: async () => ({
@@ -53,6 +58,7 @@ import { MyWorkPanel } from '../../src/ui/MyWork';
 beforeEach(() => {
     fixture.commands.length = 0;
     fixture.failures.clear();
+    fixture.extra.length = 0;
     Object.assign(fixture.filing, { classificationNodeId: 'deja', mayClassify: true, nodes: [] });
     history.replaceState(null, '', '/app');
 });
@@ -76,6 +82,16 @@ it('range les documents par geste, ceux presque finis d’abord, sans montrer le
     expect(titles).toEqual(['Prêts à terminer 1', 'Fichiers à ajouter 1']);
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter le fichier' }));
     expect(location.pathname + location.search).toBe('/app/documents/00000000-0000-4000-8000-000000000001?onglet=fichiers');
+});
+
+it('un type à confirmer s’ouvre sur la description de la fiche, pas sur ses fichiers', async () => {
+    fixture.extra.push({ code: 'TYPE_A_CONFIRMER', total: 1, items: [fixture.document(3)] });
+    render(<MyWorkPanel />);
+    await screen.findByText('Arrêté 3');
+    expect(screen.getAllByRole('heading', { level: 3 }).map(heading => heading.textContent))
+        .toEqual(['Prêts à terminer 1', 'Types à confirmer 1', 'Fichiers à ajouter 1']);
+    fireEvent.click(screen.getByRole('button', { name: 'Vérifier le type' }));
+    expect(location.pathname + location.search).toBe('/app/documents/00000000-0000-4000-8000-000000000003');
 });
 
 it('« Terminer » demande une confirmation, puis scelle et clôt', async () => {

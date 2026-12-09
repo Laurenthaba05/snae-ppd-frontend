@@ -12,6 +12,7 @@ import { ActionsMenu } from '../ui/ActionsMenu';
 import { DocumentNextStep } from '../ui/DocumentNextStep';
 import { DocumentCorrectionButton } from '../ui/DocumentCorrection';
 import { DocumentCorrectionHistory } from '../ui/DocumentCorrectionHistory';
+import { DocumentTypeProposalCard } from '../ui/DocumentTypeProposal';
 import { CancelEntryButton } from '../ui/DocumentEntryCancellation';
 import { PageHead, Badge, Busy, ErrorNotice, Empty, Pagination, useResource, CopyId, formatDate, Notice } from '../ui/components';
 import { Tabs } from '../ui/Tabs';
@@ -150,6 +151,8 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
     const canCancelEntry=isDocument&&e.businessStatus==='BROUILLON'&&allowed('DOCUMENT_CORRECT');
     const canReclassify=isDocument&&classificationEditable(e)&&allowed('DOCUMENT_CLASSIFY')&&allowed('CLASSIFICATION_READ');
     const otherActions=canCorrect||canCancelEntry||canReclassify;
+    // le type que la lecture du texte propose : montré à qui peut lire la fiche (le serveur ajoute le droit de lire le texte)
+    const showTypeProposal=isDocument&&!cancelled&&allowed('DOCUMENT_READ');
     const nextRights={ingest:allowed('FILE_INGEST'),validate:allowed('FILE_VALIDATE_MASTER'),
       finish:allowed('VERSION_SEAL')&&allowed('DOCUMENT_CLOSE'),retention:available.some(x=>x.id==='preservation')};
     const fields:[string,unknown][]=[['Référence interne',e.reference],['Institution',<EntityName kind="institutions" id={e.institutionId}/>],['Département',<EntityName kind="departments" id={e.departmentId}/>],['Statut métier',e.businessStatus],['Classement',<ClassificationName id={e.classificationNodeId} institutionId={e.institutionId}/>],...(isDocument?[
@@ -174,6 +177,7 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
       <Tabs label="Rubriques de la fiche" items={available} value={current} onChange={setTab}/>
       <section key={revision} role="tabpanel" id="f3-active-tab-panel" className="f3-tab-panel" aria-label={available.find(x=>x.id===current)?.label}>
       {current==='description'&&<>
+        {showTypeProposal&&<DocumentTypeProposalCard documentId={id} version={(e as RecordDocument).versionLock} onChanged={q.refresh}/>}
         <section className="panel f3-preview-description"><div className="section-heading"><h3>Description et contexte</h3>{descriptionEditable(e) && allowed(isDocument ? 'DOCUMENT_DESCRIPTION_UPDATE' : 'DOSSIER_DESCRIPTION_UPDATE') && <RecordDescriptionButton kind={kind} id={id} onChanged={q.refresh} />}</div>{e.description && <p style={{ whiteSpace: 'pre-wrap' }}>{e.description}</p>}{!isDocument && (e as Dossier).subject && <p><strong>Objet : </strong>{(e as Dossier).subject}</p>}<dl className="f3-description-list">{fields.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v===null||v===undefined||v===''?'—':React.isValidElement(v)?v:String(v)}</dd></div>)}</dl><details className="f3-contract-details"><summary>Identifiants techniques</summary><CopyId value={id}/>{isDocument&&<p>Verrou de version : {(e as RecordDocument).versionLock}</p>}</details></section>
         {isDocument&&allowed('DOCUMENT_READ')&&<DocumentCorrectionHistory documentId={id} version={(e as RecordDocument).versionLock}/>}
         {!cancelled&&allowed('CLASSIFICATION_READ')&&<ClassificationSuggestionsPanel kind={kind} id={id} canAccept={allowed(isDocument?'DOCUMENT_CLASSIFY':'DOSSIER_DESCRIPTION_UPDATE')} onChanged={q.refresh}/>}

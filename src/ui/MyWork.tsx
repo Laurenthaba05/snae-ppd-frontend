@@ -68,7 +68,8 @@ export function MyWorkPanel() {
                         <button type="button" className="btn small primary" onClick={() => {
                             setMessage('');
                             if (basket.code === 'A_TERMINER') setFinishing(item);
-                            else navigate(documentPath(item.documentId, true));
+                            // le type se vérifie sur la description de la fiche ; les autres gestes se font sur ses fichiers
+                            else navigate(documentPath(item.documentId, basket.code !== 'TYPE_A_CONFIRMER'));
                         }}>{words.action}</button>
                     </li>)}</ul>
                     {basket.total > basket.items.length &&
