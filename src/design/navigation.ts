@@ -46,7 +46,7 @@ export const navGroups = [
   {id:'steering', label:'Pilotage', icon:'chart', routes:['tableau-de-bord','tableau-national','statistiques','audit']},
   {id:'reference', label:'Référentiels & règles', icon:'tag', routes:['metadonnees','vocabulaires','codification','droits','circuits-validation']},
   {id:'identity', label:'Administration', icon:'users', routes:['users','groups','roles','permissions','institutions','departments','governance']},
-  {id:'support', label:'Aide & profil', icon:'help', routes:['profile','help','parcours']}
+  {id:'support', label:'Aide & profil', icon:'help', routes:['profile','help']}
 ];
 export type NavigationItem = { path: string; label: string; ok: boolean; demo?: boolean };
 /** Filtrer avant de regrouper : une rubrique vide ne révèle aucun écran non autorisé. */

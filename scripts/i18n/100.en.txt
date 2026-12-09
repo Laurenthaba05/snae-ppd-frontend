@@ -1,0 +1,105 @@
+1	About this version
+2	Access denied or not found (403, 404)
+3	Narrow down with the filters: period, type, department or heading.
+4	HELP
+5	Help: how to
+6	ARCHIVES
+7	PHYSICAL ARCHIVES
+8	No password or access code is stored by the browser. Closing the tab clears the application session; the sign-in service may keep its own.
+9	What happens to a document at the end of its period: permanent preservation or disposal.
+10	What is waiting for your approval, and how to respond.
+11	Look up the original by its call number or title: the title and the department fill in by themselves.
+12	Choose the scanned file and confirm the window.
+13	Choose the file on your computer: the title is suggested from its name.
+14	CLASSIFICATION
+15	Click “Add a document”, on the home page or in the list of documents.
+16	Click “Digitise a paper document”.
+17	Click “Take over”: the task moves to “My tasks”.
+18	COLLECTION
+19	Understanding the server’s responses
+20	Conflict (409)
+21	DOCUMENTS AND FILES
+22	Give it a clear title and choose its heading in the classification plan.
+23	RIGHTS
+24	From the file to the record, in a single window.
+25	Administrative use period (DUA)
+26	Disposal
+27	Digital fingerprint (SHA-256)
+28	ARCHIVAL INTAKES
+29	Network error while saving
+30	Make an accession
+31	Close my session
+32	Keep the digital copy of a paper original.
+33	Visual identity
+34	Preservation log (PREMIS)
+35	The tree of headings of the institution, where files and documents are filed.
+36	Accounts are created and recovered with the identity provider. The session stays in the page: a full reload may ask you to sign in again.
+37	The controlled destruction of a document, proven by a certificate.
+38	The list of documents transferred or disposed of, with their description.
+39	The list of events in the life of a file: check, copy, change of format.
+40	The handing over of documents to an archives service.
+41	The code that files a paper original: it tells where to find it.
+42	The document is linked to the paper original: open its record and click “Finish”.
+43	The standard French format for exchanging accessions between services.
+44	The step that freezes a document: it can no longer be changed, and its fingerprint is kept.
+45	The software reads the text of a scanned image, which lets you find it through search.
+46	The first is what is kept: the files and their description. The second is what is handed to a reader.
+47	The attachment is changed from a user’s record, by another central authority. A delegation is created from your direct assignments, in My profile: the role must be a business role, its scope is kept and the period is limited to 90 days. These actions remain subject to the server’s checks.
+48	The result may be uncertain: check before trying again. The form keeps its key so that exactly the same request can be replayed.
+49	The server refuses the action. Example: you cannot approve your own request.
+50	The time during which the service still needs the document. At the end, its final outcome is decided.
+51	Text reading (OCR)
+52	The archives receive the proposal and check it: you follow its status in the same list.
+53	The everyday steps, one at a time.
+54	Common terms
+55	My rights, one by one
+56	METADATA
+57	DIGITIZATION
+58	Digitise the sheet with the scanner: you get a PDF file or an image.
+59	Open “Files” and click “Create a file”.
+60	Open “My work” on the home page: the files to validate and the documents to finish are listed there with their button.
+61	Open “Search” and type a few words from the title or the content.
+62	Open “Accessions” then click “New accession”.
+63	Open the document’s record and click “Finish”: the document is then preserved.
+64	Open the document to read it, then click “Finish” and choose the suggested next step.
+65	Open the task inbox
+66	Open the search
+67	Open the accessions
+68	Conservation package (AIP) and dissemination package (DIP)
+69	HERITAGE
+70	For technical support
+71	For a validation workflow, open the task inbox then “To take over”.
+72	To file a document in it, choose this file in the “Add a document” window.
+73	When the accession is accepted, an acknowledgement of receipt is issued.
+74	A few words are enough, the filters narrow it down.
+75	SEARCH
+76	Sign in again.
+77	Business rule (422)
+78	Reread the record: it may have been changed by someone else. Reload it before trying again.
+79	Hand documents over to an archives service.
+80	Enter the service making the accession and what is transferred, then save.
+81	RETENTION
+82	Regain access to your account.
+83	Find a document
+84	Session missing or expired (401)
+85	If nothing arrives, write to your institution’s support.
+86	If you can validate, tick the validation box; otherwise, an authorized person will do it from “My work”.
+87	Accession exchange standard (SEDA)
+88	Follow the instructions you receive by e-mail.
+89	On the sign-in page, click “Forgot your password?”.
+90	TRACEABILITY
+91	PROCESSING
+92	Sort by date or by passage found, then open the result.
+93	A code calculated from the file. If the file changes, the code changes: it proves that the file has not been modified.
+94	A folder of files with the list of their fingerprints, to check that none is missing.
+95	A file groups the documents of the same matter.
+96	A slot in the classification plan.
+97	Validate a task
+98	Confirm: the file is created and you can add documents to it.
+99	Check the title, the file and the heading, then confirm the window.
+100	Check your rights and your scope. Some refusals are deliberately shown as “not found”.
+101	Your roles:
+102	Your identity is managed by the sign-in service; your rights are managed in SNAE-PPD.
+103	Your session stays in this tab
+104	You only see the documents your rights allow you to consult.
+105	WORKFLOW

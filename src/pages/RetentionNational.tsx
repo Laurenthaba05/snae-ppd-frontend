@@ -35,8 +35,8 @@ export function RetentionNationalPage() {
     const events = eventsQ.data ?? [];
     const holds = holdsQ.data ?? [];
     if (!institutionId)
-        return <><RetentionNotificationDetail /><PageHead eyebrow="MODULE · RÉTENTION" title="Durées, sort final et gels légaux" description="Vue nationale des échéances de conservation et des gels légaux."/><ErrorNotice error={new Error('Choisissez une institution dans le périmètre de travail pour afficher les échéances et les gels légaux de rétention.')}/></>;
-    return <><RetentionNotificationDetail /><PageHead eyebrow="MODULE · RÉTENTION" title="Durées, sort final et gels légaux" description="Vue nationale des échéances de conservation et des gels légaux, pour l’institution du périmètre de travail courant."/>
+        return <><RetentionNotificationDetail /><PageHead eyebrow="RÉTENTION" title="Durées, sort final et gels légaux" description="Vue nationale des échéances de conservation et des gels légaux."/><ErrorNotice error={new Error('Choisissez une institution dans le périmètre de travail pour afficher les échéances et les gels légaux de rétention.')}/></>;
+    return <><RetentionNotificationDetail /><PageHead eyebrow="RÉTENTION" title="Durées, sort final et gels légaux" description="Vue nationale des échéances de conservation et des gels légaux, pour l’institution du périmètre de travail courant."/>
         {canManageRules && <RetentionRulesPanel />}
         {(canManageRules || can(me, 'RETENTION_REVIEW', { institutionId })) && <TriggerEventTypesPanel institutionId={institutionId}/>}
         {canReview && <div className="panel">

@@ -119,7 +119,7 @@ export function SearchPage() {
             .finally(() => { setReindexing(false); health.refresh(); });
     };
     const hits = q.data?.hits ?? [];
-    return <><PageHead eyebrow="MODULE · RECHERCHE" title="Recherche" description="Recherche plein texte sur les documents, les dossiers et les archives physiques, filtrée par vos habilitations et le niveau de confidentialité.">{canReindex && <button className="btn secondary" onClick={() => reindex(false)} disabled={reindexing || running}><Icon name="refresh" size={18}/>{reindexing || running ? 'Réindexation…' : 'Réindexer'}</button>}</PageHead><PersistentDocumentLookup />
+    return <><PageHead eyebrow="RECHERCHE" title="Recherche" description="Recherche plein texte sur les documents, les dossiers et les archives physiques, filtrée par vos habilitations et le niveau de confidentialité.">{canReindex && <button className="btn secondary" onClick={() => reindex(false)} disabled={reindexing || running}><Icon name="refresh" size={18}/>{reindexing || running ? 'Réindexation…' : 'Réindexer'}</button>}</PageHead><PersistentDocumentLookup />
         {Boolean(reindexError) && <ErrorNotice error={reindexError}/>}
         {current && <ReindexNotice run={current} busy={reindexing} onResume={() => reindex(true)}/>}
         {health.data && <SearchStatusNotice status={health.data}/>}

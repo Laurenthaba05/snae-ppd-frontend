@@ -47,7 +47,7 @@ function Inbox({ scope }: { scope: ScopeTarget }) {
         finally { claimPending.current = false; setBusy(null); }
     };
     return <>
-        <PageHead eyebrow="MODULE · TRAITEMENTS" title="Boîte des tâches" description="Retrouvez les tâches de validation de vos documents, prenez-les en charge et choisissez la suite à donner." />
+        <PageHead eyebrow="TRAITEMENTS" title="Boîte des tâches" description="Retrouvez les tâches de validation de vos documents, prenez-les en charge et choisissez la suite à donner." />
         <section className="panel">
             <div className="table-toolbar">
                 <div className="table-actions" role="group" aria-label="Boîte des tâches">

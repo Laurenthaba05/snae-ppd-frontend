@@ -482,7 +482,7 @@ export function PhysicalArchivesPage({ initialArchiveId }: {
         return list.map(l => <LocationRow key={l.id} location={l} depth={depth} canManage={managesPlace(l.institutionId)} onToggle={toggleLocation} pending={pendingLocation === l.id} onSelect={selectLocation}>{renderChildren(l.id, depth + 1)}</LocationRow>);
     };
 
-    return <><PageHead eyebrow="MODULE · ARCHIVES PHYSIQUES" title="Archives physiques" description="Gérer les emplacements, unités de stockage, cotes physiques et sorties de réserve (demandées, autorisées, remises, rendues).">
+    return <><PageHead eyebrow="ARCHIVES PHYSIQUES" title="Archives physiques" description="Gérer les emplacements, unités de stockage, cotes physiques et sorties de réserve (demandées, autorisées, remises, rendues).">
         {canManage && <span className="table-actions"><button className="btn primary" onClick={() => setCreatingShelving(true)}>Créer un rangement détaillé</button><button className="btn secondary" onClick={() => setCreatingLocation(true)}>Créer un emplacement</button></span>}
     </PageHead>
         {Boolean(actionError) && <ErrorNotice error={actionError}/>}
@@ -520,7 +520,7 @@ export function RestorationListPage() {
     const { physicalArchives, epoch } = useSession();
     const q = useResource<RestorationListItem[]>(s => physicalArchives!.restorations(s), 'restorations-all:' + epoch);
     const items = q.data ?? [];
-    return <><PageHead eyebrow="MODULE · PATRIMOINE" title="Restauration" description="Vue d'ensemble des interventions de restauration déclarées sur les archives physiques."/>
+    return <><PageHead eyebrow="PATRIMOINE" title="Restauration" description="Vue d'ensemble des interventions de restauration déclarées sur les archives physiques."/>
         <div className="panel">
             {q.loading ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh}/> : items.length ? <div className="table-scroll"><table><thead><tr><th>Cote</th><th>Intervention</th><th>Statut</th><th>Diagnostic</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{items.map(item => <tr key={item.id}><td>{item.archiveCote}</td><td>{item.intitule}<ResourceDetailsButton resource="restoration" id={item.id} title={item.intitule} /></td><td><Badge value={item.statut}/></td><td>{formatDate(item.dateDiagnostic)}</td><td><button className="btn small secondary" onClick={() => navigate('/app/archives-physiques?archive=' + encodeURIComponent(item.archivePhysiqueId))}>Ouvrir</button></td></tr>)}</tbody></table></div> : <Empty title="Aucune intervention" description="Aucune intervention de restauration n'a encore été déclarée."/>}
         </div>

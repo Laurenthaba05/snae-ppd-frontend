@@ -42,7 +42,7 @@ export function VocabularyPage() {
     const open = items.find(v => v.id === openId) ?? null;
     const reload = () => setRevision(n => n + 1);
     return <>
-        <PageHead eyebrow="MODULE · ARCHIVES" title="Vocabulaires contrôlés" description="Thésaurus et listes d’autorité de l’institution ou du niveau national : des termes choisis, avec leurs synonymes et leur terme générique, pour indexer les documents et les dossiers de façon homogène.">
+        <PageHead eyebrow="ARCHIVES" title="Vocabulaires contrôlés" description="Thésaurus et listes d’autorité de l’institution ou du niveau national : des termes choisis, avec leurs synonymes et leur terme générique, pour indexer les documents et les dossiers de façon homogène.">
             {(mayInstitution || mayNational) && <button type="button" className="btn primary" onClick={() => setCreating(true)}>Nouveau vocabulaire</button>}
         </PageHead>
         <section className="panel" aria-label="Vocabulaires">

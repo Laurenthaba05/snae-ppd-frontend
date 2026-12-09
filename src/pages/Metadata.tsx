@@ -356,7 +356,7 @@ export function MetadataPage() {
     const schemasQ = useResource<MetadataSchema[]>(s => metadata!.schemas(scope.institutionId, s), 'metadata-schemas:' + scope.institutionId + ':' + epoch);
     const schemas = schemasQ.data ?? [];
     const selected = schemas.find(s => s.id === selectedId) ?? null;
-    return <><PageHead eyebrow="MODULE · MÉTADONNÉES" title="Schémas de métadonnées" description="Définir les champs de description documentaire et leur rattachement aux types de documents.">
+    return <><PageHead eyebrow="MÉTADONNÉES" title="Schémas de métadonnées" description="Définir les champs de description documentaire et leur rattachement aux types de documents.">
         {canManage && <button className="btn secondary" onClick={() => setFromTemplate(true)}>Créer depuis un gabarit</button>}
         {canManage && <button className="btn primary" onClick={() => setCreating(true)}>Créer un schéma</button>}
     </PageHead>

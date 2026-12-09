@@ -20,7 +20,7 @@ export function PortalAdminPage() {
     const [tab, setTab] = useState<Tab>(tabs[0]?.[0] ?? 'caisse');
     const current = tabs.some(([key]) => key === tab) ? tab : tabs[0]?.[0];
     return <>
-        <PageHead eyebrow="MODULE · ACCÈS" title="Portail des lecteurs" description="Comptes des lecteurs, formules d’abonnement, caisse et abonnements. Le catalogue public propose un aperçu gratuit ; la lecture intégrale exige un accès payé et confirmé, sans téléchargement." />
+        <PageHead eyebrow="ACCÈS" title="Portail des lecteurs" description="Comptes des lecteurs, formules d’abonnement, caisse et abonnements. Le catalogue public propose un aperçu gratuit ; la lecture intégrale exige un accès payé et confirmé, sans téléchargement." />
         <div role="tablist" className="asset-tabs page-tabs" aria-label="Sections du portail">
             {tabs.map(([key, text]) => <button key={key} role="tab" type="button" aria-selected={current === key} className={current === key ? 'active' : ''} onClick={() => setTab(key)}>{text}</button>)}
         </div>

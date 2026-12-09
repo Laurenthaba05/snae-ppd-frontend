@@ -60,7 +60,7 @@ export function RightsPage() {
     const canManage = can(me, 'RIGHTS_SOURCE_MANAGE', {});
     const [creating, setCreating] = useState(false);
     const sourcesQ = useResource<LegalSource[]>(s => rights!.sources(s), 'rights-sources:' + epoch);
-    return <><PageHead eyebrow="MODULE · DROITS" title="Droits et sources juridiques" description="Référentiel national des sources juridiques utilisées pour motiver les statuts et restrictions d’accès.">
+    return <><PageHead eyebrow="DROITS" title="Droits et sources juridiques" description="Référentiel national des sources juridiques utilisées pour motiver les statuts et restrictions d’accès.">
         {canManage && <button className="btn primary" onClick={() => setCreating(true)}>Créer une source</button>}
     </PageHead>
         <div className="panel">

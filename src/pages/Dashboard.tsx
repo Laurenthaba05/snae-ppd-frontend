@@ -177,7 +177,7 @@ const quickActions: QuickAction[] = [
 ];
 const links: Array<{ route: string; icon: string; label: string }> = [
     { route: 'droits', icon: 'document', label: 'Textes de référence' },
-    { route: 'help', icon: 'book', label: 'Guide utilisateur' }
+    { route: 'help', icon: 'book', label: 'Aide : comment faire' }
 ];
 // seulement l’adresse d’assistance : l’accueil n’a pas besoin du reste de la configuration
 const assistance = () => supportAddress(import.meta.env.VITE_SUPPORT_EMAIL);

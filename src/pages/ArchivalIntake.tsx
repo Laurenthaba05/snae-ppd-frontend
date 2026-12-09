@@ -184,7 +184,7 @@ export function ArchivalIntakePage() {
     const entries = entriesQ.data ?? [];
     const detail = useResource(s => selectedId ? archivalIntake!.entry(selectedId, s) : Promise.resolve(null), 'intake-detail:' + selectedId + ':' + epoch);
     const selected = detail.data;
-    return <><PageHead eyebrow="MODULE · ENTRÉES D’ARCHIVES" title="Entrées archivistiques" description="Suivre les versements, dons, dépôts et autres entrées de fonds, et leur rattachement aux documents, dossiers et archives physiques.">
+    return <><PageHead eyebrow="ENTRÉES D’ARCHIVES" title="Entrées archivistiques" description="Suivre les versements, dons, dépôts et autres entrées de fonds, et leur rattachement aux documents, dossiers et archives physiques.">
         {canManage && tab === 'entries' && <button className="btn primary" onClick={() => setCreating(true)}>Créer une entrée</button>}
     </PageHead>
         <div className="tabs" role="tablist" aria-label="Entrées et accords"><button role="tab" aria-selected={tab === 'entries'} className={tab === 'entries' ? 'active' : ''} onClick={() => setTab('entries')}>Entrées</button><button role="tab" aria-selected={tab === 'agreements'} className={tab === 'agreements' ? 'active' : ''} onClick={() => setTab('agreements')}>Accords de versement</button></div>

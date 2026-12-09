@@ -33,7 +33,7 @@ export function CodificationPage() {
     const modelsQ = useResource<CodificationModel[]>(s => institutionId && canManage ? codification!.models(institutionId, s) : Promise.resolve([]), `codification-models:${institutionId}:${canManage}:${epoch}`);
     const byKind = new Map((modelsQ.data ?? []).map(m => [m.kind, m]));
     return <>
-        <PageHead eyebrow="MODULE · ARCHIVES" title="Codification des références" description="Décrire, pour l’institution, comment s’écrivent les références des documents, des dossiers et des notices de description : le système propose la suivante et vérifie ce qui est saisi." />
+        <PageHead eyebrow="ARCHIVES" title="Codification des références" description="Décrire, pour l’institution, comment s’écrivent les références des documents, des dossiers et des notices de description : le système propose la suivante et vérifie ce qui est saisi." />
         {!institutionId ? <Notice tone="warning">Choisissez une institution dans le périmètre de travail : les modèles de codification sont ceux d’une institution.</Notice>
             : !canManage ? <Notice tone="warning">Cette section exige l’habilitation de gestion de la codification pour cette institution.</Notice>
                 : <div className="panel">

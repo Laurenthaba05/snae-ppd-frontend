@@ -23,6 +23,7 @@ const grants = [
 ];
 
 beforeEach(() => {
+    localStorage.setItem('snae.details-techniques', '1');
     fixture.epoch += 1; fixture.me = { user: { id: ME }, grants, truncated: false };
     fixture.api.summary.mockReset().mockResolvedValue(summary());
     fixture.logout.mockReset().mockResolvedValue(undefined); fixture.refresh.mockReset().mockResolvedValue(undefined);
@@ -66,7 +67,7 @@ it('revérifier les droits relit le profil auprès du serveur, et la fermeture d
     await screen.findByText('Mariama Diallo');
     fireEvent.click(screen.getByRole('button', { name: /Revérifier les droits/ }));
     expect(fixture.refresh).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Fermer ma session locale' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fermer ma session' }));
     expect(fixture.logout).toHaveBeenCalledTimes(1);
 });
 
@@ -87,7 +88,7 @@ it('la synthèse d’une autre personne ne montre ni mes droits, ni la fermeture
     expect(screen.getByRole('heading', { name: 'Synthèse des accès' })).toBeTruthy();
     expect(screen.getByText('Adresse non renseignée')).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Fermer ma session locale' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Fermer ma session' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Revérifier les droits/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Mes attributions et délégations' })).toBeNull();
     expect(fixture.api.summary).toHaveBeenCalledWith(OTHER, expect.anything());
@@ -105,7 +106,7 @@ it('une erreur du serveur est dite avec une relecture possible, sans afficher de
 it('le texte rappelle qu’aucun jeton ni mot de passe n’est gardé dans le navigateur', async () => {
     render(<ProfilePage />);
     await screen.findByText('Mariama Diallo');
-    expect(screen.getByText(/Aucun token ni mot de passe n’est enregistré dans localStorage/)).toBeTruthy();
+    expect(screen.getByText(/Aucun mot de passe ni code d’accès n’est enregistré par le navigateur/)).toBeTruthy();
 });
 
 it('les droits après la 500e ligne restent filtrables et accessibles par pagination', async () => {
@@ -121,4 +122,28 @@ it('les droits après la 500e ligne restent filtrables et accessibles par pagina
     expect(screen.getByText('PERMISSION_619')).toBeTruthy();
     expect(screen.getAllByRole('row')).toHaveLength(2);
     expect(screen.getByRole('button',{name:'Précédente'}).hasAttribute('disabled')).toBe(true);
+});
+
+it('par défaut, mon profil dit mes rôles en clair et garde les compteurs, les codes de droits et l’identifiant repliés', async () => {
+    localStorage.removeItem('snae.details-techniques');
+    render(<ProfilePage />);
+    await screen.findByText('Mariama Diallo');
+    expect(screen.getByText('Vos rôles : ARCHIVISTE, AUDITEUR.')).toBeTruthy();
+    expect(screen.queryByText('Droits directs effectifs')).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByText('DOCUMENT_READ')).toBeNull();
+    expect(screen.queryByText(ME)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Afficher les détails techniques' }));
+    expect(screen.getByText('Droits directs effectifs')).toBeTruthy();
+    expect(within(screen.getByRole('table')).getByText('DOCUMENT_READ')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Masquer les détails techniques' })).toBeTruthy();
+    expect(localStorage.getItem('snae.details-techniques')).toBe('1');
+});
+
+it('la synthèse des accès d’une autre personne garde ses compteurs visibles : elle s’adresse à un administrateur', async () => {
+    localStorage.removeItem('snae.details-techniques');
+    fixture.api.summary.mockResolvedValue(summary({ user: { id: OTHER, prenom: 'Ousmane', nom: 'Bah', email: 'o@exemple.test', status: 'ACTIF', scope: 'INSTITUTION' } }));
+    render(<ProfilePage userId={OTHER} />);
+    expect(await screen.findByText('Droits directs effectifs')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /détails techniques/ })).toBeNull();
 });

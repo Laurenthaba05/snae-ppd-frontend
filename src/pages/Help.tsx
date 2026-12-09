@@ -1,4 +1,75 @@
-import { ResourceDetailsButton } from '../ui/ResourceDetails';
 import React from 'react';
 import { PageHead, Notice } from '../ui/components';
-export function HelpPage() { return <><PageHead eyebrow="GUIDE DU PREMIER LOT" title="Guide & assistance" description="Les repères essentiels pour utiliser votre espace professionnel."/><div className="panel prose"><h2>Identité de cette proposition</h2><p>Cette interface reprend les couleurs nationales et un en-tête républicain. Elle ne constitue pas une charte graphique officielle homologuée. Aucun sceau, armoirie ou logo de ministère non fourni n’a été inventé. Le symbole d’archives est propre au projet ; son adoption doit être validée institutionnellement.</p><h2>Ce que vous pouvez faire</h2><p>Vous connecter, vérifier /me, parcourir les institutions, départements, utilisateurs et rôles, enregistrer ou modifier leurs fiches, attribuer et révoquer un rôle, révoquer les anciens tokens, examiner les permissions et le parcours d’approbation indépendante.</p><h2>Commencer une recette</h2><ol><li>Vérifiez votre profil et votre périmètre de travail.</li><li>Créez une institution de recette, puis son département.</li><li>Enregistrez une identité SSO existante : son sub ne doit pas être inventé.</li><li>Configurez un rôle non attribué, puis accordez-le à une autre personne.</li><li>Proposez une modification et faites-la approuver par un deuxième administrateur central.</li></ol><h2>Comprendre les réponses</h2><dl><dt>401 — session absente ou expirée</dt><dd>Reconnectez-vous. Aucun token ne doit être envoyé dans une URL.</dd><dt>403 / 404 — accès ou ressource indisponible</dt><dd>Vérifiez vos droits et votre périmètre. Certains refus sont volontairement masqués en 404.</dd><dt>409 — conflit</dt><dd>Relisez la fiche. Une clé réutilisée avec un autre contenu ou une version périmée n’est pas une nouvelle décision.</dd><dt>422 — règle métier</dt><dd>Le serveur refuse le parcours. Exemple : vous ne pouvez pas approuver votre propre demande.</dd><dt>Erreur réseau sur une écriture</dt><dd>Le résultat peut être incertain. Le même formulaire conserve sa clé pour un rejeu exact ; ne changez pas d’intention sans vérifier.</dd></dl><h2>Rattachements et délégations</h2><p>Le rattachement se modifie depuis la fiche d’un utilisateur par une autre autorité centrale. Une délégation se crée depuis vos attributions directes, dans Mon profil : le rôle doit être métier, sa portée est conservée et la période est limitée à 90 jours. Ces actions restent soumises aux contrôles du serveur.</p><h2>Connexion</h2><p>La création et la récupération des comptes se font auprès du fournisseur d’identité. La session locale reste en mémoire : un rechargement complet de la page peut demander une nouvelle connexion.</p><ResourceDetailsButton resource="systemStatus" label="Consulter l’état du service" /><h2>Sécurité et limites</h2><p>Les boutons et menus facilitent l’utilisation ; ils n’accordent aucun droit. Le serveur reste responsable des contrôles, y compris après révocation. Les faiblesses constatées par l’audit intermodules doivent être corrigées avant une ouverture aux archives réelles. Un déploiement institutionnel exige aussi CSP, HTTPS, recette SSO, tests de non-régression et supervision.</p></div><Notice tone="warning">La démonstration utilise des règles simplifiées et des données fictives : elle ne teste ni PostgreSQL, ni les transactions, ni la sécurité du vrai serveur.</Notice></>; }
+import { Glossary, HowToCards } from '../ui/HowToCards';
+import { ResourceDetailsButton } from '../ui/ResourceDetails';
+
+/** L'aide : les gestes de tous les jours d'abord, les mots courants ensuite ; ce qui sert à l'assistance technique reste replié. */
+export function HelpPage({ canGo }: { canGo?: (route: string) => boolean }) {
+    return <>
+        <PageHead eyebrow="AIDE" title="Aide : comment faire" description="Les gestes de tous les jours, pas à pas." />
+        <HowToCards canGo={canGo} />
+        <section className="panel prose">
+            <h2>Les mots courants</h2>
+            <Glossary />
+        </section>
+        <details className="panel prose help-more">
+            <summary>Pour l’assistance technique</summary>
+            <h2>Comprendre les réponses du serveur</h2>
+            <dl>
+                <dt>Session absente ou expirée (401)</dt>
+                <dd>
+                    Reconnectez-vous.
+                </dd>
+                <dt>Accès refusé ou introuvable (403, 404)</dt>
+                <dd>
+                    Vérifiez vos droits et votre périmètre. Certains refus s’affichent volontairement comme « introuvable ».
+                </dd>
+                <dt>Conflit (409)</dt>
+                <dd>
+                    Relisez la fiche : elle a peut-être été modifiée par quelqu’un d’autre. Rechargez-la avant de recommencer.
+                </dd>
+                <dt>Règle de gestion (422)</dt>
+                <dd>
+                    Le serveur refuse l’action. Exemple : vous ne pouvez pas approuver votre propre demande.
+                </dd>
+                <dt>Erreur de réseau pendant un enregistrement</dt>
+                <dd>
+                    Le résultat peut être incertain : vérifiez avant de recommencer. Le formulaire garde sa clé pour rejouer exactement la
+                    même demande.
+                </dd>
+            </dl>
+            <h2>Rattachements et délégations</h2>
+            <p>
+                Le rattachement se modifie depuis la fiche d’un utilisateur, par une autre autorité centrale. Une délégation se crée
+                depuis vos attributions directes, dans Mon profil : le rôle doit être métier, sa portée est conservée et la période
+                est limitée à 90 jours. Ces actions restent soumises aux contrôles du serveur.
+            </p>
+            <h2>Connexion</h2>
+            <p>
+                La création et la récupération des comptes se font auprès du fournisseur d’identité. La session reste dans la page :
+                un rechargement complet peut demander une nouvelle connexion.
+            </p>
+            <ResourceDetailsButton resource="systemStatus" label="Consulter l’état du service" />
+        </details>
+        <details className="panel prose help-more">
+            <summary>À propos de cette version</summary>
+            <h2>Identité visuelle</h2>
+            <p>
+                Cette interface reprend les couleurs nationales et un en-tête républicain. Elle ne constitue pas une charte graphique
+                officielle homologuée. Aucun sceau, armoirie ou logo de ministère non fourni n’a été inventé. Le symbole d’archives
+                est propre au projet ; son adoption doit être validée institutionnellement.
+            </p>
+            <h2>Sécurité et limites</h2>
+            <p>
+                Les boutons et menus facilitent l’utilisation ; ils n’accordent aucun droit. Le serveur reste responsable des
+                contrôles, y compris après révocation. Les faiblesses constatées par l’audit intermodules doivent être corrigées avant
+                une ouverture aux archives réelles. Un déploiement institutionnel exige aussi CSP, HTTPS, recette SSO, tests de
+                non-régression et supervision.
+            </p>
+        </details>
+        <Notice tone="warning">
+            La démonstration utilise des règles simplifiées et des données fictives : elle ne teste ni PostgreSQL, ni les
+            transactions, ni la sécurité du vrai serveur.
+        </Notice>
+    </>;
+}

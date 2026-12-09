@@ -181,7 +181,7 @@ export function HeritagePage({ initialAssetId }: { initialAssetId?: string } = {
     // Où se trouve un objet précieux est une information sensible : l'onglet exige le droit de lire les archives physiques.
     if (can(me, 'PHYSICALARCHIVES_READ', {})) tabs.push(['localisation', 'Localisation et vérifications']);
     tabs.push(['recolements', 'Récolements'], ['conservation', 'Conservation'], ['mouvements', 'Mouvements'], ['dossiers', 'Prêts et expositions'], ['numerisation', 'Numérisation'], ['sorties', 'Sorties de collection'], ['referentiels', 'Lieux, événements et sujets']);
-    return <><PageHead eyebrow="MODULE · PATRIMOINE" title="Patrimoine historique et documentaire" description="Inventaire des biens patrimoniaux, entrées et provenance, localisation, description scientifique et valeur ; référentiels des lieux, événements et sujets."/>
+    return <><PageHead eyebrow="PATRIMOINE" title="Patrimoine historique et documentaire" description="Inventaire des biens patrimoniaux, entrées et provenance, localisation, description scientifique et valeur ; référentiels des lieux, événements et sujets."/>
         <div role="tablist" className="asset-tabs page-tabs" aria-label="Sections du patrimoine">
             {tabs.map(([key, text]) => <button key={key} role="tab" type="button" aria-selected={tab === key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>{text}</button>)}
         </div>

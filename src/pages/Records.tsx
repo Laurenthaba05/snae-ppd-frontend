@@ -81,7 +81,7 @@ export function RecordCatalogPage({ kind }: {
         navigate('/app/' + kind, { replace: true });
     }, [asked, askedPaper, creatable, kind]);
     const closeCreate = () => { setCreate(false); setPaper(false); };
-    return <><PageHead eyebrow="MODULE · DOCUMENTS ET DOSSIERS" title={m.name} description={m.description}>
+    return <><PageHead eyebrow="DOCUMENTS ET DOSSIERS" title={m.name} description={m.description}>
         {creatable && kind === 'documents' &&
             <button className="btn secondary" onClick={() => { setPaper(true); setCreate(true); }}><Icon name="scanner" size={18}/>Numériser un document papier</button>}
         {creatable && <button className="btn primary" onClick={() => { setPaper(false); setCreate(true); }}>

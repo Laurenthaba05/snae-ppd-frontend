@@ -16,7 +16,7 @@ beforeEach(()=>{history.replaceState(null,'','/portail/achats');session.reader={
 it('les achats affichent les dates exactes, le document et un lien de lecture sans téléchargement',async()=>{
     const api=client();render(<ReaderPurchasesPage client={api as unknown as DocumentPaymentsApi}/>);
     const card=await screen.findByRole('article',{name:'Recette scanner multipage'});
-    expect(within(card).getByText('Accès en cours')).toBeTruthy();expect(within(card).getByText('09 déc. 2026, 10:01 UTC')).toBeTruthy();
+    expect(within(card).getByText('Accès en cours')).toBeTruthy();expect(within(card).getByText('09 déc. 2026, 10:01')).toBeTruthy();
     expect(within(card).getByRole('link',{name:'Lire le document'}).getAttribute('href')).toBe('/portail/documents/'+DOC);
     expect(screen.queryByRole('link',{name:/Télécharger/})).toBeNull();expect(screen.queryByRole('button',{name:/Télécharger/})).toBeNull();
     expect(screen.getByText(/ces paiements et ces accès sont simulés/)).toBeTruthy();
@@ -88,7 +88,7 @@ it('le renouvellement reste fermé tant que le nouveau paiement est en attente p
     await waitFor(()=>expect(screen.getByRole('button',{name:'Vérifier la confirmation du paiement'}).hasAttribute('disabled')).toBe(false));
     fireEvent.click(screen.getByRole('button',{name:'Vérifier la confirmation du paiement'}));
     await screen.findByRole('link',{name:'Lire le document'});
-    expect(screen.getByText('09 déc. 2099, 14:00 UTC')).toBeTruthy();
+    expect(screen.getByText('09 déc. 2099, 14:00')).toBeTruthy();
     expect(screen.queryByRole('button',{name:'Renouveler l’accès'})).toBeNull();
     expect(screen.queryByRole('link',{name:/Télécharger/})).toBeNull();expect(screen.queryByRole('button',{name:/Télécharger/})).toBeNull();
 });

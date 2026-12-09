@@ -19,7 +19,7 @@ afterEach(()=>vi.useRealTimers());
 it('un accès proche de sa fin avertit le lecteur avec son échéance sans proposer de paiement anticipé',async()=>{
     const api=client();render(<ReaderAccessAlertsPage client={api as unknown as DocumentPaymentsApi}/>);
     await screen.findByText(/Votre accès expire dans les sept prochains jours/);
-    expect(screen.getByText('12 nov. 2026, 10:00 UTC')).toBeTruthy();expect(screen.getByRole('link',{name:'Lire le document'})).toBeTruthy();
+    expect(screen.getByText('12 nov. 2026, 10:00')).toBeTruthy();expect(screen.getByRole('link',{name:'Lire le document'})).toBeTruthy();
     expect(screen.queryByRole('button',{name:'Renouveler l’accès'})).toBeNull();expect(screen.queryByRole('link',{name:/Télécharger/})).toBeNull();
 });
 it('le rappel expiré ouvre le renouvellement dans la même fiche sans débloquer le document',async()=>{

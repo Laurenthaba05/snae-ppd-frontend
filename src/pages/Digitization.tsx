@@ -396,7 +396,7 @@ export function DigitizationPage({ initialProjectId, initialElementId }: {
         await digitization!.command(`/projects/${project.id}/${action}`, {}, crypto.randomUUID(), 'POST');
         projectsQ.refresh();
     };
-    return <TreatmentProjectScope scope={projectScope}><PageHead eyebrow="MODULE · NUMÉRISATION" title="Numérisation et OCR" description="Suivre les projets de numérisation, leurs éléments, les contrôles qualité, la reconnaissance de texte et les contributions.">
+    return <TreatmentProjectScope scope={projectScope}><PageHead eyebrow="NUMÉRISATION" title="Numérisation et OCR" description="Suivre les projets de numérisation, leurs éléments, les contrôles qualité, la reconnaissance de texte et les contributions.">
         {canCreate && <button className="btn primary" onClick={() => setCreatingProject(true)}>Créer un projet</button>}
     </PageHead>
         <div className="panel panel-padding"><CodeLookup projectId={selectedProjectId} elements={elements} lots={lotsForLookup.data ?? []} onElement={openElement} onLot={openLot}/></div>
@@ -425,7 +425,7 @@ export function QualityControlListPage() {
     const q = useResource<QualityControlListItem[]>(s => digitization!.qualityControls(s), 'quality-controls-all:' + epoch);
     const items = q.data ?? [];
     const open = (item: QualityControlListItem) => navigate('/app/numerisation?project=' + encodeURIComponent(item.projetId) + '&element=' + encodeURIComponent(item.elementNumerisationId));
-    return <><PageHead eyebrow="MODULE · NUMÉRISATION" title="Contrôle qualité" description="Vue d’ensemble des contrôles qualité consignés sur les éléments de numérisation."/>
+    return <><PageHead eyebrow="NUMÉRISATION" title="Contrôle qualité" description="Vue d’ensemble des contrôles qualité consignés sur les éléments de numérisation."/>
         <div className="panel">
             {q.loading ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh}/> : items.length ? <div className="table-scroll"><table><thead><tr><th>Projet</th><th>Élément</th><th>Conforme</th><th>Décision</th><th>Date</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{items.map(item => <tr key={item.id}><td>{item.projetCode ? item.projetCode + ' · ' : ''}{item.projetNom}<ResourceDetailsButton resource="qualityControl" id={item.id} /></td><td>{elementName(item.elementDescription)}</td><td>{item.conforme ? <Icon name="check" size={16}/> : <Icon name="alert" size={16}/>}</td><td>{display(item.decision)}</td><td>{formatDate(item.dateControle)}</td><td><button className="btn small secondary" onClick={() => open(item)}>Ouvrir</button></td></tr>)}</tbody></table></div> : <Empty title="Aucun contrôle qualité" description="Aucun contrôle qualité n'a encore été consigné."/>}
         </div>

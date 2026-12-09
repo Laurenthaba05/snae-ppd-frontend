@@ -112,7 +112,7 @@ export function ClassificationPage() {
         }
     };
     return <>
-        <PageHead eyebrow="MODULE · CLASSEMENT" title="Plan de classement"
+        <PageHead eyebrow="CLASSEMENT" title="Plan de classement"
             description="Organiser les séries et catégories documentaires du périmètre courant.">
             {canManage && <button className="btn secondary" disabled={q.loading || !!q.error} onClick={() => setImporting(true)}>
                 Importer un plan

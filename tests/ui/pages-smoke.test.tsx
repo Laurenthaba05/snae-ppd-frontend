@@ -55,9 +55,9 @@ it('le journal d’audit dit qu’il est vide quand il l’est', async () => {
     expect(screen.queryByText('ACTION_1')).toBeNull();
 });
 
-it('le guide s’affiche avec ses repères', () => {
+it('l’aide s’affiche avec ses fiches pratiques', () => {
     render(<HelpPage />);
-    expect(screen.getByRole('heading', { name: /Guide & assistance/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Aide : comment faire/ })).toBeTruthy();
 });
 
 it('les scanners disent qu’ils ne se pilotent qu’en mode connecté quand le serveur n’est pas branché', () => {

@@ -82,7 +82,7 @@ export function OcrListPage() {
     const open = (item: OcrListItem) => item.projetId && item.elementId
         ? navigate('/app/numerisation?project=' + encodeURIComponent(item.projetId) + '&element=' + encodeURIComponent(item.elementId))
         : navigate('/app/documents/' + item.documentId);
-    return <><PageHead eyebrow="MODULE · NUMÉRISATION" title="OCR et indexation" description="Textes extraits des fichiers numérisés : confiance de la reconnaissance et vérification. Un texte validé alimente la recherche plein texte ; selon la politique de l’institution, un texte jugé fiable aussi, signalé « non vérifié »." />
+    return <><PageHead eyebrow="NUMÉRISATION" title="OCR et indexation" description="Textes extraits des fichiers numérisés : confiance de la reconnaissance et vérification. Un texte validé alimente la recherche plein texte ; selon la politique de l’institution, un texte jugé fiable aussi, signalé « non vérifié »." />
         <OcrIndexingPolicyPanel />
         <div className="panel">
                 <div className="table-toolbar"><div className="input-icon search-box"><Icon name="search" /><input aria-label="Filtrer les résultats OCR" placeholder="Fichier, document, projet, moteur…" value={filter} onChange={e => { setFilter(e.target.value); setPage(0); }} /></div>

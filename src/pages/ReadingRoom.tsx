@@ -21,7 +21,7 @@ export function ReadingRoomPage() {
     const [tab, setTab] = useState<Tab>('accueil');
     const allowed = !!institutionId && ['READING_ROOM_READ', 'READING_ROOM_DESK', 'READING_ROOM_MANAGE'].some(code => can(me, code, { institutionId }));
     return <>
-        <PageHead eyebrow="MODULE · ACCÈS" title="Salle de lecture" description="Inscription des lecteurs, réservations, présence, bulletins de communication jusqu’à la restitution, reproductions avec encaissement enregistré et statistiques annuelles." />
+        <PageHead eyebrow="ACCÈS" title="Salle de lecture" description="Inscription des lecteurs, réservations, présence, bulletins de communication jusqu’à la restitution, reproductions avec encaissement enregistré et statistiques annuelles." />
         {!institutionId ? <Notice tone="warning">Choisissez une institution dans le périmètre de travail : la salle de lecture est celle d’une institution d’archives.</Notice>
             : !allowed ? <Notice tone="warning">Cette section exige une habilitation de la salle de lecture pour cette institution.</Notice> : <>
                 <div role="tablist" className="asset-tabs page-tabs" aria-label="Sections de la salle de lecture">

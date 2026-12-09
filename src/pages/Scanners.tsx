@@ -28,8 +28,8 @@ export function ScannersPage() {
         catch (e) { setError(e); }
         finally { statusLock.current = false; setPending(false); }
     };
-    if (!digitization) return <><PageHead eyebrow="MODULE · NUMÉRISATION" title="Scanners" description="Numériser un document, vérifier le résultat et le déposer dans les archives." /><Notice tone="warning">L’inventaire des scanners est disponible en mode connecté.</Notice></>;
-    return <><PageHead eyebrow="MODULE · NUMÉRISATION" title="Scanners" description="Numériser un document, vérifier le résultat et le déposer dans les archives. Le parc et les profils de qualité restent accessibles ici.">
+    if (!digitization) return <><PageHead eyebrow="NUMÉRISATION" title="Scanners" description="Numériser un document, vérifier le résultat et le déposer dans les archives." /><Notice tone="warning">L’inventaire des scanners est disponible en mode connecté.</Notice></>;
+    return <><PageHead eyebrow="NUMÉRISATION" title="Scanners" description="Numériser un document, vérifier le résultat et le déposer dans les archives. Le parc et les profils de qualité restent accessibles ici.">
         {tab === 'inventory' && canManage && <button className="btn primary" onClick={() => setEditing('new')}><Icon name="plus" size={18} />Ajouter un scanner</button>}</PageHead>
         <nav className="acq-tabs" aria-label="Module Scanners">
             <button className={tab === 'capture' ? 'active' : ''} aria-current={tab === 'capture' ? 'page' : undefined} onClick={() => setTab('capture')}>Numériser un document</button>

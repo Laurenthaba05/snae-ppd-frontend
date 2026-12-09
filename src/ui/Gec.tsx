@@ -27,7 +27,7 @@ export function GecPage() {
     const [tab, setTab] = useState<'courriers' | 'sources'>('courriers');
     const sourcesQ = useResource<GecSource[]>(s => institutionId && canRead ? gec!.sources(institutionId, s) : Promise.resolve([]), `gec-sources:${institutionId}:${canRead}:${epoch}`);
     return <>
-        <PageHead eyebrow="MODULE · COLLECTE" title="Courriers de la GEC" description="Les courriers clos que la gestion électronique du courrier verse aux archives : ce qui est arrivé, ce qui est archivé, ce qui s’est arrêté, et les GEC autorisées à verser." />
+        <PageHead eyebrow="COLLECTE" title="Courriers de la GEC" description="Les courriers clos que la gestion électronique du courrier verse aux archives : ce qui est arrivé, ce qui est archivé, ce qui s’est arrêté, et les GEC autorisées à verser." />
         {!institutionId ? <Notice tone="warning">Choisissez une institution dans le périmètre de travail : les courriers et les sources de GEC sont ceux d’une institution.</Notice>
             : !canRead ? <Notice tone="warning">Cette section exige l’habilitation de lecture des courriers de la GEC pour cette institution.</Notice>
                 : <>

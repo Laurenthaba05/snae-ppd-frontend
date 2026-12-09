@@ -1,0 +1,105 @@
+1	À propos de cette version
+2	Accès refusé ou introuvable (403, 404)
+3	Affinez avec les filtres : période, type, service ou rubrique.
+4	AIDE
+5	Aide : comment faire
+6	ARCHIVES
+7	ARCHIVES PHYSIQUES
+8	Aucun mot de passe ni code d’accès n’est enregistré par le navigateur. Fermer l’onglet efface la session de l’application ; le service de connexion peut conserver la sienne.
+9	Ce qui arrive à un document à la fin de sa durée : conservation définitive ou élimination.
+10	Ce qui attend votre accord, et comment répondre.
+11	Cherchez l’original par sa cote ou son titre : le titre et le service se remplissent seuls.
+12	Choisissez le fichier numérisé et validez la fenêtre.
+13	Choisissez le fichier sur votre poste : le titre est proposé d’après son nom.
+14	CLASSEMENT
+15	Cliquez sur « Ajouter un document », sur l’accueil ou dans la liste des documents.
+16	Cliquez sur « Numériser un document papier ».
+17	Cliquez sur « Prendre en charge » : la tâche passe dans « Mes tâches ».
+18	COLLECTE
+19	Comprendre les réponses du serveur
+20	Conflit (409)
+21	DOCUMENTS ET DOSSIERS
+22	Donnez-lui un titre clair et choisissez sa rubrique dans le plan de classement.
+23	DROITS
+24	Du fichier à la fiche, dans une seule fenêtre.
+25	Durée d’utilité administrative (DUA)
+26	Élimination
+27	Empreinte numérique (SHA-256)
+28	ENTRÉES D’ARCHIVES
+29	Erreur de réseau pendant un enregistrement
+30	Faire un versement
+31	Fermer ma session
+32	Garder la copie numérique d’un original papier.
+33	Identité visuelle
+34	Journal de conservation (PREMIS)
+35	L’arbre des rubriques de l’institution, où l’on range les dossiers et les documents.
+36	La création et la récupération des comptes se font auprès du fournisseur d’identité. La session reste dans la page : un rechargement complet peut demander une nouvelle connexion.
+37	La destruction contrôlée d’un document, prouvée par un certificat.
+38	La liste des documents versés ou éliminés, avec leur description.
+39	La liste des événements de la vie d’un fichier : contrôle, copie, changement de format.
+40	La remise de documents à un service d’archives.
+41	Le code qui range un original papier : il dit où le retrouver.
+42	Le document est relié à l’original papier : ouvrez sa fiche et cliquez sur « Terminer ».
+43	Le format français standard pour échanger des versements entre services.
+44	Le geste qui fige un document : il n’est plus modifiable, et son empreinte est gardée.
+45	Le logiciel lit le texte d’une image numérisée, ce qui permet de la retrouver par la recherche.
+46	Le premier est ce que l’on garde : les fichiers et leur description. Le second est ce que l’on remet à un lecteur.
+47	Le rattachement se modifie depuis la fiche d’un utilisateur, par une autre autorité centrale. Une délégation se crée depuis vos attributions directes, dans Mon profil : le rôle doit être métier, sa portée est conservée et la période est limitée à 90 jours. Ces actions restent soumises aux contrôles du serveur.
+48	Le résultat peut être incertain : vérifiez avant de recommencer. Le formulaire garde sa clé pour rejouer exactement la même demande.
+49	Le serveur refuse l’action. Exemple : vous ne pouvez pas approuver votre propre demande.
+50	Le temps pendant lequel le service a encore besoin du document. À la fin, on décide de son sort final.
+51	Lecture du texte (OCR)
+52	Les archives reçoivent la proposition et la contrôlent : vous suivez son état dans la même liste.
+53	Les gestes de tous les jours, pas à pas.
+54	Les mots courants
+55	Mes droits, un par un
+56	MÉTADONNÉES
+57	NUMÉRISATION
+58	Numérisez la feuille avec le scanner : vous obtenez un fichier PDF ou une image.
+59	Ouvrez « Dossiers » et cliquez sur « Créer un dossier ».
+60	Ouvrez « Mon travail » sur l’accueil : les fichiers à valider et les documents à terminer y sont listés avec leur bouton.
+61	Ouvrez « Recherche » et tapez quelques mots du titre ou du contenu.
+62	Ouvrez « Versements » puis cliquez sur « Nouveau versement ».
+63	Ouvrez la fiche du document et cliquez sur « Terminer » : le document est alors conservé.
+64	Ouvrez le document pour le lire, puis cliquez sur « Terminer » et choisissez la suite proposée.
+65	Ouvrir la boîte des tâches
+66	Ouvrir la recherche
+67	Ouvrir les versements
+68	Paquet de conservation (AIP) et paquet de diffusion (DIP)
+69	PATRIMOINE
+70	Pour l’assistance technique
+71	Pour un circuit de validation, ouvrez la boîte des tâches puis « À prendre en charge ».
+72	Pour y classer un document, choisissez ce dossier dans la fenêtre « Ajouter un document ».
+73	Quand le versement est accepté, un accusé de réception est établi.
+74	Quelques mots suffisent, les filtres affinent.
+75	RECHERCHE
+76	Reconnectez-vous.
+77	Règle de gestion (422)
+78	Relisez la fiche : elle a peut-être été modifiée par quelqu’un d’autre. Rechargez-la avant de recommencer.
+79	Remettre des documents à un service d’archives.
+80	Renseignez le service qui verse et ce qui est versé, puis enregistrez.
+81	RÉTENTION
+82	Retrouver l’accès à votre compte.
+83	Retrouver un document
+84	Session absente ou expirée (401)
+85	Si rien n’arrive, écrivez à l’assistance de votre institution.
+86	Si vous pouvez valider, cochez la case de validation ; sinon, une personne habilitée le fera depuis « Mon travail ».
+87	Standard d’échange de versements (SEDA)
+88	Suivez les instructions que vous recevez par courriel.
+89	Sur la page de connexion, cliquez sur « Mot de passe oublié ? ».
+90	TRAÇABILITÉ
+91	TRAITEMENTS
+92	Triez par date ou par passage trouvé, puis ouvrez le résultat.
+93	Un code calculé à partir du fichier. Si le fichier change, le code change : il prouve que le fichier n’a pas été modifié.
+94	Un dossier de fichiers accompagné de la liste de leurs empreintes, pour vérifier qu’aucun ne manque.
+95	Un dossier regroupe les documents d’une même affaire.
+96	Une case du plan de classement.
+97	Valider une tâche
+98	Validez : le dossier est créé et vous pouvez y ajouter des documents.
+99	Vérifiez le titre, le dossier et la rubrique, puis validez la fenêtre.
+100	Vérifiez vos droits et votre périmètre. Certains refus s’affichent volontairement comme « introuvable ».
+101	Vos rôles :
+102	Votre identité est gérée par le service de connexion ; vos droits sont gérés dans SNAE-PPD.
+103	Votre session reste dans cet onglet
+104	Vous ne voyez que les documents que vos droits permettent de consulter.
+105	WORKFLOW

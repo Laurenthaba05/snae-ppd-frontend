@@ -253,7 +253,7 @@ export function WorkflowPage() {
     const definitionsQ = useResource<WorkflowDefinition[]>(s => workflow!.definitions(scope.institutionId, s), 'workflow-definitions:' + scope.institutionId + ':' + epoch);
     const definitions = definitionsQ.data ?? [];
     const selected = definitions.find(d => d.id === selectedId) ?? null;
-    return <><PageHead eyebrow="MODULE · WORKFLOW" title="Circuits de validation" description="Définir les étapes, transitions et rattachements des circuits de validation documentaire.">
+    return <><PageHead eyebrow="WORKFLOW" title="Circuits de validation" description="Définir les étapes, transitions et rattachements des circuits de validation documentaire.">
         {canManage && <button className="btn primary" onClick={() => setCreating(true)}>Créer un circuit</button>}
     </PageHead>
         <div className="panel">

@@ -130,8 +130,7 @@ function Shell() {
         { path: 'archives-physiques', label: 'Archives physiques', group: 'Conservation', ok: demo || canAnywhere(me, 'PHYSICALARCHIVES_READ'), demo: false },
         { path: 'notifications', label: 'Mes notifications', group: 'support', ok: !demo, demo: false },
         { path: 'profile', label: 'Mon profil', group: 'support', ok: true, demo: false },
-        { path: 'help', label: 'Guide & assistance', group: 'support', ok: true, demo: false },
-        { path: 'parcours', label: 'Parcours utilisateurs', group: 'support', ok: true, demo: false }
+        { path: 'help', label: 'Aide : comment faire', group: 'support', ok: true, demo: false }
     ];
     const title = tr(!section ? 'Mon travail' : nav.find(item => item.path === section)?.label ?? 'Guide');
     const go = (route: string) => navigate(staffHref(route));
@@ -247,7 +246,7 @@ function Shell() {
             const user = url.searchParams.get('user');
             return user && !UUID_RE.test(user) ? <Notice tone="warning">Identifiant utilisateur invalide.</Notice> : <ProfilePage userId={user ?? undefined} />;
         }
-        if (section === 'help') return <HelpPage />;
+        if (section === 'help') return <HelpPage canGo={(route: string) => moduleVisible(me, route, scope, demo)} />;
         if (!demo && section === 'conservation') return <PreservationEventListPage />;
         if (!demo && recordKeys.includes(section)) return id
             ? (UUID_RE.test(id) ? <RecordDetailPage kind={section as RecordCatalog} id={id} /> : <Notice tone="warning">Identifiant de ressource invalide.</Notice>)
@@ -321,7 +320,7 @@ function Shell() {
             {scopeOpen && <div id="scope-selection" className="scope-panel"><ReferencePicker kind="institutions" value={scope.institutionId ?? ''} onChange={value => setScope({ institutionId: value || null, departmentId: me!.user.scope === 'DEPARTEMENT' ? me!.user.departmentId : null })} label={tr('Choisir une institution')} scope={can(me, 'IAM_INSTITUTION_READ', {}) ? {} : { institutionId: me!.user.institutionId }} nullable={can(me, 'IAM_INSTITUTION_READ', {})} />{scope.institutionId && <ReferencePicker kind="departments" value={scope.departmentId ?? ''} onChange={value => setScope({ ...scope, departmentId: value || null })} label={tr('Choisir un département')} scope={{ institutionId: scope.institutionId, departmentId: me!.user.scope === 'DEPARTEMENT' ? me!.user.departmentId : undefined }} nullable={me!.user.scope !== 'DEPARTEMENT'} />}</div>}
             {/* L’écran est reconstruit à chaque adresse ; « ?nouveau=1 » et « ?papier=1 » en sont exclus, sinon le retirer de l’adresse refermerait le formulaire qu’il vient d’ouvrir. */}
             <main id="main-content" tabIndex={-1} className="main-content" key={epoch + ':' + path.replace('?nouveau=1', '').replace('?papier=1', '')}><React.Suspense fallback={<Busy />}>{render()}</React.Suspense></main>
-            <footer className="workspace-footer"><span>{tr('SNAE-PPD · Archives et patrimoine documentaire')}</span><span>{tr('Proposition institutionnelle · F3 · Recette')}</span></footer>
+            <footer className="workspace-footer"><span>{tr('SNAE-PPD · Archives et patrimoine documentaire')}</span></footer>
         </div>
         <StaffAssistant />
     </div>;
