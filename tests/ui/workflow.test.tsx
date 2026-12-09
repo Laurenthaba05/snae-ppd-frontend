@@ -30,6 +30,7 @@ beforeEach(() => {
     fixture.allowed = new Set(['WORKFLOW_START', 'WORKFLOW_TASK_CLAIM', 'WORKFLOW_TASK_COMPLETE', 'WORKFLOW_DEFINITION_MANAGE']);
     for (const fn of [...Object.values(fixture.workflow), ...Object.values(fixture.records), ...Object.values(fixture.api)]) fn.mockReset();
     fixture.workflow.documentWorkflows.mockResolvedValue([]);
+    fixture.workflow.definitions.mockResolvedValue([]);
     fixture.workflow.command.mockResolvedValue({});
     fixture.api.get.mockImplementation(async (kind: string, id: string) => kind === 'roles' && id === ROLE ? { id, nom: 'Administrateur metier (recette)' } : kind === 'users' && id === USER ? { id, prenom: 'Mamadou', nom: 'Bah' } : Promise.reject(new Error('Introuvable')));
     fixture.api.list.mockResolvedValue({ items: [{ id: ROLE, nom: 'Administrateur metier (recette)', code: 'SNAE_RECETTE_ADMIN_METIER' }], page: 0, size: 20, hasMore: false });
@@ -200,7 +201,12 @@ it('si les suites possibles ne se lisent pas, le code de transition se saisit co
 });
 
 it('transmet la définition explicite, le contexte et le lien archivistique au démarrage', async () => {
+ fixture.workflow.definitions.mockResolvedValue([
+  { id: DEF, code: 'CV-NATIONAL-DOC', name: 'Circuit national', domain: 'DOCUMENT', version: 2, status: 'ACTIF', institutionId: null, effectiveFrom: '2026-09-30', effectiveTo: null },
+  { id: 'old', code: 'CV-ANCIEN', name: 'Circuit ancien', domain: 'DOCUMENT', version: 1, status: 'INACTIF', institutionId: null, effectiveFrom: '2025-01-01', effectiveTo: '2026-01-01' }]);
  render(<WorkflowPanel documentId={DOC}/>);
+ await screen.findByRole('option', { name: 'Circuit national (version 2)' });
+ expect(screen.queryByRole('option', { name: /Circuit ancien/ })).toBeNull();
  fireEvent.change(screen.getByLabelText('Définition du circuit'), { target: { value: DEF } });
  fireEvent.change(screen.getByLabelText('Contexte du circuit (JSON)'), { target: { value: '{"objet":"instruction"}' } });
  await screen.findByRole('option', { name: 'ENT-TEST' });
@@ -208,4 +214,19 @@ it('transmet la définition explicite, le contexte et le lien archivistique au d
  fireEvent.click(screen.getByRole('button', { name: 'Démarrer un circuit' }));
  await waitFor(() => expect(fixture.workflow.command).toHaveBeenCalled());
  expect(fixture.workflow.command.mock.calls[0][1]).toEqual({ definitionId: DEF, context: { objet: 'instruction' }, entreeArchivistiqueId: TYPE_RAPPORT });
+});
+
+it('sans choix, le circuit est automatique : aucun identifiant de définition n’est envoyé', async () => {
+ render(<WorkflowPanel documentId={DOC}/>);
+ await screen.findByRole('option', { name: 'Automatique' });
+ fireEvent.click(screen.getByRole('button', { name: 'Démarrer un circuit' }));
+ await waitFor(() => expect(fixture.workflow.command).toHaveBeenCalled());
+ expect(fixture.workflow.command.mock.calls[0][1]).toEqual({});
+});
+
+it('si la liste des circuits n’est pas lisible, le démarrage reste possible et l’écran l’explique', async () => {
+ fixture.workflow.definitions.mockRejectedValue(new ApiError(403, 'FORBIDDEN', 'Accès refusé', 'ref-1'));
+ render(<WorkflowPanel documentId={DOC}/>);
+ expect(await screen.findByText(/liste des circuits n’est pas disponible/)).toBeTruthy();
+ expect(screen.getByRole('button', { name: 'Démarrer un circuit' })).toBeTruthy();
 });

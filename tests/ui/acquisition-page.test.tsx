@@ -10,7 +10,7 @@ const fixture = vi.hoisted(() => ({
     scope: { institutionId: 'i1' as string | null, departmentId: null as string | null },
     api: {
         capabilities: vi.fn(), csv: vi.fn(), preview: vi.fn(), import: vi.fn(), commit: vi.fn(), cancelImport: vi.fn(),
-        extract: vi.fn(), extraction: vi.fn(), cancelExtraction: vi.fn(), review: vi.fn()
+        extract: vi.fn(), extraction: vi.fn(), cancelExtraction: vi.fn(), review: vi.fn(), operations: vi.fn()
     },
     saveBlob: vi.fn()
 }));
@@ -20,6 +20,7 @@ vi.mock('../../src/api/acquisition', () => ({
     AcquisitionApi: class {
         capabilities = fixture.api.capabilities; csv = fixture.api.csv; preview = fixture.api.preview; import = fixture.api.import; commit = fixture.api.commit; cancelImport = fixture.api.cancelImport;
         extract = fixture.api.extract; extraction = fixture.api.extraction; cancelExtraction = fixture.api.cancelExtraction; review = fixture.api.review;
+        operations = fixture.api.operations;
     }
 }));
 vi.mock('../../src/ui/download', () => ({ saveBlob: fixture.saveBlob }));
@@ -53,7 +54,21 @@ beforeEach(() => {
     fixture.saveBlob.mockReset();
     fixture.api.capabilities.mockResolvedValue(caps());
     fixture.api.csv.mockResolvedValue(new Blob(['csv']));
+    fixture.api.operations.mockImplementation(async (filters: { type?: string }) => ({
+        items: [
+            { id: 'lot-9', type: 'IMPORT', label: 'registre-1953.csv', state: 'PREVIEW', updatedAt: '2026-12-08T10:00:00Z', canResume: true },
+            { id: 'lot-0', type: 'IMPORT', label: 'ancien.csv', state: 'COMMITTED', updatedAt: '2026-11-01T10:00:00Z', canResume: false },
+            { id: 'x-1', type: 'EXTRACTION', label: 'scan.pdf', state: 'FAILED', updatedAt: '2026-12-08T11:00:00Z', canResume: true }
+        ].filter(item => !filters.type || item.type === filters.type),
+        hasMore: false
+    }));
 });
+
+// La reprise se choisit dans la liste des opérations de la personne : aucun identifiant à recopier.
+const chooseOperation = async (label: string, option: RegExp, id: string) => {
+    await screen.findByRole('option', { name: option });
+    fireEvent.change(screen.getByLabelText(label), { target: { value: id } });
+};
 afterEach(() => { vi.useRealTimers(); });
 
 const open = async (tab?: string) => {
@@ -231,7 +246,7 @@ it('un lot d’institutions n’ouvre pas le dépôt des pièces, et une erreur 
     await analyse();
     expect(await screen.findByText('Colonne inconnue')).toBeTruthy();
     fixture.api.import.mockResolvedValue(preview({ state: 'COMMITTED', context: { kind: 'INSTITUTIONS', institutionId: null, departmentId: null }, created: [] }));
-    fireEvent.change(screen.getByLabelText('Identifiant du lot'), { target: { value: 'lot-9' } });
+    await chooseOperation('Import à reprendre', /registre-1953\.csv/, 'lot-9');
     fireEvent.click(screen.getByRole('button', { name: 'Relire l’état' }));
     expect(await screen.findByText('0 notices créées. Les pièces jointes restent à déposer séparément.')).toBeTruthy();
     expect(fixture.api.import).toHaveBeenCalledWith('lot-9');
@@ -374,7 +389,7 @@ it('une extraction échouée ou annulée se relance avec ses options et une nouv
     fixture.api.extraction.mockResolvedValue(job({ state: 'FAILED', result: null, errorCode: 'DELAI' }));
     fixture.api.extract.mockResolvedValue(job({ state: 'CANCELLED', result: null }));
     await open('3 · Extraire et relire');
-    fireEvent.change(screen.getByLabelText('Identifiant de l’extraction'), { target: { value: 'x-1' } });
+    await chooseOperation('Extraction à reprendre', /scan\.pdf/, 'x-1');
     fireEvent.click(screen.getByRole('button', { name: 'Afficher' }));
     expect(await screen.findByText('Échec')).toBeTruthy();
     expect(fixture.api.extraction).toHaveBeenCalledWith('x-1');
@@ -388,8 +403,9 @@ it('une extraction échouée ou annulée se relance avec ses options et une nouv
 // L'horloge factice n'est installée qu'après l'ouverture de l'écran, et seules des assertions synchrones suivent : les attentes de la bibliothèque de test utilisent un délai factice.
 const flush = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 const showJob = async () => {
+    await screen.findByRole('option', { name: /scan\.pdf/ });
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    fireEvent.change(screen.getByLabelText('Identifiant de l’extraction'), { target: { value: 'x-1' } });
+    fireEvent.change(screen.getByLabelText('Extraction à reprendre'), { target: { value: 'x-1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Afficher' }));
     await flush(0);
 };
@@ -428,7 +444,7 @@ it('une erreur d’interrogation arrête la relecture automatique et propose de 
 const review = async (extra: Record<string, unknown> = {}) => {
     fixture.api.extraction.mockResolvedValue(job(extra));
     await open('3 · Extraire et relire');
-    fireEvent.change(screen.getByLabelText('Identifiant de l’extraction'), { target: { value: 'x-1' } });
+    await chooseOperation('Extraction à reprendre', /scan\.pdf/, 'x-1');
     fireEvent.click(screen.getByRole('button', { name: 'Afficher' }));
     await screen.findByText('Propositions à examiner');
 };
@@ -546,4 +562,20 @@ it('un inventaire d’archives physiques s’analyse sans institution choisie (d
     expect(fixture.api.preview.mock.calls[0]![1]).not.toHaveProperty('institutionId');
     expect(screen.getByText('Dossier personnel Camara')).toBeTruthy();
     expect(screen.getByText(/unite_cote : Unité de rangement inconnue/)).toBeTruthy();
+});
+
+it('la reprise ne propose que les opérations reprenables, nommées par leur fichier, leur état et leur date, jamais par un identifiant', async () => {
+    const view = await open();
+    await screen.findByRole('option', { name: /registre-1953\.csv · À confirmer ·/ });
+    expect(screen.queryByRole('option', { name: /ancien\.csv/ })).toBeNull();
+    expect(screen.queryByLabelText('Identifiant du lot')).toBeNull();
+    expect(view.container.textContent).not.toContain('lot-9');
+    expect((screen.getByRole('button', { name: 'Relire l’état' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(fixture.api.operations.mock.calls[0]![0]).toMatchObject({ type: 'IMPORT', institutionId: 'i1', page: 0 });
+});
+
+it('sans opération à reprendre, la liste le dit au lieu de rester vide', async () => {
+    fixture.api.operations.mockResolvedValue({ items: [], hasMore: false });
+    await open();
+    expect(await screen.findByRole('option', { name: 'Aucune opération à reprendre' })).toBeTruthy();
 });

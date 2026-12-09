@@ -1,3 +1,4 @@
+import { WorkflowDefinitionChoice } from '../ui/WorkflowDefinitionChoice';
 import { IntakeLinkPicker } from '../ui/IntakeLinkPicker';
 import { ResourceDetailsButton } from '../ui/ResourceDetails';
 import { OptionalFields, useOptionalFields } from '../ui/OptionalFields';
@@ -335,6 +336,7 @@ export function WorkflowPanel({ documentId }: {
     const { scope } = useWorkspace();
     const startFields = useOptionalFields('workflowStart');
     const [intakeId, setIntakeId] = useState('');
+    const [definitionId, setDefinitionId] = useState('');
     const startIntent = useRef(new IntentKey());
     const canStart = can(me, 'WORKFLOW_START', scope);
     const canClaim = can(me, 'WORKFLOW_TASK_CLAIM', scope);
@@ -352,7 +354,8 @@ export function WorkflowPanel({ documentId }: {
         if (starting) return;
         setStarting(true); setActionError(null);
         try {
-            const body = { ...startFields.payload(), ...(intakeId ? { entreeArchivistiqueId: intakeId } : {}) };
+            const chosen = { ...(definitionId ? { definitionId } : {}), ...(intakeId ? { entreeArchivistiqueId: intakeId } : {}) };
+            const body = { ...startFields.payload(), ...chosen };
             await workflow!.command(`/documents/${documentId}/workflow`, body, startIntent.current.forRequest('POST', `/documents/${documentId}/workflow`, body), 'POST');
             startIntent.current.clear();
             instancesQ.refresh();
@@ -379,7 +382,7 @@ export function WorkflowPanel({ documentId }: {
     };
     return <section className="panel">
         <div className="section-heading"><h3>Circuit de validation</h3>{canStart && !active && <button className="btn small secondary" disabled={starting} onClick={start}>Démarrer un circuit</button>}</div>
-        {canStart && !active && <details><summary>Paramètres du nouveau circuit</summary><div className="form-grid"><OptionalFields form={startFields} disabled={starting}/><Field label="Entrée archivistique associée"><IntakeLinkPicker value={intakeId} onChange={setIntakeId} disabled={starting}/></Field></div></details>}
+        {canStart && !active && <details><summary>Paramètres du nouveau circuit</summary><div className="form-grid"><WorkflowDefinitionChoice value={definitionId} onChange={setDefinitionId} disabled={starting}/><OptionalFields form={startFields} disabled={starting}/><Field label="Entrée archivistique associée"><IntakeLinkPicker value={intakeId} onChange={setIntakeId} disabled={starting}/></Field></div></details>}
         {actionError !== null && <>
             {actionError instanceof ApiError && actionError.code === 'WORKFLOW_DEFINITION_MISSING'
                 ? <Notice tone="warning"><strong>Aucun circuit ne s’applique à ce type de document.</strong> Un circuit actif doit être lié au type du document (page « Circuits de validation », fiche du circuit, rubrique « Types de documents liés »).</Notice>

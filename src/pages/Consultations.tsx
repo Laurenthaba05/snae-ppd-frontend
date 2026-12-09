@@ -1,4 +1,5 @@
 import { ArchiveRecordPicker } from '../ui/ArchiveRecordPicker';
+import { WaiverChoice } from '../ui/WaiverChoice';
 import { CommandDialog } from '../ui/CommandDialog';
 import { ResourceDetailsButton } from '../ui/ResourceDetails';
 import React, { useState } from 'react';
@@ -170,9 +171,10 @@ export function CreateCommunicationDialog({ onClose, onSuccess }: { onClose: () 
     return <Modal title="Enregistrer une communication" subtitle="Registre de remise et de restitution. Si le document est restreint, la dérogation autorisée correspondante est requise." onClose={onClose} locked={busy}>
         <form onSubmit={submit}><div className="form-grid">
             <Field label="Objet communiqué"><select aria-label="Objet communiqué" value={targetKind} onChange={e => { setTargetKind(e.target.value as 'documents' | 'dossiers'); setDocumentId(''); setDossierId(''); setDemandeConsultationId(''); }} disabled={busy}><option value="documents">Document</option><option value="dossiers">Dossier</option></select></Field>
-            <Field label={targetKind === 'documents' ? 'Document *' : 'Dossier *'} wide><ArchiveRecordPicker kind={targetKind} institution={scope.institutionId ?? ''} department={scope.departmentId} value={(targetKind === 'documents' ? documentId : dossierId) || null} onChange={v => targetKind === 'documents' ? setDocumentId(v ?? '') : setDossierId(v ?? '')} required disabled={busy}/></Field>
-            <Field label="Bénéficiaire *" wide><ReferencePicker kind="users" value={beneficiaireId} onChange={setBeneficiaireId} label="Sélectionner : bénéficiaire" /></Field>
-            {targetKind === 'documents' && <Field label="Dérogation associée" hint="Requise uniquement si le document est restreint. Renseignez l'identifiant de la demande autorisée."><input value={demandeConsultationId} onChange={e => setDemandeConsultationId(e.target.value)} placeholder="UUID de la demande autorisée" /></Field>}
+            <Field label={targetKind === 'documents' ? 'Document *' : 'Dossier *'} wide><ArchiveRecordPicker kind={targetKind} institution={scope.institutionId ?? ''} department={scope.departmentId} value={(targetKind === 'documents' ? documentId : dossierId) || null} onChange={v => { setDemandeConsultationId(''); if (targetKind === 'documents') setDocumentId(v ?? ''); else setDossierId(v ?? ''); }} required disabled={busy}/></Field>
+            <Field label="Bénéficiaire *" wide><ReferencePicker kind="users" value={beneficiaireId} onChange={id => { setDemandeConsultationId(''); setBeneficiaireId(id); }} label="Sélectionner : bénéficiaire" /></Field>
+            {targetKind === 'documents' && <WaiverChoice documentId={documentId} beneficiaryId={beneficiaireId} value={demandeConsultationId}
+                disabled={busy} onChange={setDemandeConsultationId} />}
             <Field label="Lieu" hint="Optionnel."><input value={lieu} onChange={e => setLieu(e.target.value)} maxLength={255} /></Field>
         </div>{Boolean(error) && <ErrorNotice error={error} />}
         <footer className="modal-footer"><button type="button" className="btn secondary" disabled={busy} onClick={onClose}>Annuler</button><button type="submit" className="btn primary" disabled={busy}>{busy ? <span className="spinner" /> : null} Enregistrer</button></footer></form>

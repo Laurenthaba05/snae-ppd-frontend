@@ -23,7 +23,6 @@ export const optionalFieldGroups: Record<string, OptionalField[]> = {
     { name: 'evidenceJson', label: 'Pièces complémentaires (JSON)', type: 'json', maxLength: 65536, hint: 'Objet de preuve complémentaire ; l’inventaire de destruction est produit par le serveur.' }
   ],
   workflowStart: [
-    { name: 'definitionId', label: 'Définition du circuit', type: 'uuid', hint: 'Identifiant facultatif. Vide : circuit déterminé automatiquement pour le document.' },
     { name: 'context', label: 'Contexte du circuit (JSON)', type: 'json', hint: 'Objet de paramètres complémentaires du circuit.' }
   ],
   elementOrder: [{ name: 'ordre', label: 'Ordre de numérisation', type: 'integer', min: 0 }],
