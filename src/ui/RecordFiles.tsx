@@ -21,6 +21,8 @@ import { timestampFailure } from '../core/timestamp';
 import { fileIsReadable } from '../core/file-content';
 import { FileContentDialog } from './FileContentDialog';
 import { IngestionHistory } from './IngestionHistory';
+import { UploadProgressBar } from './UploadProgressBar';
+import { useLeaveWarning } from './useLeaveWarning';
 import { DocumentLifecycleBox } from './DocumentLifecycleBox';
 import type { StepAction } from '../core/lifecycle';
 import type { DocumentLifecycle, DocumentVersion, DocumentFile, Ingestion, QualifiedTimestamp, IntegrityCheck, PreservationEvent, PreservationEventListItem } from '../core/types';
@@ -60,12 +62,7 @@ export function UploadDialog({ versionId, initialFile, defaultRole = 'PIECE_JOIN
     const sending = useRef<AbortController | null>(null);
     const onProgress = useCallback((bytes: number) => setSent(bytes), []);
     const uploading = sent !== null;
-    useEffect(() => {
-        if (!uploading) return;
-        const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
-        window.addEventListener('beforeunload', warn);
-        return () => window.removeEventListener('beforeunload', warn);
-    }, [uploading]);
+    useLeaveWarning(uploading);
     const pick = (f: File | null) => { setFile(f); setKey(f ? crypto.randomUUID() : ''); setResult(null); setError(null); setStopped(false); };
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -116,15 +113,6 @@ export function UploadDialog({ versionId, initialFile, defaultRole = 'PIECE_JOIN
         </div>{Boolean(error) && <ErrorNotice error={error}/>}<footer className="modal-footer">{uploading && file && sent < file.size ? <button key="stop" type="button" className="btn secondary" onClick={() => sending.current?.abort()}>Interrompre l’envoi</button> : <button key="close" type="button" className="btn secondary" disabled={busy} onClick={onClose}>{done ? 'Fermer' : 'Annuler'}</button>}{processing ? <button type="button" className="btn primary" disabled={busy} onClick={refreshStatus}>Actualiser le statut</button> : !done && <button type="submit" className="btn primary" disabled={busy || !file || result?.status === 'REJECTED'}>{busy ? <span className="spinner"/> : <Icon name="arrow" size={17}/>} Téléverser</button>}</footer></form></Modal>;
 }
 
-/** Tant que des octets partent : la part envoyée. Ensuite le serveur contrôle et enregistre, sans qu'il puisse dire où il en est. */
-function UploadProgressBar({ sent, total }: { sent: number; total: number }) {
-    if (sent < total) {
-        const percent = Math.floor(sent / total * 100);
-        return <div className="upload-progress"><progress max={total} value={sent} aria-label="Envoi du fichier"/><p><strong>{percent} %</strong> · {formatBytes(sent)} / {formatBytes(total)}</p></div>;
-    }
-    return <div className="upload-progress"><progress aria-label="Contrôle du fichier"/><p role="status">Fichier envoyé. Contrôle antivirus et enregistrement en cours : ne fermez pas cette page.</p></div>;
-}
-
 /** Un fichier déposé par erreur sort du compte sans être effacé : il reste dans la liste, « Écarté », avec le motif au journal. */
 function SetAsideDialog({ file, onClose, onDone }: { file: DocumentFile; onClose: () => void; onDone: () => void }) {
     const { records } = useSession();
@@ -147,23 +135,6 @@ function SetAsideDialog({ file, onClose, onDone }: { file: DocumentFile; onClose
         <Notice>Le fichier ne comptera plus et ne bloquera plus le scellement. Il reste enregistré et ne peut pas être repris.</Notice>
         <Field label="Motif *" wide><textarea aria-label="Motif" value={reason} onChange={e => setReason(e.target.value)} maxLength={500} rows={3} required disabled={busy}/></Field>
         </div>{Boolean(error) && <ErrorNotice error={error}/>}<footer className="modal-footer"><button type="button" className="btn secondary" disabled={busy} onClick={onClose}>Garder le fichier</button><button type="submit" className="btn danger" disabled={busy || !reason.trim()}>{busy ? <span className="spinner"/> : <Icon name="close" size={17}/>} Écarter</button></footer></form></Modal>;
-}
-
-export function PendingUpload({ documentId, file, onClose, onSuccess }: {
-    documentId: string;
-    file: File;
-    onClose: () => void;
-    onSuccess: () => void;
-}) {
-    const { records } = useSession();
-    const q = useResource<DocumentVersion[]>(s => records!.versions(documentId, s), 'pending-upload:' + documentId);
-    if (q.loading)
-        return <Modal title="Téléverser un fichier" subtitle="Préparation de la version…" onClose={onClose}><Busy /></Modal>;
-    const version = q.data?.[0];
-    if (q.error || !version)
-        return <Modal title="Téléverser un fichier" onClose={onClose}><ErrorNotice error={q.error ?? new Error('Version introuvable pour ce document.')} onRetry={q.refresh}/></Modal>;
-    // Un document qui vient d’être créé n’a aucun fichier : le sien est le maître, sans quoi il faudrait le déposer une seconde fois.
-    return <UploadDialog versionId={version.id} initialFile={file} defaultRole="MAITRE_CONSERVATION" onClose={onClose} onSuccess={onSuccess}/>;
 }
 
 function VersionTimestampCell({ versionId }: {
