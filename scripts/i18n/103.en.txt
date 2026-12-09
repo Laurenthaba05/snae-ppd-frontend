@@ -1,0 +1,29 @@
+1	No text could be read from this document.
+2	Other possible types:
+3	What led to this suggestion:
+4	This type is not in the list of document types: please choose one.
+5	Confirm «
+6	Save this type
+7	Keep «
+8	Automatic text reading is not enabled on this server.
+9	Reading the text failed. The document can still be classified by hand.
+10	Reading the text suggests that this document looks like:
+11	Reading the text suggests a document type: confirm it or correct it.
+12	The text was read, but nothing allows the document type to be recognised.
+13	The text of this document has not been read yet.
+14	The text that was read matches the document's current type.
+15	The title and the wording of the text clearly point to this type.
+16	The document type has been saved.
+17	The document type has been kept.
+18	Reading the text…
+19	Or choose another type
+20	Few clues: read the document before deciding.
+21	Several clues point this way; check before confirming.
+22	Suggestion to check
+23	Uncertain suggestion
+24	Very clear suggestion
+25	Its current type is:
+26	Suggested document type
+27	Types to confirm
+28	Check the type
+29	You can read this suggestion; the decision rests with a person authorised to correct the record.

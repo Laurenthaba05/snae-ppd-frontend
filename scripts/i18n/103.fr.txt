@@ -1,0 +1,29 @@
+1	Aucun texte n’a pu être lu sur ce document.
+2	Autres types possibles :
+3	Ce qui l’a fait proposer :
+4	Ce type n’existe pas dans la liste des types de document : choisissez-en un.
+5	Confirmer «
+6	Enregistrer ce type
+7	Garder «
+8	La lecture automatique du texte n’est pas activée sur ce serveur.
+9	La lecture du texte a échoué. Le document peut être classé à la main.
+10	La lecture du texte indique que ce document ressemble à :
+11	La lecture du texte propose un type de document : confirmez-le ou corrigez-le.
+12	Le texte a été lu, mais rien ne permet de reconnaître le type du document.
+13	Le texte de ce document n’a pas encore été lu.
+14	Le texte lu correspond au type actuel du document.
+15	Le titre et les formules du texte désignent clairement ce type.
+16	Le type du document est enregistré.
+17	Le type du document est gardé.
+18	Lecture du texte en cours…
+19	Ou choisir un autre type
+20	Peu de repères : lisez le document avant de décider.
+21	Plusieurs repères vont dans ce sens, vérifiez avant de confirmer.
+22	Proposition à vérifier
+23	Proposition peu sûre
+24	Proposition très nette
+25	Son type actuel est :
+26	Type de document proposé
+27	Types à confirmer
+28	Vérifier le type
+29	Vous pouvez lire cette proposition ; la décision revient à une personne habilitée à corriger la fiche.
