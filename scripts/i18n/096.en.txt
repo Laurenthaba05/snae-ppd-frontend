@@ -1,0 +1,21 @@
+1	: to do
+2	: failed
+3	: done
+4	Add another document
+5	No file for now. Open the document to add one.
+6	Virus scan
+7	Creating the document
+8	Document added
+9	From the file to the document, in one go.
+10	Optional here: it will be asked for when you finish, if it is missing.
+11	The virus scan refused this file. The document was created without a file: open it to upload another one.
+12	The scan is taking longer than expected. The file is safely stored: try again in a moment.
+13	The document was created, but its first version cannot be found.
+14	The file still has to be validated before you can finish the document.
+15	The file is validated. All that is left is to finish the document: it will be sealed and closed.
+16	The server is taking longer than expected to store the file. Try again in a moment.
+17	Enter the document's reference number.
+18	Enter the document's title.
+19	Text, image, sound or video: every format is accepted. Optional: a document can be created without a file.
+20	Validating the file
+21	Validate the file right away: I confirm this is the right file.

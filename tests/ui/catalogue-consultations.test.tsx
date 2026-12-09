@@ -19,7 +19,7 @@ vi.mock('../../src/ui/CodeField', () => ({ CodeField: ({ value, onChange }: { va
 import { ArchiveRecordPicker } from '../../src/ui/ArchiveRecordPicker';
 import { AttachActorDialog, ActorsPanel } from '../../src/ui/RecordActors';
 import { CreateConsultationRequestDialog, ConsultationsPage } from '../../src/pages/Consultations';
-import { RecordForm } from '../../src/pages/RecordForm';
+import { AddDocumentDialog } from '../../src/ui/AddDocumentDialog';
 import { moduleVisible } from '../../src/design/navigation';
 import { navigate } from '../../src/ui/navigation';
 import { notificationPath } from '../../src/core/notifications';
@@ -78,15 +78,15 @@ it('envoie le document recherché dans la demande de dérogation', async () => {
 });
 it('crée le document dans le dossier recherché au-delà des cent premiers', async () => {
     fixture.records.dossiers.mockResolvedValue({ items: [{ id: ID, reference: 'DOS-101', title: 'Dossier cent un' }], hasMore: false });
-    render(<RecordForm kind="documents" onClose={() => {}} onCreated={() => {}}/>);
+    render(<AddDocumentDialog onClose={() => {}} onChanged={() => {}}/>);
     fireEvent.change(screen.getByRole('textbox', { name: 'Cote' }), { target: { value: 'RECETTE-CHOIX' } });
     fireEvent.change(screen.getByRole('textbox', { name: /Titre/ }), { target: { value: 'Recette choix dossier' } });
     await screen.findByRole('option', { name: 'Rapport' }); fireEvent.change(screen.getByRole('combobox', { name: /Type de document/ }), { target: { value: ID } });
     fireEvent.click(screen.getByRole('button', { name: 'Dossier lié' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Filtrer dossier lié' }), { target: { value: 'DOS-101' } });
     fireEvent.click(await screen.findByRole('button', { name: 'DOS-101 · Dossier cent un' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Continuer' })); fireEvent.click(await screen.findByRole('button', { name: 'Confirmer' }));
-    await waitFor(() => expect(fixture.records.command).toHaveBeenCalledWith('/documents', expect.objectContaining({ dossierId: ID }), expect.any(String), 'POST'));
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+    await waitFor(() => expect(fixture.records.command).toHaveBeenCalledWith('/documents', expect.objectContaining({ dossierId: ID }), expect.any(String)));
 });
 it('attache un acteur recherché puis affiche sa fiche complète sans liste limitée', async () => {
     fixture.records.actors.mockResolvedValue({ items: [{ id: ID, name: 'Acteur 101' }], hasMore: false });

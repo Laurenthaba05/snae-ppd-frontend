@@ -1,0 +1,21 @@
+1	: à faire
+2	: échec
+3	: terminé
+4	Ajouter un autre document
+5	Aucun fichier pour l’instant. Ouvrez le document pour en ajouter un.
+6	Contrôle antivirus
+7	Création du document
+8	Document ajouté
+9	Du fichier au document, en une fois.
+10	Facultative ici : elle sera demandée au moment de terminer si elle manque.
+11	L’analyse antivirus a refusé ce fichier. Le document est créé sans fichier : ouvrez-le pour en déposer un autre.
+12	L’analyse prend plus de temps que prévu. Le fichier est bien enregistré : réessayez dans un instant.
+13	Le document est créé, mais sa première version est introuvable.
+14	Le fichier doit encore être validé avant de terminer le document.
+15	Le fichier est validé. Il ne reste qu’à terminer le document : il sera scellé et clos.
+16	Le serveur met plus de temps que prévu à enregistrer le fichier. Réessayez dans un instant.
+17	Saisissez la cote ou la référence du document.
+18	Saisissez le titre du document.
+19	Texte, image, son ou vidéo : tous les formats sont acceptés. Facultatif : un document peut être créé sans fichier.
+20	Validation du fichier
+21	Valider le fichier tout de suite : je confirme que c’est le bon fichier.

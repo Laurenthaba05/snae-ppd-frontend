@@ -299,7 +299,7 @@ export const journeys: Journey[] = [
       "GET /api/v1/documents/{id}/versions",
       "POST /api/v1/versions/{versionId}/content"
     ],
-    "source": "pages/RecordForm.tsx · pages/Records.tsx · RecordCoreController.kt",
+    "source": "ui/AddDocumentDialog.tsx · ui/useAddDocument.ts · pages/Records.tsx · RecordCoreController.kt",
     "result": "Notice de travail, distincte d’une archive définitive."
   },
   {

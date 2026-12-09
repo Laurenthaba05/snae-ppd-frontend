@@ -86,11 +86,9 @@ it('un gestionnaire de département reste dans sa portée et ne peut viser une b
  await confirm('Ouvrir le gel');
  expect(fixture.retention.command.mock.calls[0][1]).toMatchObject({ departmentId: DEP, documentIds: [DOC], dossierIds: [], classificationNodeIds: [] });
 });
-it.each(['dossiers', 'documents'] as const)('classe le %s dès sa création', async kind => {
- render(<RecordForm kind={kind} onClose={vi.fn()} onCreated={vi.fn()}/>);
+it('classe le dossier dès sa création', async () => {
+ render(<RecordForm onClose={vi.fn()} onCreated={vi.fn()}/>);
  change(/^Cote ou référence/, 'REF-TEST'); change(/^Titre/, 'Dossier classé');
- change('Rubrique du plan de classement', NODE);
- if (kind === 'documents') { await screen.findByRole('option', { name: 'Rapport' }); change(/^Type de document/, OTHER); }
  await screen.findByRole('option', { name: 'RH · Ressources humaines' }); change('Rubrique du plan de classement', NODE);
  await confirm('Confirmer');
  await waitFor(() => expect(fixture.records.command).toHaveBeenCalled());

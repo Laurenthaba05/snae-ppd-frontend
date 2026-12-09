@@ -30,7 +30,7 @@ import { navigate } from '../../src/ui/navigation';
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 300));
 
-it.each([['documents', 'Créer un document'], ['dossiers', 'Créer un dossier']])('« ?nouveau=1 » sur les %s laisse le formulaire ouvert et nettoie l’adresse', async (kind, title) => {
+it.each([['documents', 'Ajouter un document'], ['dossiers', 'Créer un dossier']])('« ?nouveau=1 » sur les %s laisse le formulaire ouvert et nettoie l’adresse', async (kind, title) => {
     history.replaceState(null, '', '/app/' + kind + '?nouveau=1');
     const view = render(<App />);
     expect(await screen.findByRole('dialog', {}, { timeout: 8000 })).toBeTruthy();
@@ -48,5 +48,5 @@ it('depuis la liste déjà affichée, la même adresse ouvre aussi le formulaire
     navigate('/app/documents?nouveau=1');
     expect(await screen.findByRole('dialog', {}, { timeout: 8000 })).toBeTruthy();
     await settle();
-    expect(screen.getByRole('heading', { name: 'Créer un document' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Ajouter un document' })).toBeTruthy();
 }, 20000);

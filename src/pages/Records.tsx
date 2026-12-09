@@ -18,6 +18,7 @@ import { DocumentPremisPanel } from '../ui/PreservationPlanning';
 import { ArkPanel } from '../ui/Dissemination';
 import { DocumentFormPanel, KeywordsPanel } from '../ui/Vocabularies';
 import { RecordForm } from './RecordForm';
+import { AddDocumentDialog } from '../ui/AddDocumentDialog';
 import { AuditEventsTable, AuditDetailDialog } from './Audit';
 import { HeritagePanel } from './Heritage';
 import { RightsPanel } from './Rights';
@@ -34,7 +35,7 @@ import { DocumentIntermediateNotice } from '../ui/Intermediate';
 import { DocumentTransferNotice } from '../ui/ArchiveTransfers';
 import { DocumentHolderNotice } from '../ui/DocumentHolderNotice';
 import { DocumentSamplingNotice } from '../ui/SamplingCampaigns';
-import { PendingUpload, VersionsPanel } from '../ui/RecordFiles';
+import { VersionsPanel } from '../ui/RecordFiles';
 import { ActorsPanel } from '../ui/RecordActors';
 import { PublicationPanel } from '../ui/RecordPublication';
 import { LegalHoldsPanel, RetentionPanel } from '../ui/RecordRetention';
@@ -60,10 +61,6 @@ export function RecordCatalogPage({ kind }: {
     const [page, setPage] = useState(0);
     const [filter, setFilter] = useState('');
     const [create, setCreate] = useState(false);
-    const [pendingUpload, setPendingUpload] = useState<{
-        documentId: string;
-        file: File;
-    } | null>(null);
     const m = recordMeta[kind];
     useEffect(() => { setPage(0); setFilter(''); }, [kind, scope.institutionId, scope.departmentId]);
     const params = { page, size: 20, institutionId: scope.institutionId, departmentId: scope.departmentId, ...(filter.trim()?{q:filter.trim()}:{}) };
@@ -82,8 +79,9 @@ export function RecordCatalogPage({ kind }: {
         {q.loading ? <Busy /> : q.error ? <div className="panel-padding"><ErrorNotice error={q.error} onRetry={q.refresh}/></div> : <><div className="table-scroll"><table><thead><tr><th>Intitulé</th><th>Cote</th><th>Rattachement</th><th>Statut archivistique</th><th>Confidentialité</th><th><span className="sr-only">Consulter</span></th></tr></thead><tbody>{rows.map(x => <tr key={x.id}><td><button className="record-name" onClick={() => navigate('/app/' + kind + '/' + x.id)}><span className={'table-avatar ' + kind}><Icon name={m.icon} size={19}/></span><strong>{x.title}</strong></button></td><td><code>{x.reference}</code></td><td><EntityName kind="institutions" id={x.institutionId}/></td><td><Badge value={x.archivalStatus}/></td><td><Badge value={x.confidentiality}/></td><td><button className="icon-btn" aria-label={'Ouvrir ' + x.title} onClick={() => navigate('/app/' + kind + '/' + x.id)}><Icon name="chevron" size={17}/></button></td></tr>)}</tbody></table></div>{!rows.length && <Empty title={filter ? 'Aucun résultat dans ce périmètre' : 'Aucune ressource dans ce périmètre'} description={filter ? 'La recherche couvre toutes les pages autorisées. Modifiez la recherche ou le périmètre.' : 'Les éléments créés apparaîtront ici.'}/>}<Pagination page={page} hasMore={q.data!.hasMore} count={q.data!.items.length} onChange={setPage}/></>}
         </div>
         <p className="page-note"><Icon name="shield" size={15}/>Recherche sur toutes les pages, selon vos droits et la confidentialité des notices.</p>
-        {create && <RecordForm kind={kind} onClose={() => setCreate(false)} onCreated={(data, file) => { q.refresh(); setCreate(false); if (kind === 'documents' && file) setPendingUpload({ documentId: data.id, file }); }}/>}
-        {pendingUpload && <PendingUpload documentId={pendingUpload.documentId} file={pendingUpload.file} onClose={() => setPendingUpload(null)} onSuccess={() => setPendingUpload(null)}/>}</>;
+        {create && (kind === 'documents'
+            ? <AddDocumentDialog onClose={() => setCreate(false)} onChanged={q.refresh}/>
+            : <RecordForm onClose={() => setCreate(false)} onCreated={() => { q.refresh(); setCreate(false); }}/>)}</>;
 }
 
 function AuditPanel({ objectType, objectId }: {
@@ -172,7 +170,7 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
       {current==='preservation'&&<>{isDocument&&allowed('RETENTION_REVIEW')&&<DocumentIntermediateNotice documentId={id}/>}{isDocument&&allowed('RETENTION_REVIEW')&&<DocumentTransferNotice documentId={id}/>}{isDocument&&allowed('RETENTION_REVIEW')&&<DocumentSamplingNotice documentId={id}/>}{allowed('RETENTION_REVIEW')&&<RetentionPanel documentId={id} dossierId={isDocument ? (e as RecordDocument).dossierId : null} businessStatus={e.businessStatus} onDocumentChanged={q.refresh}/>}{allowed('LEGAL_HOLD_MANAGE')&&<LegalHoldsPanel documentId={id} institutionId={managing.institutionId} departmentId={managing.departmentId}/>} {isDocument&&(allowed('DISSEMINATION_READ')||allowed('DISSEMINATION_MANAGE'))&&<ArkPanel objectType="DOCUMENT" objectId={id} institutionId={managing.institutionId} canManage={allowed('DISSEMINATION_MANAGE')}/>} {isDocument&&allowed('PRESERVATION_EVENT_READ')&&<DocumentPremisPanel documentId={id} reference={e.reference} canManage={allowed('PRESERVATION_EVENT_MANAGE')} canExport={allowed('PRESERVATION_PACKAGE_EXPORT')}/>} {allowed('HERITAGE_READ',true)&&<HeritagePanel documentId={id}/>}</>}
       {current==='history'&&allowed('AUDIT_READ',true)&&<AuditPanel objectType={isDocument?'DOCUMENT':'DOSSIER'} objectId={id}/>}
       </section>
-      {creatingChild&&<RecordForm kind="dossiers" parent={e as Dossier} onClose={()=>setCreatingChild(false)} onCreated={data=>{setCreatingChild(false);navigate('/app/dossiers/'+data.id);}}/>}
+      {creatingChild&&<RecordForm parent={e as Dossier} onClose={()=>setCreatingChild(false)} onCreated={data=>{setCreatingChild(false);navigate('/app/dossiers/'+data.id);}}/>}
       {reclassifying&&<ReclassifyDialog documentId={id} institutionId={e.institutionId} currentNodeId={isDocument?(e as RecordDocument).classificationNodeId:null} onClose={()=>setReclassifying(false)} onSuccess={q.refresh}/>}
     </RecordWorkspaceProvider>;
 }

@@ -1,0 +1,11 @@
+.add-what { margin: 0 0 10px; }
+.add-what span { margin-left: 6px; color: #5b6675; }
+.add-steps { list-style: none; margin: 8px 0 14px; padding: 0; display: grid; gap: 8px; }
+.add-steps li { display: flex; align-items: center; gap: 10px; }
+.add-steps .is-done { color: #1d6b4a; }
+.add-steps .is-failed { color: #b42318; font-weight: 600; }
+.add-steps .is-active { font-weight: 600; }
+.add-steps .is-todo { color: #5b6675; }
+.add-dot { width: 8px; height: 8px; margin: 0 4px; border-radius: 50%; background: #c3ccd8; flex: none; }
+.add-validate { display: flex; align-items: flex-start; gap: 8px; }
+.add-validate input { margin-top: 3px; }

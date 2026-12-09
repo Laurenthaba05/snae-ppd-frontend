@@ -218,7 +218,7 @@ it('la structure du dossier se modifie avec un motif : producteur, dates extrêm
 it('créer un sous-dossier : le parent est nommé, son institution est figée, la confidentialité ne descend pas, le parent part dans la requête', async () => {
     fixture.records.command.mockResolvedValue({ id: 'nouveau' });
     const created = vi.fn();
-    render(<RecordForm kind="dossiers" parent={dossier({ confidentiality: 'CONFIDENTIEL', level: 2 })} onClose={() => {}} onCreated={created} />);
+    render(<RecordForm parent={dossier({ confidentiality: 'CONFIDENTIEL', level: 2 })} onClose={() => {}} onCreated={created} />);
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Créer un sous-dossier')).toBeTruthy();
     expect(within(dialog).getByText(/DOS-2026-001 · Dossier du personnel/)).toBeTruthy();
@@ -241,7 +241,7 @@ it('créer un sous-dossier : le parent est nommé, son institution est figée, l
 
 it('un dossier simple n’envoie pas de parent', async () => {
     fixture.records.command.mockResolvedValue({ id: 'nouveau' });
-    render(<RecordForm kind="dossiers" onClose={() => {}} onCreated={() => {}} />);
+    render(<RecordForm onClose={() => {}} onCreated={() => {}} />);
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Créer un dossier')).toBeTruthy();
     expect(within(dialog).queryByText(/Sous-dossier de/)).toBeNull();
@@ -261,7 +261,7 @@ it('un sous-dossier propose la référence suivante du modèle de son institutio
     fixture.codification.check.mockResolvedValue({ conform: true, mode: 'INDICATIF', pattern: '{contenant}/001', example: null, message: null });
     fixture.codification.proposal.mockResolvedValue({ code: 'DOS-2026-001/004', counter: 4, pattern: '{contenant}/001', mode: 'INDICATIF' });
     fixture.records.command.mockResolvedValue({ id: 'nouveau' });
-    render(<RecordForm kind="dossiers" parent={dossier()} onClose={() => {}} onCreated={() => {}} />);
+    render(<RecordForm parent={dossier()} onClose={() => {}} onCreated={() => {}} />);
     const dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByText('Modèle de l’institution : {contenant}/001 (indicatif).')).toBeTruthy();
     expect(fixture.codification.model).toHaveBeenCalledWith('DOSSIER', INST, expect.anything(), null);
@@ -274,17 +274,6 @@ it('un sous-dossier propose la référence suivante du modèle de son institutio
     fireEvent.submit(dialog.querySelector('form')!);
     await waitFor(() => expect(fixture.records.command).toHaveBeenCalled());
     expect(fixture.records.command.mock.calls[0]![1]).toMatchObject({ reference: 'DOS-2026-001/004', parentId: DOS });
-});
-
-it('un document est codifié par le modèle des documents de son institution', async () => {
-    fixture.codification = { model: vi.fn(), check: vi.fn(), proposal: vi.fn() };
-    fixture.codification.model.mockResolvedValue(null);
-    render(<RecordForm kind="documents" onClose={() => {}} onCreated={() => {}} />);
-    const dialog = await screen.findByRole('dialog');
-    await waitFor(() => expect(fixture.codification!.model).toHaveBeenCalledWith('DOCUMENT', INST, expect.anything(), null));
-    expect(within(dialog).queryByRole('button', { name: 'Proposer la prochaine référence' })).toBeNull();
-    fireEvent.change(within(dialog).getByLabelText(/^Cote ou référence/), { target: { value: 'LIBRE-1' } });
-    expect((within(dialog).getByLabelText(/^Cote ou référence/) as HTMLInputElement).value).toBe('LIBRE-1');
 });
 
 it('parcourt les documents après les vingt premiers et réinitialise la page pour un autre dossier', async () => {

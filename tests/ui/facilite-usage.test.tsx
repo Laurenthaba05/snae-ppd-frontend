@@ -18,7 +18,6 @@ vi.mock('../../src/ui/ReferencePicker', () => ({ ReferencePicker: () => null }))
 vi.mock('../../src/ui/InstitutionChoice', () => ({ InstitutionChoice: () => null }));
 import { navigate } from '../../src/ui/navigation';
 import { HomeView } from '../../src/pages/Dashboard';
-import { RecordForm, titleFromFile } from '../../src/pages/RecordForm';
 import { RecordCatalogPage } from '../../src/pages/Records';
 
 const empty = { items: [], page: 0, size: 20, hasMore: false };
@@ -66,39 +65,6 @@ it('sans le droit de créer, « ?nouveau=1 » n’ouvre rien', async () => {
     render(<RecordCatalogPage kind="dossiers" />);
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/app/dossiers', { replace: true }));
     expect(screen.queryByRole('dialog')).toBeNull();
-});
-
-it('le titre proposé vient du nom du fichier, sans extension ni tirets bas', () => {
-    expect(titleFromFile('Rapport_annuel__2025.pdf')).toBe('Rapport annuel 2025');
-    expect(titleFromFile('Décision du conseil.docx')).toBe('Décision du conseil');
-    expect(titleFromFile('sans-extension')).toBe('sans-extension');
-});
-
-it('choisir un fichier remplit le titre, sans jamais remplacer un titre saisi', async () => {
-    render(<RecordForm kind="documents" onClose={() => {}} onCreated={() => {}} />);
-    const dialog = await screen.findByRole('dialog');
-    const file = within(dialog).getByLabelText(/^Fichier/) as HTMLInputElement;
-    const title = within(dialog).getByLabelText(/^Titre/) as HTMLInputElement;
-    const pick = (name: string) => fireEvent.change(file, { target: { files: [new File(['x'], name)] } });
-    pick('Note_de_service.pdf');
-    expect(title.value).toBe('Note de service');
-    pick('Autre_note.pdf');                                   // le titre était proposé : il suit le nouveau fichier
-    expect(title.value).toBe('Autre note');
-    fireEvent.change(title, { target: { value: 'Mon titre' } });
-    pick('Troisieme.pdf');                                    // le titre a été saisi : on le garde
-    expect(title.value).toBe('Mon titre');
-});
-
-it('le formulaire montre d’abord l’essentiel : le fichier en tête, le reste dans « Informations complémentaires »', async () => {
-    render(<RecordForm kind="documents" onClose={() => {}} onCreated={() => {}} />);
-    const dialog = await screen.findByRole('dialog');
-    const more = within(dialog).getByText('Informations complémentaires').closest('details') as HTMLDetailsElement;
-    expect(more.open).toBe(false);
-    for (const label of [/^Origine/, /^Date du document/, /^Description/, /^Rubrique du plan de classement/]) expect(more.contains(within(dialog).getByLabelText(label, { selector: 'input,select,textarea' }))).toBe(true);
-    for (const label of [/^Titre/, /^Confidentialité/]) expect(more.contains(within(dialog).getByLabelText(label, { selector: 'input,select' }))).toBe(false);
-    const inputs = Array.from(dialog.querySelectorAll('form input, form select'));
-    expect((inputs[0] as HTMLInputElement).type).toBe('file');
-    expect(dialog.textContent).toContain('Texte, image, son ou vidéo : tous les formats sont acceptés.');
 });
 
 it('« Voir mes tâches » mène à la boîte des tâches, et aucun lien ne promet ce qui n’existe pas', () => {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSession } from '../auth/session';
 import { ErrorNotice, Field, useResource } from './components';
 import { useDebounced } from './search';
@@ -8,8 +8,10 @@ import type { CodificationCheck, CodificationKind, CodificationModel } from '../
  * Le champ « référence » d'un document, d'un dossier ou d'une notice, guidé par le modèle de codification de l'institution : le modèle est rappelé sous le champ, un bouton propose
  * la référence suivante, et ce qu'on saisit est comparé au modèle. Sans modèle (ou sans client de codification, en démonstration), c'est un champ libre, comme avant.
  * Un modèle **obligatoire** signale l'écart comme une erreur (le serveur refusera la création) ; un modèle **indicatif** le signale seulement.
+ * Avec `autoPropose`, la référence suivante est proposée d'elle-même, puis suit le contexte (institution, dossier, rubrique)
+ * tant que la personne n'y a pas touché.
  */
-export function CodeField({ kind, institutionId, departmentId = null, parentId = null, classementId = null, value, onChange, label, maxLength, disabled = false }: {
+export function CodeField({ kind, institutionId, departmentId = null, parentId = null, classementId = null, value, onChange, label, maxLength, disabled = false, autoPropose = false }: {
     kind: CodificationKind;
     institutionId: string;
     departmentId?: string | null;
@@ -22,6 +24,7 @@ export function CodeField({ kind, institutionId, departmentId = null, parentId =
     label: string;
     maxLength: number;
     disabled?: boolean;
+    autoPropose?: boolean;
 }) {
     const { codification, epoch } = useSession();
     const active = !!codification && !!institutionId;
@@ -33,6 +36,21 @@ export function CodeField({ kind, institutionId, departmentId = null, parentId =
         `code-check:${kind}:${institutionId}:${departmentId}:${parentId}:${classementId}:${typed}:${model?.version ?? 0}:${epoch}`);
     const [proposing, setProposing] = useState(false);
     const [error, setError] = useState<unknown>(null);
+    // la dernière référence proposée d'elle-même : tant que le champ la porte (ou est vide), la personne n'a rien saisi
+    const proposed = useRef('');
+    const hasModel = !!model;
+    // ce que la proposition lit au moment où elle part : le champ ne la relance pas à chaque frappe
+    const latest = useRef({ value, onChange, disabled });
+    latest.current = { value, onChange, disabled };
+    useEffect(() => {
+        const { value: typedNow, disabled: locked } = latest.current;
+        if (!autoPropose || !hasModel || !codification || locked || (typedNow !== '' && typedNow !== proposed.current)) return;
+        let alive = true;
+        codification.proposal(kind, institutionId, parentId, classementId, undefined, departmentId)
+            .then(next => { if (alive) { proposed.current = next.code; latest.current.onChange(next.code); } })
+            .catch(() => { /* le bouton « Proposer la prochaine référence » reste là, et dit l'erreur */ });
+        return () => { alive = false; };
+    }, [autoPropose, hasModel, model?.version, codification, kind, institutionId, departmentId, parentId, classementId]);
     const propose = async () => {
         if (!codification || proposing) return;
         setProposing(true); setError(null);
