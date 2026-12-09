@@ -6,7 +6,7 @@ const DOC = '80f0f431-a8f1-4da0-b0b2-bbca91b9a739';
 const VERSION = '2ac1113f-4d8b-4558-9bee-b445c8365b51';
 const fixture = vi.hoisted(() => ({
     epoch: 1, me: null as unknown, allowed: new Set<string>(),
-    records: { versions: vi.fn(), command: vi.fn(), ingestions: vi.fn() }
+    records: { versions: vi.fn(), files: vi.fn(), command: vi.fn(), ingestions: vi.fn() }
 }));
 vi.mock('../../src/auth/session', () => ({ useSession: () => fixture }));
 vi.mock('../../src/core/policy', () => ({ can: (_me: unknown, code: string) => fixture.allowed.has(code) }));
@@ -19,6 +19,7 @@ beforeEach(() => {
     fixture.allowed = new Set(['FILE_INGEST', 'VERSION_SEAL', 'DOCUMENT_VERSION_CREATE']);
     for (const fn of Object.values(fixture.records)) fn.mockReset();
     fixture.records.versions.mockResolvedValue([version]);
+    fixture.records.files.mockResolvedValue([]);        // les fichiers de la version courante se lisent d'emblée
     fixture.records.ingestions.mockResolvedValue({ items: [], nextCursor: null });
 });
 

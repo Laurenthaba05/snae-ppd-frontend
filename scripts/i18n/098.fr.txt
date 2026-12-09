@@ -1,0 +1,22 @@
+1	Afficher les détails techniques
+2	Ajouter un fichier
+3	Ajoutez le fichier
+4	Ce document n’a pas encore de fichier. Déposez-le pour pouvoir le valider, puis le terminer.
+5	Cette étape revient à une personne habilitée.
+6	Document terminé
+7	Le contrôle antivirus a refusé un fichier. Écartez-le, puis déposez-en un autre.
+8	Le contrôle antivirus prend quelques secondes. La page se met à jour toute seule.
+9	Le document est clos : il ne se modifie plus.
+10	Le document est clos : il ne se modifie plus. Il reste à vérifier son échéance de conservation.
+11	Le fichier est en cours de contrôle
+12	Le fichier est sain. Validez-le pour confirmer que c’est le bon fichier.
+13	Le fichier est validé. En terminant, le document est scellé puis clos : il ne se modifie plus.
+14	Masquer les détails techniques
+15	Plusieurs fichiers attendent leur validation. Validez-les depuis la liste.
+16	Prochaine étape
+17	Terminez le document
+18	Un fichier est refusé
+19	Validez le fichier
+20	Validez les fichiers
+21	Voir la conservation
+22	Voir le détail

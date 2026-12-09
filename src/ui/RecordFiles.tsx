@@ -18,10 +18,11 @@ import { can } from '../core/policy';
 import { ApiError } from '../core/http';
 import { ingestionMessage, sealHint } from '../core/ingestion';
 import { timestampFailure } from '../core/timestamp';
-import { fileIsReadable } from '../core/file-content';
+import { awaitsValidation, fileIsReadable } from '../core/file-content';
 import { FileContentDialog } from './FileContentDialog';
 import { IngestionHistory } from './IngestionHistory';
 import { UploadProgressBar } from './UploadProgressBar';
+import { useTechnicalDetails } from './useTechnicalDetails';
 import { useLeaveWarning } from './useLeaveWarning';
 import { DocumentLifecycleBox } from './DocumentLifecycleBox';
 import type { StepAction } from '../core/lifecycle';
@@ -244,9 +245,11 @@ export function PreservationEventListPage() {
     </>;
 }
 
-function FilesRow({ files, editable, onChanged }: {
+function FilesRow({ files, editable, technical, onChanged }: {
     files: DocumentFile[];
     editable: boolean;
+    /** Les colonnes et gestes d'archiviste (type, rôle, analyse, intégrité…) sont affichés. */
+    technical: boolean;
     onChanged: () => void;
 }) {
     const { me, records, digitization } = useSession();
@@ -283,15 +286,38 @@ function FilesRow({ files, editable, onChanged }: {
         catch (err) { setError(err); }
         finally { setChecking(null); }
     };
-    return <>{Boolean(error) && <ErrorNotice error={error}/>}{files.length ? <div className="table-scroll"><table><thead><tr><th>Fichier</th><th>Type</th><th>Rôle</th><th>Taille</th><th>Analyse</th><th>État</th><th>Intégrité</th><th>Actions</th></tr></thead><tbody>
-        {files.map(f => <tr key={f.id}><td>{f.originalFilename}{f.master && <small>Maître de conservation</small>}</td><td><code>{f.mediaType}</code></td><td><Badge value={f.role}/></td><td>{formatBytes(f.size)}</td><td><Badge value={f.scanStatus}/></td><td><Badge value={f.state} label={f.state === 'REJETE' ? 'Écarté' : undefined}/>{f.state === 'QUARANTINED' && f.scanStatus === 'CLEAN' && <small>Validation requise</small>}</td><td><IntegrityCell check={integrity[f.id]}/></td><td><div className="table-actions">
-            {editable && f.state === 'QUARANTINED' && f.scanStatus === 'CLEAN' && !f.validatedAt && canValidate && <button className="btn small secondary" onClick={() => validate(f.id)} disabled={busy !== null}>{busy === f.id ? 'Validation…' : f.role === 'MAITRE_CONSERVATION' ? 'Valider comme maître' : 'Valider le fichier'}</button>}
-            {editable && canIngest && !f.validatedAt && !f.master && (f.state === 'QUARANTINED' || f.state === 'PENDING_SCAN') && <button className="btn small secondary" onClick={() => setAside(f)} disabled={busy !== null}>Écarter</button>}
-            {fileIsReadable(f) && canReadContent && !integrity[f.id]?.blocked && <><button className="btn small primary" onClick={() => setOpened({ file: f, preview: true })}>Consulter</button><button className="btn small secondary" onClick={() => setOpened({ file: f, preview: false })}>Télécharger</button></>}
-            {canCheck && <button className="btn small secondary" onClick={() => verify(f.id)} disabled={checking !== null}>{checking === f.id ? 'Vérification…' : 'Vérifier l’intégrité'}</button>}
-            {canReadPreservation && <button className="btn small secondary" onClick={() => setPreservationFile(f.id)}>Conservation</button>}
-            {canReadImage && isImageFile(f.mediaType) && <button className="btn small secondary" onClick={() => setImageFile(f)}>Caractéristiques</button>}
-            {canReadImage && isPdfFile(f.mediaType) && <button className="btn small secondary" onClick={() => setPdfFile(f)}>PDF/A</button>}
+    const validateLabel = (f: DocumentFile) =>
+        busy === f.id ? 'Validation…' : f.role === 'MAITRE_CONSERVATION' ? 'Valider comme maître' : 'Valider le fichier';
+    const stateLabel = (f: DocumentFile) => f.state === 'REJETE' ? 'Écarté' : awaitsValidation(f) ? 'À valider' : undefined;
+    return <>{Boolean(error) && <ErrorNotice error={error}/>}{files.length ? <div className="table-scroll"><table><thead><tr>
+        <th>Fichier</th>{technical && <><th>Type</th><th>Rôle</th></>}<th>Taille</th>{technical && <th>Analyse</th>}<th>État</th>
+        {technical && <th>Intégrité</th>}<th>Actions</th>
+    </tr></thead><tbody>
+        {files.map(f => <tr key={f.id}>
+            <td>{f.originalFilename}{f.master && <small>Maître de conservation</small>}</td>
+            {technical && <><td><code>{f.mediaType}</code></td><td><Badge value={f.role}/></td></>}
+            <td>{formatBytes(f.size)}</td>
+            {technical && <td><Badge value={f.scanStatus}/></td>}
+            <td><Badge value={f.state} label={stateLabel(f)}/>
+                {!technical && f.state !== 'REJETE' && f.scanStatus !== 'CLEAN' && <Badge value={f.scanStatus}/>}</td>
+            {technical && <td><IntegrityCell check={integrity[f.id]}/></td>}
+            <td><div className="table-actions">
+                {editable && awaitsValidation(f) && canValidate && <button className="btn small primary" disabled={busy !== null}
+                    onClick={() => validate(f.id)}>{validateLabel(f)}</button>}
+                {editable && canIngest && !f.validatedAt && !f.master && (f.state === 'QUARANTINED' || f.state === 'PENDING_SCAN') &&
+                    <button className="btn small secondary" onClick={() => setAside(f)} disabled={busy !== null}>Écarter</button>}
+                {fileIsReadable(f) && canReadContent && !integrity[f.id]?.blocked && <>
+                    <button className="btn small primary" onClick={() => setOpened({ file: f, preview: true })}>Consulter</button>
+                    <button className="btn small secondary" onClick={() => setOpened({ file: f, preview: false })}>Télécharger</button>
+                </>}
+                {technical && canCheck && <button className="btn small secondary" onClick={() => verify(f.id)} disabled={checking !== null}>
+                    {checking === f.id ? 'Vérification…' : 'Vérifier l’intégrité'}</button>}
+                {technical && canReadPreservation &&
+                    <button className="btn small secondary" onClick={() => setPreservationFile(f.id)}>Conservation</button>}
+                {technical && canReadImage && isImageFile(f.mediaType) &&
+                    <button className="btn small secondary" onClick={() => setImageFile(f)}>Caractéristiques</button>}
+                {technical && canReadImage && isPdfFile(f.mediaType) &&
+                    <button className="btn small secondary" onClick={() => setPdfFile(f)}>PDF/A</button>}
         </div></td></tr>)}
     </tbody></table></div> : <Empty title="Aucun fichier enregistré pour cette version" icon="document"/>}
     {aside && <SetAsideDialog file={aside} onClose={() => setAside(null)} onDone={() => { setAside(null); onChanged(); }}/>}
@@ -301,11 +327,17 @@ function FilesRow({ files, editable, onChanged }: {
     {pdfFile && <PdfaDialog fileId={pdfFile.id} fileName={pdfFile.originalFilename} onClose={() => setPdfFile(null)}/>}</>;
 }
 
-function VersionFilesRow({ version, revision, onChanged }: { version: DocumentVersion; revision: number; onChanged: () => void }) {
+function VersionFilesRow({ version, revision, technical, columns, onChanged }: {
+    version: DocumentVersion;
+    revision: number;
+    technical: boolean;
+    columns: number;
+    onChanged: () => void;
+}) {
     const { records, epoch } = useSession();
     const q = useResource(s => records!.files(version.id, s), JSON.stringify(['files', version.id, revision, epoch]));
-    return <tr><td colSpan={6}><div className="section-heading"><h4>Fichiers de la version {version.number}</h4><button className="btn small secondary" onClick={q.refresh} disabled={q.loading}>Actualiser les fichiers</button></div>
-        {q.loading ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh}/> : <FilesRow files={q.data!} editable={!version.sealed} onChanged={() => { q.refresh(); onChanged(); }}/>}</td></tr>;
+    return <tr><td colSpan={columns}><div className="section-heading"><h4>Fichiers de la version {version.number}</h4><button className="btn small secondary" onClick={q.refresh} disabled={q.loading}>Actualiser les fichiers</button></div>
+        {q.loading ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh}/> : <FilesRow files={q.data!} editable={!version.sealed} technical={technical} onChanged={() => { q.refresh(); onChanged(); }}/>}</td></tr>;
 }
 
 export function VersionsPanel({ documentId, goTo }: { documentId: string; goTo?: (tab: string) => void }) {
@@ -315,6 +347,7 @@ export function VersionsPanel({ documentId, goTo }: { documentId: string; goTo?:
     // Le chemin du document ; si le serveur ne le donne pas (plus ancien), le panneau reste comme avant.
     const lifecycleQ = useResource<DocumentLifecycle | null>(s => Promise.resolve().then(() => records!.lifecycle(documentId, s)).catch(() => null), 'lifecycle:' + documentId + epoch);
     const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+    const [technical, setTechnical] = useTechnicalDetails();
     const [fileRevision, setFileRevision] = useState(0);
     const [upload, setUpload] = useState<string | null>(null);
     const [history, setHistory] = useState<string | null>(null);
@@ -344,6 +377,11 @@ export function VersionsPanel({ documentId, goTo }: { documentId: string; goTo?:
     };
     const refreshFiles = (versionId: string) => { setExpanded(prev => ({ ...prev, [versionId]: true })); setFileRevision(prev => prev + 1); lifecycleQ.refresh(); };
     const lifecycle = lifecycleQ.data ?? null;
+    // les fichiers de la version courante sont déjà dépliés : on n'a pas à les chercher
+    const newest = q.data?.reduce<DocumentVersion | null>((last, v) => !last || v.number > last.number ? v : last, null)?.id;
+    const currentId = lifecycle?.version?.id ?? newest;
+    const isOpen = (versionId: string) => expanded[versionId] ?? versionId === currentId;
+    const columns = technical ? 6 : 4;
     const onStep = (action: StepAction) => {
         const versionId = lifecycle?.version?.id;
         if (action === 'UPLOAD' && versionId) setUpload(versionId);
@@ -353,18 +391,18 @@ export function VersionsPanel({ documentId, goTo }: { documentId: string; goTo?:
         else if (action === 'WORKFLOW') goTo?.('workflow');
         else if (action === 'CONSERVATION') goTo?.('preservation');
     };
-    return <section className="panel"><div className="section-heading"><h3>Versions</h3>{canVersion && <button className="btn small secondary" onClick={addVersion} disabled={creatingVersion}>{creatingVersion ? 'Création…' : 'Nouvelle version'}</button>}</div>
+    return <section className="panel"><div className="section-heading"><h3>Versions</h3><div className="table-actions"><button className="btn small secondary" aria-pressed={technical} onClick={() => setTechnical(!technical)}>{technical ? 'Masquer les détails techniques' : 'Afficher les détails techniques'}</button>{canVersion && <button className="btn small secondary" onClick={addVersion} disabled={creatingVersion}>{creatingVersion ? 'Création…' : 'Nouvelle version'}</button>}</div></div>
         {canVersion && <Field label="Commentaire de la nouvelle version" wide hint="Facultatif : explique le contenu ou le motif de cette version."><textarea aria-label="Commentaire de la nouvelle version" value={versionComment} onChange={e => setVersionComment(e.target.value)} maxLength={2000} disabled={creatingVersion} /></Field>}
         {lifecycle?.destroyed && <DocumentTombstone documentId={documentId}/>}
         {lifecycle && <DocumentLifecycleBox lifecycle={lifecycle} busy={sealing !== null || creatingVersion} onAction={onStep}
             can={{ UPLOAD: canUpload, INGESTIONS: canUpload, SEAL: canSeal, NEW_VERSION: canVersion, WORKFLOW: goTo !== undefined, CONSERVATION: goTo !== undefined }} />}
-        {q.loading ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh}/> : q.data!.length ? <div className="table-scroll"><table><thead><tr><th>Numéro</th><th>État</th><th>Scellée</th><th>Empreinte</th><th>Horodatage RFC 3161</th><th>Actions</th></tr></thead><tbody>{q.data!.map(v =>
-            <React.Fragment key={v.id}><tr><td>v{v.number}{v.comment && <small className="cell-sub">{v.comment}</small>}</td><td><Badge value={v.state}/></td><td>{v.sealed ? <Badge value="VALIDEE"/> : '—'}</td><td>{v.sealedHash ? <CopyId value={v.sealedHash}/> : '—'}</td><td>{v.sealed && <VersionTimestampCell versionId={v.id}/>}</td><td><div className="table-actions">
-                <button className="btn small secondary" aria-expanded={!!expanded[v.id]} onClick={() => setExpanded(prev => ({ ...prev, [v.id]: !prev[v.id] }))}>{expanded[v.id] ? 'Masquer les fichiers' : 'Voir les fichiers'}</button>
-                {canUpload && <button className="btn small secondary" onClick={() => setHistory(v.id)}>Suivi de mes dépôts</button>}
+        {q.loading ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh}/> : q.data!.length ? <div className="table-scroll"><table><thead><tr><th>Numéro</th><th>État</th><th>Scellée</th>{technical && <><th>Empreinte</th><th>Horodatage RFC 3161</th></>}<th>Actions</th></tr></thead><tbody>{q.data!.map(v =>
+            <React.Fragment key={v.id}><tr><td>v{v.number}{v.comment && <small className="cell-sub">{v.comment}</small>}</td><td><Badge value={v.state}/></td><td>{v.sealed ? <Badge value="VALIDEE"/> : '—'}</td>{technical && <><td>{v.sealedHash ? <CopyId value={v.sealedHash}/> : '—'}</td><td>{v.sealed && <VersionTimestampCell versionId={v.id}/>}</td></>}<td><div className="table-actions">
+                <button className="btn small secondary" aria-expanded={isOpen(v.id)} onClick={() => setExpanded(prev => ({ ...prev, [v.id]: !isOpen(v.id) }))}>{isOpen(v.id) ? 'Masquer les fichiers' : 'Voir les fichiers'}</button>
+                {technical && canUpload && <button className="btn small secondary" onClick={() => setHistory(v.id)}>Suivi de mes dépôts</button>}
                 {canUpload && !v.sealed && <button className="btn small primary" onClick={() => setUpload(v.id)}>Téléverser un fichier</button>}
                 {canSeal && !v.sealed && <button className="btn small warning" onClick={() => seal(v.id)} disabled={sealing !== null || sealBlocked(lifecycle, v.id)} title={sealBlocked(lifecycle, v.id) ? 'Pas encore possible : voir « Du brouillon à la conservation » ci-dessus.' : undefined}>{sealing === v.id ? 'Scellement…' : 'Sceller'}</button>}
-            </div></td></tr>{expanded[v.id] && <VersionFilesRow version={v} revision={fileRevision} onChanged={lifecycleQ.refresh}/>}</React.Fragment>)}</tbody></table></div> : <Empty title="Aucune version enregistrée" icon="document"/>}
+            </div></td></tr>{isOpen(v.id) && <VersionFilesRow version={v} revision={fileRevision} technical={technical} columns={columns} onChanged={lifecycleQ.refresh}/>}</React.Fragment>)}</tbody></table></div> : <Empty title="Aucune version enregistrée" icon="document"/>}
         {Boolean(error) && <ErrorNotice error={error}/>}
         {(() => {
             const hint = error instanceof ApiError ? sealHint(error.code) : null;

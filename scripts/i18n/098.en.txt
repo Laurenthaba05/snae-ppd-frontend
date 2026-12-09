@@ -1,0 +1,22 @@
+1	Show technical details
+2	Add a file
+3	Add the file
+4	This document has no file yet. Upload it so it can be validated, then finished.
+5	This step is for an authorised person.
+6	Document finished
+7	The antivirus check refused a file. Set it aside, then upload another one.
+8	The antivirus check takes a few seconds. The page updates by itself.
+9	The document is closed: it can no longer be changed.
+10	The document is closed: it can no longer be changed. Its retention deadline still needs to be checked.
+11	The file is being checked
+12	The file is clean. Validate it to confirm it is the right file.
+13	The file is validated. When you finish, the document is sealed and then closed: it can no longer be changed.
+14	Hide technical details
+15	Several files are waiting to be validated. Validate them from the list.
+16	Next step
+17	Finish the document
+18	A file is refused
+19	Validate the file
+20	Validate the files
+21	See retention
+22	See the detail

@@ -36,9 +36,31 @@ beforeEach(() => {
     fixture.classification.nodes.mockReset().mockResolvedValue([{ id: NODE, code: 'A1', libelle: 'Gouvernance', statut: 'ACTIF', institutionId: null }]);
 });
 
+it('les fichiers de la version courante sont déjà dépliés ; un fichier sain et neuf se lit « À valider », pas « En quarantaine »', async () => {
+    render(<VersionsPanel documentId={DOC} />);
+    expect(await screen.findByText('erreur.pdf')).toBeTruthy();                // sans avoir cliqué sur « Voir les fichiers »
+    expect(screen.getByText('À valider')).toBeTruthy();
+    expect(screen.queryByText('En quarantaine')).toBeNull();
+    expect(screen.queryByText('Validation requise')).toBeNull();
+    // les colonnes d'archiviste sont repliées ; le dépliant se referme et se rouvre
+    expect(screen.queryByRole('columnheader', { name: 'Intégrité' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Vérifier l’intégrité' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Masquer les fichiers' }));
+    expect(screen.queryByText('erreur.pdf')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Voir les fichiers' }));
+    expect(await screen.findByText('erreur.pdf')).toBeTruthy();
+});
+
+it('un fichier encore en analyse ne se dit pas « À valider » : l’état de l’analyse se lit à côté', async () => {
+    fixture.records.files.mockResolvedValue([file('neuf', { state: 'PENDING_SCAN', scanStatus: 'PENDING_SCAN' })]);
+    render(<VersionsPanel documentId={DOC} />);
+    expect(await screen.findByText('neuf.pdf')).toBeTruthy();
+    expect(screen.queryByText('À valider')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Valider le fichier' })).toBeNull();
+});
+
 it('un fichier non validé s’écarte avec un motif, et les étapes sont relues', async () => {
     render(<VersionsPanel documentId={DOC} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Voir les fichiers' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Écarter' }));
     const dialog = screen.getByRole('dialog');
     const confirm = within(dialog).getByRole('button', { name: /Écarter/ }) as HTMLButtonElement;
@@ -53,7 +75,6 @@ it('un fichier non validé s’écarte avec un motif, et les étapes sont relues
 
 it('valider un fichier relit aussi les étapes : le bouton « Sceller » suit sans recharger la page', async () => {
     render(<VersionsPanel documentId={DOC} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Voir les fichiers' }));
     const before = fixture.records.lifecycle.mock.calls.length;
     fireEvent.click(await screen.findByRole('button', { name: 'Valider le fichier' }));
     await waitFor(() => expect(fixture.records.lifecycle.mock.calls.length).toBeGreaterThan(before));
@@ -62,7 +83,6 @@ it('valider un fichier relit aussi les étapes : le bouton « Sceller » suit sa
 it('un fichier validé ou écarté ne se propose plus à écarter', async () => {
     fixture.records.files.mockResolvedValue([file('valide', { state: 'VALIDE', validatedAt: '2026-12-04T10:00:00Z' }), file('ecarte', { state: 'REJETE' })]);
     render(<VersionsPanel documentId={DOC} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Voir les fichiers' }));
     expect(await screen.findByText('Écarté')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Écarter' })).toBeNull();
 });

@@ -34,6 +34,11 @@ export function usesStreaming(file: Pick<DocumentFile, 'mediaType' | 'size'>, pr
     return (preview && streamKind(file.mediaType) !== null) || !Number.isSafeInteger(file.size) || file.size > MEMORY_LIMIT_BYTES;
 }
 
+/** Un fichier sain, déposé et pas encore validé : c'est à la personne de dire que c'est le bon. */
+export function awaitsValidation(file: Pick<DocumentFile, 'state' | 'scanStatus' | 'validatedAt'>): boolean {
+    return file.state === 'QUARANTINED' && file.scanStatus === 'CLEAN' && !file.validatedAt;
+}
+
 export function fileIsReadable(file: Pick<DocumentFile, 'state' | 'validatedAt'>): boolean {
     return !!file.validatedAt && (file.state === 'VALIDE' || file.state === 'ARCHIVE');
 }

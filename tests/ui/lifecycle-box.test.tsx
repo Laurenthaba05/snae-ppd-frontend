@@ -6,7 +6,7 @@ const DOC = '80f0f431-a8f1-4da0-b0b2-bbca91b9a739';
 const VERSION = '2ac1113f-4d8b-4558-9bee-b445c8365b51';
 const fixture = vi.hoisted(() => ({
     epoch: 1, me: null as unknown, allowed: new Set<string>(),
-    records: { versions: vi.fn(), command: vi.fn(), ingestions: vi.fn(), lifecycle: vi.fn(), timestamp: vi.fn(), createTimestamp: vi.fn() }
+    records: { versions: vi.fn(), files: vi.fn(), command: vi.fn(), ingestions: vi.fn(), lifecycle: vi.fn(), timestamp: vi.fn(), createTimestamp: vi.fn() }
 }));
 vi.mock('../../src/auth/session', () => ({ useSession: () => fixture }));
 vi.mock('../../src/core/policy', () => ({ can: (_me: unknown, code: string) => fixture.allowed.has(code) }));
@@ -21,6 +21,7 @@ beforeEach(() => {
     fixture.allowed = new Set(['FILE_INGEST', 'VERSION_SEAL', 'DOCUMENT_VERSION_CREATE']);
     for (const fn of Object.values(fixture.records)) fn.mockReset();
     fixture.records.versions.mockResolvedValue([version]);
+    fixture.records.files.mockResolvedValue([]);        // les fichiers de la version courante se lisent d'emblée
     fixture.records.ingestions.mockResolvedValue({ items: [], nextCursor: null });
     fixture.records.lifecycle.mockResolvedValue(lifecycle());
 });
@@ -95,6 +96,7 @@ it('l’horodatage qualifié désactivé sur le serveur est expliqué, sans bloq
     fixture.records.timestamp.mockRejectedValue(new ApiError(404, 'NOT_FOUND', 'Ressource indisponible ou non autorisée.'));
     fixture.records.createTimestamp.mockRejectedValue(new ApiError(503, 'TIMESTAMPING_NOT_CONFIGURED', 'Le service est momentanément indisponible.'));
     render(<VersionsPanel documentId={DOC} goTo={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Afficher les détails techniques' }));   // l'horodatage est un détail technique
     fireEvent.click(await screen.findByRole('button', { name: 'Horodater' }));
     expect(await screen.findByText(/L’horodatage qualifié n’est pas activé sur ce serveur/)).toBeTruthy();
     expect(screen.getByText(/Ce n’est pas nécessaire pour clore le document/)).toBeTruthy();
@@ -107,4 +109,25 @@ it('face à un serveur plus ancien, aucun encart n’apparaît et le panneau res
     render(<VersionsPanel documentId={DOC} goTo={vi.fn()} />);
     expect(await screen.findByRole('button', { name: 'Sceller' })).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Du brouillon à la conservation' })).toBeNull();
+});
+
+it('l’empreinte et l’horodatage restent repliés tant que la personne ne demande pas les détails techniques, et son choix est retenu', async () => {
+    localStorage.clear();
+    fixture.allowed = new Set(['FILE_INGEST', 'VERSION_SEAL', 'VERSION_TIMESTAMP', 'DOCUMENT_VERSION_CREATE']);
+    fixture.records.versions.mockResolvedValue([{ ...version, state: 'SCELLEE', sealed: true, sealedHash: 'a'.repeat(64), sealedAt: '2026-10-07T20:00:00Z' }]);
+    fixture.records.lifecycle.mockResolvedValue(lifecycle({ validatedMasters: 1, sealBlockers: [], version: { id: VERSION, number: 1, sealed: true } }));
+    fixture.records.timestamp.mockResolvedValue(null);
+    const view = render(<VersionsPanel documentId={DOC} goTo={vi.fn()} />);
+    await screen.findByRole('button', { name: 'Afficher les détails techniques' });
+    expect(screen.queryByRole('columnheader', { name: 'Empreinte' })).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: 'Horodatage RFC 3161' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Suivi de mes dépôts' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Afficher les détails techniques' }));
+    expect(screen.getByRole('columnheader', { name: 'Empreinte' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Suivi de mes dépôts' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Masquer les détails techniques' }).getAttribute('aria-pressed')).toBe('true');
+    view.unmount();
+    render(<VersionsPanel documentId={DOC} goTo={vi.fn()} />);                       // le choix est retenu pour la prochaine fiche
+    expect(await screen.findByRole('columnheader', { name: 'Empreinte' })).toBeTruthy();
+    localStorage.clear();
 });

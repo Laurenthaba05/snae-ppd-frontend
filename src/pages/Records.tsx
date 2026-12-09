@@ -8,6 +8,8 @@ import { useSession } from '../auth/session';
 import { useWorkspace, RecordWorkspaceProvider } from '../ui/workspace';
 import { navigate, usePath } from '../ui/navigation';
 import { entryCancelled } from '../core/documentCorrection';
+import { ActionsMenu } from '../ui/ActionsMenu';
+import { DocumentNextStep } from '../ui/DocumentNextStep';
 import { DocumentCorrectionButton } from '../ui/DocumentCorrection';
 import { DocumentCorrectionHistory } from '../ui/DocumentCorrectionHistory';
 import { CancelEntryButton } from '../ui/DocumentEntryCancellation';
@@ -110,6 +112,8 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
     const [creatingChild, setCreatingChild] = useState(false);
     // « Mon travail » ouvre la fiche directement sur les fichiers quand c'est là qu'il faut agir
     const [tab,setTab] = useState(()=>new URLSearchParams(location.search).get('onglet')==='fichiers'?'files':'description');
+    // un fichier ajouté ou validé depuis l'en-tête : l'onglet affiché se relit
+    const [revision,setRevision] = useState(0);
     if (q.loading) return <Busy />;
     if (q.error) return <ErrorNotice error={q.error} onRetry={q.refresh}/>;
     const e=q.data!;
@@ -131,6 +135,13 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
       {id:'history',label:'Historique',show:allowed('AUDIT_READ',true)}
     ].filter(x=>x.show);
     const current=available.some(x=>x.id===tab)?tab:'description';
+    // les gestes rares d'un document tiennent derrière « Autres actions » ; le geste à faire maintenant est dans l'en-tête de la fiche
+    const canCorrect=isDocument&&allowed('DOCUMENT_CORRECT');
+    const canCancelEntry=isDocument&&e.businessStatus==='BROUILLON'&&allowed('DOCUMENT_CORRECT');
+    const canReclassify=isDocument&&classificationEditable(e)&&allowed('DOCUMENT_CLASSIFY')&&allowed('CLASSIFICATION_READ');
+    const otherActions=canCorrect||canCancelEntry||canReclassify;
+    const nextRights={ingest:allowed('FILE_INGEST'),validate:allowed('FILE_VALIDATE_MASTER'),
+      finish:allowed('VERSION_SEAL')&&allowed('DOCUMENT_CLOSE'),retention:available.some(x=>x.id==='preservation')};
     const fields:[string,unknown][]=[['Référence interne',e.reference],['Institution',<EntityName kind="institutions" id={e.institutionId}/>],['Département',<EntityName kind="departments" id={e.departmentId}/>],['Statut métier',e.businessStatus],['Classement',<ClassificationName id={e.classificationNodeId} institutionId={e.institutionId}/>],...(isDocument?[
         ['Type documentaire',<DocumentTypeName id={(e as RecordDocument).typeDocumentId}/>],['Dossier',(e as RecordDocument).dossierId?<DossierLink id={(e as RecordDocument).dossierId!}/>:null],['Diffusion',(e as RecordDocument).distributionStatus],['Origine',({ CREE: 'Créé', RECU: 'Reçu', IMPORTE: 'Importé', NUMERISE: 'Numérisé', VERSE: 'Versé' } as Record<string, string>)[(e as RecordDocument).origin ?? ''] ?? (e as RecordDocument).origin],['Institution détentrice',(e as RecordDocument).holderInstitutionId ? <EntityName kind="institutions" id={(e as RecordDocument).holderInstitutionId!}/> : null],['Transféré le',formatDate((e as RecordDocument).transferredAt)]
       ]:[['Ouvert le',formatDate((e as Dossier).openedOn)],['Clos le',formatDate((e as Dossier).closedOn)]]) as [string,unknown][]];
@@ -138,17 +149,20 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
       <button className="back-link" onClick={()=>navigate('/app/'+kind)}>← Retour aux {recordMeta[kind].name.toLowerCase()}</button>
       <PageHead eyebrow="ARCHIVES · FICHE DOCUMENTAIRE" title={e.title} description={e.reference}>
         {!isDocument && <DossierCloseButton dossier={e as Dossier} onChanged={q.refresh} />}
-        {isDocument&&allowed('DOCUMENT_CORRECT')&&<DocumentCorrectionButton documentId={id} onChanged={q.refresh}/>}
-        {isDocument&&e.businessStatus==='BROUILLON'&&allowed('DOCUMENT_CORRECT')&&
-            <CancelEntryButton documentId={id} onChanged={q.refresh}/>}
-        {isDocument&&classificationEditable(e)&&allowed('DOCUMENT_CLASSIFY')&&allowed('CLASSIFICATION_READ')&&<button className="btn secondary" onClick={()=>setReclassifying(true)}>Reclasser</button>}
+        {otherActions&&<ActionsMenu>{close=><>
+          {canCorrect&&<DocumentCorrectionButton documentId={id} onChanged={q.refresh}/>}
+          {canCancelEntry&&<CancelEntryButton documentId={id} onChanged={q.refresh}/>}
+          {canReclassify&&<button className="btn secondary" onClick={()=>{close();setReclassifying(true);}}>Reclasser</button>}
+        </>}</ActionsMenu>}
       </PageHead>
       <div className="f3-status-summary"><span>Cycle archivistique <Badge value={e.archivalStatus}/></span><span>Confidentialité <Badge value={e.confidentiality}/></span></div>
       {cancelled&&<Notice tone="warning">Saisie annulée : cette fiche est gardée pour trace et ne se modifie plus.</Notice>}
       {holder&&<DocumentHolderNotice holderId={holder} transferredAt={(e as RecordDocument).transferredAt}
           manages={can(me,'DOCUMENT_READ',managing)}/>}
+      {isDocument&&!cancelled&&allowed('DOCUMENT_READ')&&<DocumentNextStep document={e as RecordDocument} rights={nextRights}
+          canRead={allowed('FILE_CONTENT_DOWNLOAD')} goTo={setTab} onFilesChanged={()=>setRevision(n=>n+1)} onFinished={q.refresh}/>}
       <Tabs label="Rubriques de la fiche" items={available} value={current} onChange={setTab}/>
-      <section role="tabpanel" id="f3-active-tab-panel" className="f3-tab-panel" aria-label={available.find(x=>x.id===current)?.label}>
+      <section key={revision} role="tabpanel" id="f3-active-tab-panel" className="f3-tab-panel" aria-label={available.find(x=>x.id===current)?.label}>
       {current==='description'&&<>
         <section className="panel f3-preview-description"><div className="section-heading"><h3>Description et contexte</h3>{descriptionEditable(e) && allowed(isDocument ? 'DOCUMENT_DESCRIPTION_UPDATE' : 'DOSSIER_DESCRIPTION_UPDATE') && <RecordDescriptionButton kind={kind} id={id} onChanged={q.refresh} />}</div>{e.description && <p style={{ whiteSpace: 'pre-wrap' }}>{e.description}</p>}{!isDocument && (e as Dossier).subject && <p><strong>Objet : </strong>{(e as Dossier).subject}</p>}<dl className="f3-description-list">{fields.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v===null||v===undefined||v===''?'—':React.isValidElement(v)?v:String(v)}</dd></div>)}</dl><details className="f3-contract-details"><summary>Identifiants techniques</summary><CopyId value={id}/>{isDocument&&<p>Verrou de version : {(e as RecordDocument).versionLock}</p>}</details></section>
         {isDocument&&allowed('DOCUMENT_READ')&&<DocumentCorrectionHistory documentId={id} version={(e as RecordDocument).versionLock}/>}

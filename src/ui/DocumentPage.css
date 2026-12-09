@@ -1,0 +1,18 @@
+/* La page d'un document : la prochaine étape en tête, les gestes rares derrière « Autres actions ». */
+.next-step { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 0 0 16px;
+    padding: 14px 18px; border: 1px solid #e1e7ee; border-left: 6px solid #a6823c; border-radius: 10px; background: #fffaee; }
+.next-step.wait { border-left-color: #7a8795; background: #f6f8fa; }
+.next-step.blocked { border-left-color: #b3402a; background: #fff4f1; }
+.next-step.done { border-left-color: #1d6b4a; background: #f1f8f4; }
+.next-step-text { flex: 1 1 320px; min-width: 0; }
+.next-step-text strong { font-size: 17px; }
+.next-step-text p { margin: 4px 0 0; }
+.next-step-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.next-step-error { flex-basis: 100%; }
+.next-step-file { color: #5b6675; font-size: 13px; }
+
+.actions-menu { position: relative; display: inline-block; }
+.actions-menu-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; display: grid; gap: 4px; min-width: 220px;
+    padding: 6px; background: #fff; border: 1px solid #d6dde6; border-radius: 10px; box-shadow: 0 10px 30px rgba(20, 40, 60, .18); }
+.actions-menu-panel[hidden] { display: none; }
+.actions-menu-panel > .btn { width: 100%; justify-content: flex-start; text-align: left; }
