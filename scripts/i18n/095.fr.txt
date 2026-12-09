@@ -1,0 +1,1 @@
+1	Une fois clos, le document ne se modifie plus.

@@ -4,4 +4,4 @@
 4	Document classification
 5	Reading the document…
 6	Required: this document is not classified yet.
-7	You can finish it. It will have to be classified through “Correct the entry” before permanent archiving.
+7	You can continue. It will have to be classified through “Correct the entry” before permanent archiving.

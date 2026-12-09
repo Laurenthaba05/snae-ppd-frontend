@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 9581 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 9582 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -9178,6 +9178,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Une expression par ligne": "One expression per line",
     "Une fiche validée exige : {n}.": "A validated record requires: {1}.",
     "Une fiche validée exige l’identifiant du service, l’adresse et les horaires": "A validated record requires the service identifier, the address and the opening hours",
+    "Une fois clos, le document ne se modifie plus.": "Once closed, the document can no longer be changed.",
     "Une fois la zone retirée, le lecteur du portail verra de nouveau ce que la page contient à cet endroit.": "Once the area is removed, the portal reader will see again what the page contains at this spot.",
     "Une fois qu’une échéance de conservation est partie de cet événement, il ne peut plus être annulé : vérifiez la date.": "Once a retention due date has started from this event, it can no longer be cancelled: check the date.",
     "Une fonction dit": "A function says",
@@ -9560,7 +9561,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Vous n’avez pas l’habilitation pour ce périmètre. Aucun titre ni extrait n’est affiché.": "You do not have the permission for this scope. No title or excerpt is displayed.",
     "Vous n’avez pas le droit de faire passer ce document (revue de la conservation et proposition de décision).": "You do not have the right to move this document on (preservation review and proposal of a decision).",
     "Vous ne pouvez pas créer de projet dans ce périmètre.": "You cannot create a project in this scope.",
-    "Vous pouvez le terminer. Il faudra le classer par « Corriger la saisie » avant l’archivage définitif.": "You can finish it. It will have to be classified through “Correct the entry” before permanent archiving.",
+    "Vous pouvez continuer. Il faudra le classer par « Corriger la saisie » avant l’archivage définitif.": "You can continue. It will have to be classified through “Correct the entry” before permanent archiving.",
     "Vous pouvez lire les documents communicables.": "You can read the communicable documents.",
     "Vous serez redirigé vers votre fournisseur d’identité.": "You will be redirected to your identity provider.",
     "Vous travaillez dans cette institution : la création lui est rattachée. Pour en choisir une autre, changez d’institution dans le bandeau.": "You are working in this institution: what you create is attached to it. To choose another one, change institution in the header.",

@@ -4,4 +4,4 @@
 4	Classement du document
 5	Lecture du document…
 6	Obligatoire : ce document n’est pas encore classé.
-7	Vous pouvez le terminer. Il faudra le classer par « Corriger la saisie » avant l’archivage définitif.
+7	Vous pouvez continuer. Il faudra le classer par « Corriger la saisie » avant l’archivage définitif.

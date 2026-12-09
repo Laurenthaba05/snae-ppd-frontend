@@ -8,7 +8,7 @@ const INST = '97571d20-3f49-497e-a185-dac22208eb3f';
 const fixture = vi.hoisted(() => ({
     epoch: 1, me: null as unknown, allowed: new Set<string>(),
     retention: { documentEvents: vi.fn(), planning: vi.fn(), schedule: vi.fn(), command: vi.fn(), triggerEvents: vi.fn(), triggerEventTypes: vi.fn() },
-    records: { command: vi.fn(), documentTypes: vi.fn() },
+    records: { command: vi.fn(), documentTypes: vi.fn(), document: vi.fn(), classify: vi.fn() },
     classification: { nodes: vi.fn() },
     api: { get: vi.fn(), list: vi.fn() }
 }));
@@ -33,6 +33,8 @@ beforeEach(() => {
     fixture.records.command.mockResolvedValue({});
     fixture.records.documentTypes.mockResolvedValue([{ id: 't-rapport', code: 'RAPPORT', label: 'Rapport', family: null, status: 'ACTIF' }]);
     fixture.classification.nodes.mockResolvedValue([]);
+    fixture.records.document.mockResolvedValue({ institutionId: INST, departmentId: null, classificationNodeId: 'deja' });
+    fixture.records.classify.mockResolvedValue({});
 });
 
 it('un document en brouillon dit ce qui manque : le document à clore et la règle qui ne s’applique pas', async () => {
@@ -101,3 +103,70 @@ it('après la configuration d’une règle, un message la confirme et la situati
     expect(await screen.findByText(/La règle CONS-10 est active/)).toBeTruthy();
     await waitFor(() => expect(fixture.retention.planning).toHaveBeenCalledTimes(2));
 });
+
+/** « Clore le document » sur un document sans rubrique, avec une rubrique disponible ; le droit de classer est donné ou non. */
+const closeUnfiled = async (mayClassify: boolean, onChanged = vi.fn()) => {
+    if (mayClassify) for (const code of ['DOCUMENT_CLASSIFY', 'CLASSIFICATION_READ']) fixture.allowed.add(code);
+    fixture.records.document.mockResolvedValue({ institutionId: INST, departmentId: null, classificationNodeId: null });
+    fixture.classification.nodes.mockResolvedValue([
+        { id: 'a', institutionId: null, code: 'A', libelle: 'Textes', statut: 'ACTIF', dateDebutValidite: null, dateFinValidite: null },
+    ]);
+    panel('BROUILLON', onChanged);
+    fireEvent.click(await screen.findByRole('button', { name: 'Clore le document' }));
+    return screen.findByRole('dialog');
+};
+const confirmButton = (dialog: HTMLElement) => within(dialog).getByRole('button', { name: 'Clore' }) as HTMLButtonElement;
+
+it('un document déjà classé se clôt d’un clic, sans question', async () => {
+    const onChanged = vi.fn();
+    panel('BROUILLON', onChanged);
+    fireEvent.click(await screen.findByRole('button', { name: 'Clore le document' }));
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(fixture.records.classify).not.toHaveBeenCalled();
+    expect(fixture.records.command).toHaveBeenCalledWith(`/documents/${DOC}/close`, {}, expect.any(String), 'POST');
+});
+
+it('document non classé : le classement est exigé et enregistré avant la clôture', async () => {
+    const onChanged = vi.fn();
+    const dialog = await closeUnfiled(true, onChanged);
+    expect(confirmButton(dialog).disabled).toBe(true);
+    expect(fixture.records.command).not.toHaveBeenCalled();
+    fireEvent.change(within(dialog).getByRole('combobox'), { target: { value: 'a' } });
+    fireEvent.click(confirmButton(dialog));
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(fixture.records.classify).toHaveBeenCalledWith(DOC, 'a', expect.any(String));
+    expect(fixture.records.command).toHaveBeenCalledWith(`/documents/${DOC}/close`, {}, expect.any(String));
+    expect(fixture.records.classify.mock.invocationCallOrder[0]).toBeLessThan(fixture.records.command.mock.invocationCallOrder[0]);
+});
+
+it('classement refusé : le document n’est pas clos', async () => {
+    fixture.records.classify.mockRejectedValue(new ApiError(422, 'CLASSIFICATION_INACTIVE', 'Le nœud de classement est inactif.'));
+    const dialog = await closeUnfiled(true);
+    fireEvent.change(within(dialog).getByRole('combobox'), { target: { value: 'a' } });
+    fireEvent.click(confirmButton(dialog));
+    expect(await within(dialog).findByText('Le nœud de classement est inactif.')).toBeTruthy();
+    expect(fixture.records.command).not.toHaveBeenCalled();
+});
+
+it('classement enregistré mais clôture refusée : en fermant, la fiche est relue', async () => {
+    fixture.records.command.mockRejectedValue(new ApiError(422, 'VERSION_NOT_SEALED', 'Scellez la version avant de clore.'));
+    const onChanged = vi.fn();
+    const dialog = await closeUnfiled(true, onChanged);
+    fireEvent.change(within(dialog).getByRole('combobox'), { target: { value: 'a' } });
+    fireEvent.click(confirmButton(dialog));
+    expect(await within(dialog).findByText('Scellez la version avant de clore.')).toBeTruthy();
+    expect(within(dialog).queryByRole('combobox')).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+    expect(onChanged).toHaveBeenCalledTimes(1);
+});
+
+it('document non classé sans le droit de classer : on prévient, la clôture reste possible', async () => {
+    const dialog = await closeUnfiled(false);
+    expect(within(dialog).getByText(/votre habilitation ne permet pas/)).toBeTruthy();
+    expect(within(dialog).queryByRole('combobox')).toBeNull();
+    fireEvent.click(confirmButton(dialog));
+    await waitFor(() => expect(fixture.records.command).toHaveBeenCalled());
+    expect(fixture.records.classify).not.toHaveBeenCalled();
+});
+

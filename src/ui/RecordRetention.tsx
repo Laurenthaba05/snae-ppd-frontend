@@ -13,6 +13,8 @@ import type { RetentionPlanning, RetentionEvent, Disposition, LegalHold } from '
 import { CertificateButton, CertificateDialog, DestructionPreviewBox } from './Destruction';
 import { DeclareTriggerEventDialog, DocumentTriggerEvents } from './TriggerEvents';
 import { blockerText, confirmationText, type DestructionCertificate, type DestructionPreview } from '../core/destruction';
+import { CloseDocumentDialog } from './CloseDocumentDialog';
+import { useFilingReader, type Filing } from './Filing';
 
 function ProposeDispositionDialog({ eventId, onClose, onSuccess }: {
     eventId: string;
@@ -307,10 +309,18 @@ export function RetentionPanel({ documentId, dossierId = null, businessStatus, o
     const canClose = can(me, 'DOCUMENT_CLOSE', scope);
     const canSchedule = can(me, 'RETENTION_SCHEDULE', scope);
     const canManageRules = can(me, 'RETENTION_RULE_MANAGE', scope);
+    const readFiling = useFilingReader();
+    const [asking, setAsking] = useState<Filing | null>(null);
     const closeDocument = async () => {
         setBusy(true);
         setError(null);
         try {
+            const filing = await readFiling(documentId);
+            // document non classé : la question d'abord, la clôture se fait alors dans la fenêtre
+            if (filing.need !== 'none') {
+                setAsking(filing);
+                return;
+            }
             await records!.command('/documents/' + documentId + '/close', {}, crypto.randomUUID(), 'POST');
             onDocumentChanged();
         }
@@ -349,6 +359,9 @@ export function RetentionPanel({ documentId, dossierId = null, businessStatus, o
             {businessStatus !== 'CLOS' && canClose && <button className="btn small warning" onClick={closeDocument} disabled={busy}>Clore le document</button>}
             {businessStatus === 'CLOS' && !events.length && canSchedule && <button className="btn small primary" onClick={schedule} disabled={busy || !planningAllows(planningQ.data)} title={planningAllows(planningQ.data) ? undefined : 'Voir ce qui manque ci-dessus.'}>Planifier la conservation</button>}
         </div>
+        {asking && <CloseDocumentDialog documentId={documentId} filing={asking}
+            onClose={classified => { setAsking(null); if (classified) onDocumentChanged(); }}
+            onDone={() => { setAsking(null); onDocumentChanged(); }}/>}
         {configureRule && <ConfigureRetentionRuleDialog onClose={() => setConfigureRule(false)} onSuccess={code => { setRuleNotice(`La règle ${code} est active. Elle s’applique aux documents qui correspondent à ses types et rubriques ; la situation de ce document est mise à jour ci-dessus.`); planningQ.refresh(); }}/>}
     </section>;
 }
