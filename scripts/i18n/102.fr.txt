@@ -1,0 +1,26 @@
+1	· autorisée le
+2	Aperçu
+3	Aucun fichier numérisé pour cet élément
+4	Aucune demande autorisée pour ce document et ce bénéficiaire
+5	Aucune dérogation
+6	Aucune opération à reprendre
+7	Automatique
+8	Automatique : le circuit lié au type du document.
+9	Autre type
+10	Autre type…
+11	Ce document n’a pas encore de fichier : ajoutez-le depuis sa fiche, puis revenez ici.
+12	Choisir une opération
+13	Choisissez d’abord le document et le bénéficiaire.
+14	Choisissez le fichier pour consulter ou ajouter ses résultats OCR.
+15	Copie dérivée : consultation ou texte
+16	Extraction à reprendre
+17	Fichier maître
+18	Fichier maître : le résultat de la numérisation
+19	Fichier source : tel que reçu
+20	Import à reprendre
+21	La liste des circuits n’est pas disponible : le circuit lié au type du document sera utilisé.
+22	Le document qui recevra les images : obligatoire pour importer des fichiers.
+23	Requise uniquement si le document est restreint : une demande autorisée pour ce bénéficiaire.
+24	Seul le fichier maître compte pour le contrôle des pages.
+25	Un mot court qui dit ce qu’est ce fichier.
+26	Vos opérations les plus récentes.

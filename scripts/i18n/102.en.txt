@@ -1,0 +1,26 @@
+1	· authorised on
+2	Preview
+3	No digitised file for this item
+4	No authorised request for this document and this beneficiary
+5	No waiver
+6	No operation to resume
+7	Automatic
+8	Automatic: the workflow linked to the document type.
+9	Other type
+10	Other type…
+11	This document has no file yet: add it from its page, then come back here.
+12	Choose an operation
+13	First choose the document and the beneficiary.
+14	Choose the file to view or add its OCR results.
+15	Derived copy: consultation or text
+16	Extraction to resume
+17	Preservation master
+18	Preservation master: the result of digitisation
+19	Source file: as received
+20	Import to resume
+21	The list of workflows is not available: the workflow linked to the document type will be used.
+22	The document that will receive the images: required to import files.
+23	Only required if the document is restricted: an authorised request for this beneficiary.
+24	Only the preservation master counts for the page check.
+25	A short word saying what this file is.
+26	Your most recent operations.
