@@ -1,0 +1,34 @@
+1	no signature
+2	none, the document is destroyed
+3	close the document
+4	fix the master files
+5	create the first version
+6	add and validate the master file
+7	Upload in progress
+8	It gets its own files; previous versions remain available.
+9	run the mandatory validation circuit
+10	file still to validate: validate it or set it aside.
+11	files still to validate: validate them or set them aside.
+12	Files validated
+13	Drag a file here, or click to choose it. One file at a time.
+14	The masters conflict: only one master without a page number, and never two masters for the same page.
+15	New version
+16	plan the retention
+17	More
+18	seal the version
+19	finish the validation circuit
+20	finish the pending uploads
+21	validate the pending files
+22	Previous versions
+23	See the details of the steps
+24	Main file
+25	Other file
+26	Public copy
+27	Nothing pending
+28	Circuit running
+29	Circuit required
+30	signature
+31	signatures
+32	versions
+33	Document closed
+34	Done

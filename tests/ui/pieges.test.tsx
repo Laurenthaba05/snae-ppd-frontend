@@ -42,13 +42,9 @@ it('les fichiers de la version courante sont déjà dépliés ; un fichier sain 
     expect(screen.getByText('À valider')).toBeTruthy();
     expect(screen.queryByText('En quarantaine')).toBeNull();
     expect(screen.queryByText('Validation requise')).toBeNull();
-    // les colonnes d'archiviste sont repliées ; le dépliant se referme et se rouvre
-    expect(screen.queryByRole('columnheader', { name: 'Intégrité' })).toBeNull();
+    // les détails d'archiviste sont repliés et les gestes rares sont derrière « Plus »
+    expect(screen.queryByText('application/pdf')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Vérifier l’intégrité' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Masquer les fichiers' }));
-    expect(screen.queryByText('erreur.pdf')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Voir les fichiers' }));
-    expect(await screen.findByText('erreur.pdf')).toBeTruthy();
 });
 
 it('un fichier encore en analyse ne se dit pas « À valider » : l’état de l’analyse se lit à côté', async () => {
@@ -61,7 +57,8 @@ it('un fichier encore en analyse ne se dit pas « À valider » : l’état de l
 
 it('un fichier non validé s’écarte avec un motif, et les étapes sont relues', async () => {
     render(<VersionsPanel documentId={DOC} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Écarter' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Plus' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Écarter' }));
     const dialog = screen.getByRole('dialog');
     const confirm = within(dialog).getByRole('button', { name: /Écarter/ }) as HTMLButtonElement;
     expect(confirm.disabled).toBe(true);                                   // pas sans motif

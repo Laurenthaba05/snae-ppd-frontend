@@ -1,0 +1,34 @@
+1	aucune signature
+2	aucune, le document est détruit
+3	clore le document
+4	corriger les fichiers maîtres
+5	créer la première version
+6	déposer et valider le fichier maître
+7	Dépôt en cours
+8	Elle reçoit ses propres fichiers ; les versions précédentes restent consultables.
+9	faire passer le circuit de validation obligatoire
+10	fichier reste à valider : validez-le ou écartez-le.
+11	fichiers restent à valider : validez-les ou écartez-les.
+12	Fichiers validés
+13	Glissez un fichier ici, ou cliquez pour le choisir. Un fichier à la fois.
+14	Les maîtres se contredisent : un seul maître sans numéro de page, et jamais deux maîtres pour la même page.
+15	Nouvelle version
+16	planifier la conservation
+17	Plus
+18	sceller la version
+19	terminer le circuit de validation
+20	terminer les dépôts en cours
+21	valider les fichiers en attente
+22	Versions précédentes
+23	Voir le détail des étapes
+24	Fichier principal
+25	Autre fichier
+26	Copie publique
+27	Rien en cours
+28	Circuit en cours
+29	Circuit requis
+30	signature
+31	signatures
+32	versions
+33	Document clos
+34	Fait

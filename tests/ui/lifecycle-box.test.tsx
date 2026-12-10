@@ -67,26 +67,80 @@ it('sans le droit de sceller, l’encart n’offre pas le bouton', async () => {
     expect(within(box).queryByRole('button', { name: 'Sceller la version' })).toBeNull();
 });
 
-it('tant que le serveur dit qu’il manque un maître, « Sceller » est grisé et le dépôt propose d’abord le rôle « Maître de conservation »', async () => {
+it('tant que le serveur dit qu’il manque un maître, aucun « Sceller » ne s’affiche et le dépôt propose le rôle de maître', async () => {
     fixture.records.lifecycle.mockResolvedValue(lifecycle({ validatedMasters: 0, sealBlockers: ['VALIDATED_CONTENT_REQUIRED'] }));
     render(<VersionsPanel documentId={DOC} goTo={vi.fn()} />);
     await screen.findByRole('region', { name: 'Du brouillon à la conservation' });
-    const seal = await screen.findByRole('button', { name: 'Sceller' }) as HTMLButtonElement;
-    expect(seal.disabled).toBe(true);
-    expect(seal.title).toMatch(/Du brouillon à la conservation/);
-    fireEvent.click(screen.getByRole('button', { name: 'Téléverser un fichier' }));
+    const add = await screen.findByRole('button', { name: 'Ajouter un fichier' });
+    expect(screen.queryByRole('button', { name: /Sceller/ })).toBeNull();
+    fireEvent.click(add);
     const dialog = await screen.findByRole('dialog');
     expect((within(dialog).getByLabelText('Rôle') as HTMLSelectElement).value).toBe('MAITRE_CONSERVATION');
 });
 
-it('quand la version a déjà son maître validé, « Sceller » est actif et le dépôt propose « Pièce jointe »', async () => {
+it('quand la version a déjà son maître validé, « Sceller la version » est offert et le dépôt propose « Pièce jointe »', async () => {
     fixture.records.lifecycle.mockResolvedValue(lifecycle({ validatedMasters: 1, sealBlockers: [] }));
     render(<VersionsPanel documentId={DOC} goTo={vi.fn()} />);
     await screen.findByRole('region', { name: 'Du brouillon à la conservation' });
-    expect((await screen.findByRole('button', { name: 'Sceller' }) as HTMLButtonElement).disabled).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Téléverser un fichier' }));
+    expect((await screen.findByRole('button', { name: 'Sceller la version' }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ajouter un fichier' }));
     const dialog = await screen.findByRole('dialog');
     expect((within(dialog).getByLabelText('Rôle') as HTMLSelectElement).value).toBe('PIECE_JOINTE');
+});
+
+it('un maître validé mais une annexe en attente : l’étape dit qu’un fichier reste à valider, pas qu’il manque un maître', async () => {
+    fixture.records.lifecycle.mockResolvedValue(lifecycle({ files: 2, validatedFiles: 1, validatedMasters: 1,
+        sealBlockers: ['VALIDATED_CONTENT_REQUIRED'] }));
+    render(<VersionsPanel documentId={DOC} goTo={vi.fn()} />);
+    const box = await screen.findByRole('region', { name: 'Du brouillon à la conservation' });
+    expect(within(box).getByText('1 fichier reste à valider : validez-le ou écartez-le.')).toBeTruthy();
+    expect(within(box).getByText(/Prochaine étape : valider les fichiers en attente/)).toBeTruthy();
+    expect(within(box).queryByRole('button', { name: 'Téléverser le maître' })).toBeNull();
+});
+
+it('un circuit en cours se lit sur la frise et son bouton est à portée de main', async () => {
+    fixture.records.lifecycle.mockResolvedValue(lifecycle({ validatedMasters: 1, sealBlockers: ['WORKFLOW_PENDING'] }));
+    const goTo = vi.fn();
+    render(<VersionsPanel documentId={DOC} goTo={goTo} />);
+    const box = await screen.findByRole('region', { name: 'Du brouillon à la conservation' });
+    expect(within(box).getByText('Circuit en cours')).toBeTruthy();
+    expect(within(box).getByText(/Prochaine étape : terminer le circuit de validation/)).toBeTruthy();
+    fireEvent.click(within(box).getByRole('button', { name: 'Voir le circuit' }));
+    expect(goTo).toHaveBeenCalledWith('workflow');
+});
+
+it('le commentaire d’une version n’est demandé qu’au moment de la créer', async () => {
+    fixture.records.command.mockResolvedValue({});
+    render(<VersionsPanel documentId={DOC} goTo={vi.fn()} />);
+    await screen.findByRole('region', { name: 'Du brouillon à la conservation' });
+    expect(screen.queryByLabelText('Commentaire de la nouvelle version')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nouvelle version' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Commentaire de la nouvelle version'), { target: { value: ' Version signée ' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Créer la version' }));
+    await waitFor(() => expect(fixture.records.command)
+        .toHaveBeenCalledWith('/documents/' + DOC + '/versions', { comment: 'Version signée' }, expect.any(String)));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+
+it('un fichier glissé sur la zone de dépôt ouvre le dépôt avec ce fichier', async () => {
+    render(<VersionsPanel documentId={DOC} goTo={vi.fn()} />);
+    const zone = await screen.findByRole('button', { name: /Glissez un fichier ici/ });
+    fireEvent.drop(zone, { dataTransfer: { files: [new File(['x'], 'annexe.pdf', { type: 'application/pdf' })] } });
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/Sélectionné : annexe\.pdf/)).toBeTruthy();
+});
+
+it('les versions précédentes sont repliées et leurs fichiers ne sont lus qu’à la demande', async () => {
+    const old = { ...version, id: '3bc1113f-4d8b-4558-9bee-b445c8365b52', number: 0, state: 'SCELLEE', sealed: true };
+    fixture.records.versions.mockResolvedValue([version, old]);
+    const view = render(<VersionsPanel documentId={DOC} goTo={vi.fn()} />);
+    await screen.findByText('Versions précédentes');
+    expect(view.container.querySelector('details.fold')!.hasAttribute('open')).toBe(false);
+    expect(fixture.records.files).not.toHaveBeenCalledWith(old.id, expect.anything());
+    fireEvent.click(screen.getByRole('button', { name: 'Voir les fichiers' }));
+    await waitFor(() => expect(fixture.records.files).toHaveBeenCalledWith(old.id, expect.anything()));
+    expect(screen.getByRole('button', { name: 'Masquer les fichiers' })).toBeTruthy();
 });
 
 it('l’horodatage qualifié désactivé sur le serveur est expliqué, sans bloquer la suite', async () => {
@@ -119,15 +173,15 @@ it('l’empreinte et l’horodatage restent repliés tant que la personne ne dem
     fixture.records.timestamp.mockResolvedValue(null);
     const view = render(<VersionsPanel documentId={DOC} goTo={vi.fn()} />);
     await screen.findByRole('button', { name: 'Afficher les détails techniques' });
-    expect(screen.queryByRole('columnheader', { name: 'Empreinte' })).toBeNull();
-    expect(screen.queryByRole('columnheader', { name: 'Horodatage RFC 3161' })).toBeNull();
+    expect(screen.queryByText('Empreinte')).toBeNull();
+    expect(screen.queryByText('Horodatage RFC 3161')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Suivi de mes dépôts' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Afficher les détails techniques' }));
-    expect(screen.getByRole('columnheader', { name: 'Empreinte' })).toBeTruthy();
+    expect(screen.getByText('Empreinte')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Suivi de mes dépôts' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Masquer les détails techniques' }).getAttribute('aria-pressed')).toBe('true');
     view.unmount();
     render(<VersionsPanel documentId={DOC} goTo={vi.fn()} />);                       // le choix est retenu pour la prochaine fiche
-    expect(await screen.findByRole('columnheader', { name: 'Empreinte' })).toBeTruthy();
+    expect(await screen.findByText('Empreinte')).toBeTruthy();
     localStorage.clear();
 });

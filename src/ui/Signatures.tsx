@@ -1,3 +1,4 @@
+import { Fold } from './Fold';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from '../auth/session';
 import { commandKey } from '../api/archives';
@@ -25,7 +26,19 @@ const fileLabel = (f: FileChoice) => `${f.name} · version ${f.versionNumber}`;
 const SOURCE_LABEL = { DECLAREE: 'Déclarée', VERIFIEE: 'Vérifiée par le serveur' } as const;
 
 /** Les signatures électroniques d'un document : déclarées par une personne, ou vérifiées par le serveur dans un PDF (contenu intact ? certificat ?). */
-export function SignaturesPanel({ documentId, canEdit, destroyed = false }: { documentId: string; canEdit: boolean; destroyed?: boolean }) {
+export interface SignaturesProps { documentId: string; canEdit: boolean; destroyed?: boolean }
+
+/** La rubrique repliée de la fiche : son titre dit déjà combien de signatures le document porte. */
+export function SignaturesFold(props: SignaturesProps) {
+    const [count, setCount] = useState<number | null>(null);
+    const hint = count === null ? undefined : count === 0 ? 'aucune signature' : count + (count > 1 ? ' signatures' : ' signature');
+    return <Fold title="Signatures électroniques" hint={hint}><SignaturesPanel {...props} onCount={setCount} /></Fold>;
+}
+
+export function SignaturesPanel({ documentId, canEdit, destroyed = false, onCount }: SignaturesProps & {
+    /** Dit à la rubrique combien de signatures sont enregistrées. */
+    onCount?: (count: number) => void;
+}) {
     const { records, epoch } = useSession();
     const q = useResource<DocumentSignature[]>(signal => records!.documentSignatures(documentId, signal), `document-signatures:${documentId}:${epoch}`);
     const [declaring, setDeclaring] = useState(false);
@@ -35,6 +48,8 @@ export function SignaturesPanel({ documentId, canEdit, destroyed = false }: { do
     const [error, setError] = useState<unknown>(null);
     const intention = useRef<ReturnType<typeof commandKey> | null>(null);
     const list = q.data ?? [];
+    const total = q.data?.length;
+    useEffect(() => { if (total !== undefined) onCount?.(total); }, [total, onCount]);
     const groups = useMemo(() => groupByFile(list), [list]);
     const counts = useMemo(() => overview(list), [list]);
     const remove = async (s: DocumentSignature) => {
