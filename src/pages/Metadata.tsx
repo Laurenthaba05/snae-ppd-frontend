@@ -461,8 +461,9 @@ export function EditMetadataDialog({ documentId, fields, currentValues, onClose,
     </Modal>;
 }
 
-export function MetadataPanel({ documentId }: {
+export function MetadataPanel({ documentId, onSaved }: {
     documentId: string;
+    onSaved?: () => void;
 }) {
     const { me, metadata, epoch } = useSession();
     const { scope } = useWorkspace();
@@ -476,7 +477,7 @@ export function MetadataPanel({ documentId }: {
         <div className="section-heading"><h3>Métadonnées</h3><div className="table-actions"><button className="btn small secondary" disabled={valuesQ.loading || !!valuesQ.error} onClick={() => setShowHistory(true)}>Historique des modifications</button>{canWrite && <button className="btn small secondary" disabled={valuesQ.loading || fieldsQ.loading || !!valuesQ.error || !!fieldsQ.error} onClick={() => setEditing(true)}>Modifier les métadonnées</button>}</div></div>
         {valuesQ.loading ? <Busy /> : valuesQ.error ? <ErrorNotice error={valuesQ.error} onRetry={valuesQ.refresh}/> : values.length ? <div className="table-scroll"><table><thead><tr><th>Schéma</th><th>Champ</th><th>Valeur</th></tr></thead><tbody>{values.map((v, i) => <tr key={v.fieldCode + ':' + v.order + ':' + i}><td>{v.schemaCode} v{v.schemaVersion}</td><td>{v.fieldName}</td><td>{v.type === 'TERME' ? <>{v.label ?? 'Terme non retrouvé'}{v.termObsolete ? <small> (terme obsolète)</small> : null}</> : typeof v.value === 'string' ? v.value : JSON.stringify(v.value)}</td></tr>)}</tbody></table></div> : <Empty title="Aucune métadonnée renseignée" description="Aucun schéma de métadonnées n’a encore été appliqué à ce document."/>}
         {fieldsQ.error ? <ErrorNotice error={fieldsQ.error} onRetry={fieldsQ.refresh}/> : null}
-        {editing && <EditMetadataDialog documentId={documentId} fields={fieldsQ.data ?? []} currentValues={values} onClose={() => setEditing(false)} onSaved={() => { valuesQ.refresh(); fieldsQ.refresh(); }}/>}
+        {editing && <EditMetadataDialog documentId={documentId} fields={fieldsQ.data ?? []} currentValues={values} onClose={() => setEditing(false)} onSaved={() => { onSaved?.(); valuesQ.refresh(); fieldsQ.refresh(); }}/>}
         {showHistory && <MetadataHistoryDialog documentId={documentId} onClose={() => setShowHistory(false)}/>}
     </section>;
 }

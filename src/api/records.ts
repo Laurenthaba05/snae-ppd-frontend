@@ -10,6 +10,7 @@ import type { DocumentSignature } from '../core/signatures.js';
 import type { CorrectionSituation, correctionBody } from '../core/documentCorrection.js';
 import type { MyWork } from '../core/myWork.js';
 import type { DecisionBody, DocumentTypeProposal } from '../core/typeProposal.js';
+import type { TypeFollowUps } from '../core/typeFollowUps.js';
 import type { ScopeTarget } from '../core/types.js';
 import type { TrustAnchor } from '../core/trustAnchors.js';
 import type { RevocationList } from '../core/revocationLists.js';
@@ -68,6 +69,13 @@ export class RecordsApi {
     }
     decideType(documentId: string, body: DecisionBody, key: string): Promise<DocumentTypeProposal> {
         return this.command('/documents/' + uuid(documentId) + '/type-proposal/decision', body, key);
+    }
+    typeFollowUps(documentId: string, signal?: AbortSignal): Promise<TypeFollowUps> {
+        return this.transport.request('/documents/' + uuid(documentId) + '/type-follow-ups', { signal });
+    }
+    classifyUsualNode(documentId: string, nodeId: string, expectedVersion: number, key: string): Promise<TypeFollowUps> {
+        const body = { nodeId: uuid(nodeId), expectedVersion };
+        return this.command('/documents/' + uuid(documentId) + '/type-follow-ups/classification', body, key);
     }
     // ---- informations d'archivage, relations, structure des dossiers (V77)
     documentByPersistentId(pid: string, signal?: AbortSignal): Promise<RecordDocument> { return this.transport.request('/documents/by-persistent-id/' + encodeURIComponent(pid.trim()), { signal }); }

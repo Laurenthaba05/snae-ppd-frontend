@@ -13,6 +13,7 @@ import { DocumentNextStep } from '../ui/DocumentNextStep';
 import { DocumentCorrectionButton } from '../ui/DocumentCorrection';
 import { DocumentCorrectionHistory } from '../ui/DocumentCorrectionHistory';
 import { DocumentTypeProposalCard } from '../ui/DocumentTypeProposal';
+import { DocumentTypeFollowUpsCard } from '../ui/DocumentTypeFollowUps';
 import { CancelEntryButton } from '../ui/DocumentEntryCancellation';
 import { PageHead, Badge, Busy, ErrorNotice, Empty, Pagination, useResource, CopyId, formatDate, Notice } from '../ui/components';
 import { Tabs } from '../ui/Tabs';
@@ -116,6 +117,9 @@ function AuditPanel({ objectType, objectId }: {
     </section>;
 }
 
+const METADATA_ANCHOR='fiche-metadonnees';
+const showMetadata=()=>document.getElementById(METADATA_ANCHOR)?.scrollIntoView({behavior:'smooth',block:'start'});
+
 export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;}) {
     const { me, records, epoch } = useSession();
     const q = useResource<RecordDocument | Dossier>(s => kind === 'documents' ? records!.document(id, s) : records!.dossier(id, s), 'record-detail:' + kind + id + epoch);
@@ -125,6 +129,7 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
     const [tab,setTab] = useState(()=>new URLSearchParams(location.search).get('onglet')==='fichiers'?'files':'description');
     // un fichier ajouté ou validé depuis l'en-tête : l'onglet affiché se relit
     const [revision,setRevision] = useState(0);
+    const [metadataSaves,setMetadataSaves] = useState(0);
     if (q.loading) return <Busy />;
     if (q.error) return <ErrorNotice error={q.error} onRetry={q.refresh}/>;
     const e=q.data!;
@@ -178,6 +183,8 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
       <section key={revision} role="tabpanel" id="f3-active-tab-panel" className="f3-tab-panel" aria-label={available.find(x=>x.id===current)?.label}>
       {current==='description'&&<>
         {showTypeProposal&&<DocumentTypeProposalCard documentId={id} version={(e as RecordDocument).versionLock} onChanged={q.refresh}/>}
+        {showTypeProposal&&<DocumentTypeFollowUpsCard documentId={id} version={(e as RecordDocument).versionLock} refreshKey={metadataSaves}
+            onChanged={q.refresh} onFillMetadata={showMetadata} onShowCircuit={()=>setTab('workflow')}/>}
         <section className="panel f3-preview-description"><div className="section-heading"><h3>Description et contexte</h3>{descriptionEditable(e) && allowed(isDocument ? 'DOCUMENT_DESCRIPTION_UPDATE' : 'DOSSIER_DESCRIPTION_UPDATE') && <RecordDescriptionButton kind={kind} id={id} onChanged={q.refresh} />}</div>{e.description && <p style={{ whiteSpace: 'pre-wrap' }}>{e.description}</p>}{!isDocument && (e as Dossier).subject && <p><strong>Objet : </strong>{(e as Dossier).subject}</p>}<dl className="f3-description-list">{fields.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v===null||v===undefined||v===''?'—':React.isValidElement(v)?v:String(v)}</dd></div>)}</dl><details className="f3-contract-details"><summary>Identifiants techniques</summary><CopyId value={id}/>{isDocument&&<p>Verrou de version : {(e as RecordDocument).versionLock}</p>}</details></section>
         {isDocument&&allowed('DOCUMENT_READ')&&<DocumentCorrectionHistory documentId={id} version={(e as RecordDocument).versionLock}/>}
         {!cancelled&&allowed('CLASSIFICATION_READ')&&<ClassificationSuggestionsPanel kind={kind} id={id} canAccept={allowed(isDocument?'DOCUMENT_CLASSIFY':'DOSSIER_DESCRIPTION_UPDATE')} onChanged={q.refresh}/>}
@@ -188,7 +195,8 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
         {isDocument&&allowed('DOCUMENT_READ')&&<DocumentFormPanel documentId={id} canEdit={allowed('DOCUMENT_DESCRIPTION_UPDATE')&&!(e as RecordDocument).destroyed}/>}
         {isDocument&&allowed('DOCUMENT_READ')&&<KeywordsPanel kind="DOCUMENT" objectId={id} institutionId={e.institutionId} canEdit={allowed('DOCUMENT_DESCRIPTION_UPDATE')&&!(e as RecordDocument).destroyed}/>}
         {!isDocument&&allowed('DOSSIER_READ')&&<KeywordsPanel kind="DOSSIER" objectId={id} institutionId={e.institutionId} canEdit={allowed('DOSSIER_DESCRIPTION_UPDATE')}/>}
-        {!cancelled&&isDocument&&allowed('DOCUMENT_METADATA_READ')&&<MetadataPanel documentId={id}/>}
+        {!cancelled&&isDocument&&allowed('DOCUMENT_METADATA_READ')&&<div id={METADATA_ANCHOR}>
+            <MetadataPanel documentId={id} onSaved={()=>setMetadataSaves(n=>n+1)}/></div>}
         {!cancelled&&isDocument&&allowed('DOCUMENT_READ')&&<details className="f3-contract-details"><summary>Acteurs du document</summary><ActorsPanel documentId={id} document={e as RecordDocument}/></details>}
         {!isDocument&&<DossierStructurePanel dossier={e as Dossier} canEdit={allowed('DOSSIER_DESCRIPTION_UPDATE')} canCreate={allowed('DOSSIER_CREATE')} onChanged={q.refresh} onCreateChild={()=>setCreatingChild(true)}/>}
       </>}
