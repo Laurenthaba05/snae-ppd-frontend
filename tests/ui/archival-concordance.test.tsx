@@ -67,3 +67,10 @@ it('garde les informations en cas de conflit serveur et permet de recharger',asy
     expect((screen.getByLabelText('Cote relevée sur l’original') as HTMLInputElement).value).toBe('M-001/DEC/2026/001');
     fireEvent.click(screen.getByRole('button',{name:'Actualiser'}));expect(((await screen.findAllByRole('checkbox'))[0] as HTMLInputElement).checked).toBe(false);
 });
+it('n’affiche l’attestation qu’une fois l’original désigné, et dit à la fiche que le contrôle reste à faire',async()=>{
+    const status=vi.fn(); render(<ArchivalConcordancePanel documentId={DOC} onStatus={status}/>);
+    await screen.findByRole('combobox',{name:'Cote et fiche physique liée'});
+    expect(screen.queryByRole('checkbox')).toBeNull(); expect(screen.queryByRole('button',{name:'Valider la concordance'})).toBeNull();
+    expect(screen.getByText('À faire')).toBeTruthy(); expect(screen.queryByText('Historique des contrôles')).toBeNull();
+    expect(status).toHaveBeenCalledWith(false);
+});

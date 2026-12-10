@@ -1,0 +1,30 @@
+/* Contrôle papier/numérique : l'état d'abord, puis trois étapes numérotées */
+.concordance-body{padding:16px 23px 20px}
+.concordance-state{font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px}
+.concordance-state.ok{background:#e6f3ec;color:#1d6b4a}
+.concordance-state.todo,.concordance-state.again{background:#fff0d6;color:#8a5a00}
+.concordance-message{margin:0 0 4px;font-size:14.5px;font-weight:600;color:#8a5a00}
+.concordance-message.ok{color:#1d6b4a}
+.concordance-help{margin:0 0 6px;font-size:13.5px;color:#5d7176}
+
+.concordance-steps{counter-reset:concordance}
+.concordance-step{counter-increment:concordance;position:relative;margin-top:16px;padding:0 0 0 40px}
+.concordance-step::before{content:counter(concordance);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;background:#154b3e;color:#fff;font-size:13px;font-weight:600}
+.concordance-step h4{margin:3px 0 12px;font-size:14.5px;color:#17332f}
+.concordance-step .field{margin-bottom:10px}
+.concordance-step fieldset{margin:0 0 12px;padding:0;border:0}
+.concordance-step legend{margin-bottom:10px;font-size:13.5px;color:#45594f}
+.concordance-check{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;margin-bottom:6px;border:1px solid #e1e9e4;
+    border-radius:8px;font-size:14px;cursor:pointer}
+.concordance-check input{flex:none;width:17px;height:17px;margin-top:2px;accent-color:#176c50}
+.concordance-missing{padding:14px 16px;border:1px dashed #d9c48a;border-radius:10px;background:#fffaee}
+.concordance-missing p{margin:0 0 10px;font-size:14px;color:#5c4a14}
+.concordance-next{margin:10px 0 0;font-size:13px;color:#65746f}
+.concordance-blockers{margin:12px 0 0;padding:10px 14px 10px 30px;border-radius:8px;background:#fff4f1;color:#8c2f1f;font-size:13.5px}
+.concordance-history h4{margin:18px 0 6px;font-size:14px;color:#17332f}
+.concordance-history ul{margin:0;padding:0;list-style:none}
+.concordance-history li{padding:10px 0;border-top:1px solid #eaefec;font-size:13.5px}
+.concordance-history p{margin:3px 0}
+
+@media (max-width:640px){.concordance-body{padding:14px}.concordance-step{padding-left:34px}}

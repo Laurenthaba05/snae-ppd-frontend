@@ -56,7 +56,10 @@ it('le panneau montre l’identifiant pérenne, les informations renseignées et
     const panel = screen.getByRole('region', { name: 'Informations d’archivage' });
     expect(within(panel).getByText('snae-000000000001d')).toBeTruthy();
     expect(within(panel).getByText(/À compléter : la langue, l’étendue, les données personnelles/)).toBeTruthy();
-    expect(within(panel).getByText('Non')).toBeTruthy();                                   // pas essentiel
+    expect(within(panel).queryByText('Document essentiel')).toBeNull();                     // rien à dire : la ligne ne s'affiche pas
+    expect(within(panel).queryByText('—')).toBeNull();
+    fireEvent.click(within(panel).getByRole('button', { name: 'Compléter' }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
 });
 
 it('un document renseigné affiche langue, étendue, ancienne cote, données personnelles et motif d’essentiel', () => {

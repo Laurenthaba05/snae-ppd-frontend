@@ -42,20 +42,36 @@ const Yes = ({ children }: { children: React.ReactNode }) => <span className="re
 /** Les informations d'archivage d'un document : identifiant pérenne, langue, étendue, ancienne cote, données personnelles, document essentiel. */
 export function DocumentArchivalPanel({ document: d, canEdit, onChanged }: { document: RecordDocument; canEdit: boolean; onChanged: () => void }) {
     const [editing, setEditing] = useState(false);
-    const gaps = infoGaps({ language: d.language, extentQuantity: d.extentQuantity, personalData: d.personalData });
+    const gaps = d.destroyed ? [] : infoGaps({ language: d.language, extentQuantity: d.extentQuantity, personalData: d.personalData });
     const extent = extentText(d.extentQuantity, d.extentUnit);
+    const personal = d.personalData && d.personalData !== 'A_EVALUER' ? d.personalData : null;
+    const editable = canEdit && !d.destroyed;
     return <section className="panel record-info" aria-label="Informations d’archivage">
-        <div className="section-heading"><h3>Informations d’archivage</h3>{canEdit && !d.destroyed && <button type="button" className="btn small secondary" onClick={() => setEditing(true)}>Modifier</button>}</div>
-        <dl className="f3-description-list">
-            <div><dt>Identifiant pérenne</dt><dd>{d.persistentId ? <><code>{d.persistentId}</code> <CopyId value={d.persistentId} /></> : '—'}<small className="cell-sub">Attribué une fois pour toutes : il ne change jamais, même si la cote change.</small></dd></div>
-            <div><dt>Langue du contenu</dt><dd>{d.language ? languageLabel(d.language) : '—'}</dd></div>
-            <div><dt>Étendue</dt><dd>{extent || '—'}</dd></div>
-            <div><dt>Ancienne cote</dt><dd>{d.formerReference ? <>{d.formerReference}{d.formerReferenceOrigin && <small className="cell-sub">{d.formerReferenceOrigin}</small>}</> : '—'}</dd></div>
-            <div><dt>Données personnelles</dt><dd>{d.personalData ? <Badge value={d.personalData} label={PERSONAL_LABELS[d.personalData]} /> : '—'}{d.sensitiveData && <> <Yes>sensibles</Yes></>}{d.personalDataNature && <small className="cell-sub">{d.personalDataNature}</small>}</dd></div>
-            <div><dt>Document essentiel</dt><dd>{d.essential ? <><Yes>Essentiel</Yes><small className="cell-sub">{d.essentialReason}</small></> : 'Non'}</dd></div>
-        </dl>
-        {gaps.length > 0 && !d.destroyed && <p className="record-info-gaps"><small>À compléter : {gaps.join(', ')}.</small></p>}
-        {d.essential && <Notice tone="warning">Un document essentiel ne peut pas être éliminé tant que cette mention n’est pas retirée, avec son motif.</Notice>}
+        <div className="section-heading"><h3>Informations d’archivage</h3>
+            {editable && <button type="button" className="btn small secondary" onClick={() => setEditing(true)}>Modifier</button>}</div>
+        <div className="record-info-body">
+            {d.persistentId && <div className="record-id">
+                <span>Identifiant pérenne</span>
+                <CopyId value={d.persistentId} full />
+                <small>Il ne change jamais, même si la cote change.</small>
+            </div>}
+            {(d.language || extent || d.formerReference || personal || d.essential) && <dl className="f3-description-list">
+                {d.language && <div><dt>Langue du contenu</dt><dd>{languageLabel(d.language)}</dd></div>}
+                {extent && <div><dt>Étendue</dt><dd>{extent}</dd></div>}
+                {d.formerReference && <div><dt>Ancienne cote</dt><dd>{d.formerReference}
+                    {d.formerReferenceOrigin && <small className="cell-sub">{d.formerReferenceOrigin}</small>}</dd></div>}
+                {personal && <div><dt>Données personnelles</dt><dd><Badge value={personal} label={PERSONAL_LABELS[personal]} />
+                    {d.sensitiveData && <> <Yes>sensibles</Yes></>}
+                    {d.personalDataNature && <small className="cell-sub">{d.personalDataNature}</small>}</dd></div>}
+                {d.essential && <div><dt>Document essentiel</dt><dd><Yes>Essentiel</Yes>
+                    <small className="cell-sub">{d.essentialReason}</small></dd></div>}
+            </dl>}
+            {gaps.length > 0 && <div className="record-gaps">
+                <p>À compléter : {gaps.join(', ')}.</p>
+                {editable && <button type="button" className="btn small primary" onClick={() => setEditing(true)}>Compléter</button>}
+            </div>}
+            {d.essential && <Notice tone="warning">Un document essentiel ne peut pas être éliminé tant que cette mention n’est pas retirée, avec son motif.</Notice>}
+        </div>
         {editing && <DocumentInfoDialog document={d} onClose={() => setEditing(false)} onSaved={onChanged} />}
     </section>;
 }

@@ -141,6 +141,8 @@ export function formatDate(value: string | null | undefined) {
     const d = new Date(value);
     return Number.isNaN(d.valueOf()) ? 'Date invalide' : new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }).format(d);
 }
-export function CopyId({ value }: {
+export function CopyId({ value, full = false }: {
     value: string;
-}) { const { tr } = useLocale(); const [copied, setCopied] = useState(false); return <button className="copy-id" title={value} onClick={() => { navigator.clipboard.writeText(value).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => setCopied(false)); }}><code>{value.slice(0, 8)}…</code><Icon name={copied ? 'check' : 'copy'} size={13}/><span className="sr-only">{tr('Copier l’identifiant')}</span></button>; }
+    /** Montrer l’identifiant en entier, et non ses huit premiers caractères. */
+    full?: boolean;
+}) { const { tr } = useLocale(); const [copied, setCopied] = useState(false); return <button className="copy-id" title={value} onClick={() => { navigator.clipboard.writeText(value).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => setCopied(false)); }}><code>{full ? value : value.slice(0, 8) + '…'}</code><Icon name={copied ? 'check' : 'copy'} size={13}/><span className="sr-only">{tr('Copier l’identifiant')}</span></button>; }
