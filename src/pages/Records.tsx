@@ -136,7 +136,7 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
     const allowed=(permission:string,national=false)=>
         (!cancelled||permission.endsWith('_READ'))&&can(me,permission,national?{}:scope);
     const available=[
-      {id:'description',label:isDocument?'Description':'Contenu',show:true},
+      {id:'description',label:isDocument?'Document':'Contenu',show:true},
       {id:'files',label:'Fichiers & versions',show:!cancelled&&isDocument&&allowed('DOCUMENT_READ')},
       {id:'workflow',label:'Traitement',show:!cancelled&&isDocument&&allowed('WORKFLOW_READ')},
       {id:'rights',label:'Accès & diffusion',show:!cancelled&&isDocument&&(allowed('RIGHTS_READ',true)||allowed('PUBLICATION_READ'))},
