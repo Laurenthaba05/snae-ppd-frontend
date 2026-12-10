@@ -29,7 +29,14 @@ function usePageImage(fileId: string | null, image: number) {
  * L'occultation des zones d'un document : on choisit une page, on tire un rectangle sur la copie de consultation, on dit pourquoi. Le lecteur du portail reçoit ensuite la page
  * avec ces zones noircies ; les agents voient toujours la page entière. Retirer une zone est motivé et tracé.
  */
-export function RedactionPanel({ documentId, canManage, destroyed = false }: { documentId: string; canManage: boolean; destroyed?: boolean }) {
+export function RedactionPanel({ documentId, canManage, destroyed = false, showPage = true, onZones }: {
+    documentId: string;
+    canManage: boolean;
+    destroyed?: boolean;
+    /** Faux tant que la rubrique n'a pas été ouverte : chaque lecture d'une page est inscrite au journal. */
+    showPage?: boolean;
+    onZones?: (zones: RedactionZone[]) => void;
+}) {
     const { rights, epoch } = useSession();
     const pagesQ = useResource<RedactionPage[]>(signal => rights!.redactionPages(documentId, signal), `redaction-pages:${documentId}:${epoch}`);
     const zonesQ = useResource<RedactionZone[]>(signal => rights!.redactionZones(documentId, signal), `redaction-zones:${documentId}:${epoch}`);
@@ -47,7 +54,8 @@ export function RedactionPanel({ documentId, canManage, destroyed = false }: { d
     const page = pages.find(p => p.number === pageNumber) ?? pages[0] ?? null;
     const shown = page ? zonesOf(zones, page.number, image) : [];
     const active = zones.filter(z => z.status === 'ACTIVE');
-    const picture = usePageImage(page?.fileId ?? null, image);
+    const picture = usePageImage(showPage ? page?.fileId ?? null : null, image);
+    useEffect(() => { if (zonesQ.data) onZones?.(zonesQ.data); }, [zonesQ.data, onZones]);
     const problems = zoneProblems(draft, reason, active.length);
     const choose = (n: number) => { setPageNumber(n); setImage(1); setDraft(null); setAttempted(false); };
     const save = async () => {

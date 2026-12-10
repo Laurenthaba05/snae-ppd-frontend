@@ -52,6 +52,10 @@ export const LABELS = {
     unitType: { DIRECTION: 'Direction', DIRECTION_GENERALE: 'Direction générale', DIRECTION_NATIONALE: 'Direction nationale', DIVISION: 'Division', INSPECTION_GENERALE: 'Inspection générale', ORGANE_SPECIALISE: 'Organe spécialisé', SECRETARIAT: 'Secrétariat', SERVICE: 'Service', SERVICE_APPUI: 'Service d’appui', SERVICE_RATTACHE: 'Service rattaché', DEPARTEMENT: 'Département', BUREAU: 'Bureau', CABINET: 'Cabinet' },
     confidentiality: { PUBLIC: 'Public', INTERNE: 'Interne', CONFIDENTIEL: 'Confidentiel', SECRET: 'Secret' },
     workflowDomain: { DOCUMENT: 'Document', DOSSIER: 'Dossier' },
+    legalStatus: { DROIT_AUTEUR: 'Droit d’auteur', DOMAINE_PUBLIC: 'Domaine public' },
+    publicationChannel: { PORTAIL: 'Portail' },
+    publicationStatus: { PUBLIEE: 'Publiée', RETIREE: 'Retirée' },
+    distribution: { NON_PUBLIE: 'Non publié', INTERNE: 'Interne', RESTREINT: 'Restreint', PUBLIC: 'Public' },
     outcome: { SUCCES: 'Succès', ECHEC: 'Échec', SUCCESS: 'Succès', FAILED: 'Échec', DENIED: 'Refusé' }
 } as const satisfies Record<string, Record<string, string>>;
 export type LabelDomain = keyof typeof LABELS;

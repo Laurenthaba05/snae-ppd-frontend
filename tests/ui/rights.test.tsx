@@ -15,11 +15,10 @@ vi.mock('../../src/core/policy', () => ({ can: (_me: unknown, code: string) => f
 vi.mock('../../src/ui/ResourceDetails', () => ({ ResourceDetailsButton: () => null }));
 vi.mock('../../src/ui/OptionalFields', () => ({ OptionalFields: () => null, useOptionalFields: () => ({ payload: () => ({}), values: {} }) }));
 vi.mock('../../src/ui/Communicability', () => ({
-    CommunicabilityCatalogPanel: ({ institutionId, canCatalog, canApply }: { institutionId: string; canCatalog: boolean; canApply: boolean }) => <div data-testid="catalog">{institutionId}:{String(canCatalog)}:{String(canApply)}</div>,
-    DocumentCommunicabilityPanel: ({ canManage }: { canManage: boolean }) => <div data-testid="communicability">{String(canManage)}</div>
+    CommunicabilityCatalogPanel: ({ institutionId, canCatalog, canApply }: { institutionId: string; canCatalog: boolean; canApply: boolean }) => <div data-testid="catalog">{institutionId}:{String(canCatalog)}:{String(canApply)}</div>
 }));
-vi.mock('../../src/ui/Redaction', () => ({ RedactionPanel: ({ canManage }: { canManage: boolean }) => <div data-testid="redaction">{String(canManage)}</div> }));
-import { RightsPage, RightsPanel } from '../../src/pages/Rights';
+import { RightsPage } from '../../src/pages/Rights';
+import { AccessRestrictions, LegalStatuses } from '../../src/ui/RightsSections';
 
 const DOC = 'd-1';
 const source = (n: number, over: Record<string, unknown> = {}) => ({ id: 's' + n, typeSource: 'LOI', reference: 'Loi n° ' + n, titre: n === 1 ? 'Code du patrimoine' : null, autorite: n === 1 ? 'Assemblée nationale' : null, ...over });
@@ -96,7 +95,9 @@ it('le catalogue de communicabilité n’apparaît qu’avec une institution et 
     expect((await screen.findByTestId('catalog')).textContent).toBe('i-1:false:true');
 });
 
-// ---------- le panneau d'un document
+// ---------- les rubriques d'un document
+
+const RightsPanel = ({ documentId }: { documentId: string }) => <><LegalStatuses documentId={documentId}/><AccessRestrictions documentId={documentId}/></>;
 
 it('le panneau liste les statuts et les restrictions du document, sans proposer d’action sans habilitation', async () => {
     render(<RightsPanel documentId={DOC} />);
@@ -154,15 +155,4 @@ it('ajouter un statut envoie le document, puis confirme l’enregistrement et re
     expect(fixture.rights.command).toHaveBeenCalledWith('/statuses', expect.objectContaining({ documentId: DOC, typeStatut: 'DOMAINE_PUBLIC', titulaire: null, sourceJuridiqueId: null }), expect.any(String), 'POST');
     expect(screen.getByText(/pour ce document/)).toBeTruthy();
     await waitFor(() => expect(fixture.rights.documentStatuses).toHaveBeenCalledTimes(2));
-});
-
-it('la communicabilité et l’occultation n’apparaissent que pour un document d’une institution, avec le droit de gestion transmis', async () => {
-    const plain = render(<RightsPanel documentId={DOC} />);
-    await screen.findByText('Famille Camara');
-    expect(screen.queryByTestId('communicability')).toBeNull();
-    plain.unmount();
-    fixture.epoch += 1; fixture.allowed = new Set(['RIGHTS_RESTRICTION_MANAGE']);
-    render(<RightsPanel documentId={DOC} institutionId="i-1" />);
-    expect((await screen.findByTestId('communicability')).textContent).toBe('true');
-    expect(screen.getByTestId('redaction').textContent).toBe('true');
 });

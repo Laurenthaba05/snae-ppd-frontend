@@ -1,10 +1,11 @@
 import { ResourceDetailsButton } from './ResourceDetails';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useSession } from '../auth/session';
 import { useWorkspace } from './workspace';
 import { Badge, Busy, ErrorNotice, Empty, useResource, formatDate, Modal, Field } from './components';
 import { Icon } from './icons';
 import { can } from '../core/policy';
+import { label } from '../core/format';
 import type { Licence, Publication } from '../core/types';
 import { useDocumentFiles } from './RecordFiles';
 
@@ -45,7 +46,7 @@ function CreateLicenceDialog({ onClose, onSuccess }: {
         </div>{Boolean(error) && <ErrorNotice error={error}/>}<footer className="modal-footer"><button type="button" className="btn secondary" disabled={busy} onClick={onClose}>Annuler</button><button type="submit" className="btn primary" disabled={busy}>{busy ? <span className="spinner"/> : <Icon name="arrow" size={17}/>} Créer</button></footer></form></Modal>;
 }
 
-function PublishDialog({ documentId, confidentiality, documentVersion, canApprovePublic, onClose, onSuccess }: {
+export function PublishDialog({ documentId, confidentiality, documentVersion, canApprovePublic, onClose, onSuccess }: {
     documentId: string;
     confidentiality?: string;
     documentVersion?: number;
@@ -102,8 +103,25 @@ function PublishDialog({ documentId, confidentiality, documentVersion, canApprov
     </Modal>;
 }
 
+/** Qui peut publier ce document, et qui peut en plus décider de le rendre public. */
+export function usePublicationRights({ documentVersion, institutionId, departmentId, holderInstitutionId }: {
+    documentVersion?: number;
+    institutionId?: string;
+    departmentId?: string | null;
+    holderInstitutionId?: string | null;
+}) {
+    const { me } = useSession();
+    const { scope } = useWorkspace();
+    const documentScope = institutionId ? { institutionId, departmentId: departmentId ?? null, holderInstitutionId } : scope;
+    return {
+        canManage: can(me, 'PUBLICATION_MANAGE', documentScope),
+        canApprovePublic: documentVersion !== undefined && can(me, 'DOCUMENT_READ', documentScope)
+            && can(me, 'DOCUMENT_DESCRIPTION_UPDATE', documentScope)
+    };
+}
+
 export function PublicationPanel({
-    documentId, confidentiality, documentVersion, institutionId, departmentId, holderInstitutionId, onPublished,
+    documentId, confidentiality, documentVersion, institutionId, departmentId, holderInstitutionId, onPublished, embedded = false, onList,
 }: {
     documentId: string;
     confidentiality?: string;
@@ -112,32 +130,50 @@ export function PublicationPanel({
     departmentId?: string | null;
     holderInstitutionId?: string | null;
     onPublished?: () => void;
+    /** Dans l'onglet « Accès & diffusion », le titre et le bouton « Publier » sont ceux de l'onglet. */
+    embedded?: boolean;
+    onList?: (publications: Publication[]) => void;
 }) {
-    const { me, publication, epoch } = useSession();
-    const { scope } = useWorkspace();
+    const { publication, epoch } = useSession();
     const q = useResource<Publication[]>(s => publication!.documentPublications(documentId, s), 'document-publications:' + documentId + epoch);
     const [publish, setPublish] = useState(false);
     const [busy, setBusy] = useState(false);
-    const [actionError,setActionError]=useState<unknown>(null);
-    const documentScope = institutionId ? { institutionId, departmentId: departmentId ?? null, holderInstitutionId } : scope;
-    const canManage = can(me, 'PUBLICATION_MANAGE', documentScope);
-    const canApprovePublic = documentVersion !== undefined && can(me, 'DOCUMENT_READ', documentScope) && can(me, 'DOCUMENT_DESCRIPTION_UPDATE', documentScope);
+    const [actionError, setActionError] = useState<unknown>(null);
+    const { canManage, canApprovePublic } = usePublicationRights({ documentVersion, institutionId, departmentId, holderInstitutionId });
+    useEffect(() => { if (q.data) onList?.(q.data); }, [q.data, onList]);
     const withdraw = async (id: string) => {
-        if(busy) return;
+        if (busy) return;
         setBusy(true); setActionError(null);
         try {
             await publication!.command('/publications/' + id + '/withdraw', {}, crypto.randomUUID(), 'POST');
             q.refresh();
         }
-        catch(error) { setActionError(error); }
+        catch (error) { setActionError(error); }
         finally {
             setBusy(false);
         }
     };
     const publications = q.data ?? [];
-    return <section className="panel"><div className="section-heading"><h3>Publication</h3>{canManage && <button className="btn small secondary" onClick={() => setPublish(true)}>Publier un fichier</button>}</div>
-        {q.loading ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh}/> : publications.length ? <div className="table-scroll"><table><thead><tr><th>Statut</th><th>Visibilité</th><th>Canal</th><th>Publiée le</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{publications.map(p => <tr key={p.id}><td><Badge value={p.statut}/><ResourceDetailsButton resource="publication" id={p.id} /></td><td><Badge value={p.visibilite}/></td><td>{p.canal}</td><td>{formatDate(p.datePublication)}</td><td>{p.statut === 'PUBLIEE' && canManage && <button className="btn small danger-outline" onClick={() => withdraw(p.id)} disabled={busy}>Retirer</button>}</td></tr>)}</tbody></table></div> : <Empty title="Aucune publication" icon="check"/>}
-        {Boolean(actionError)&&<ErrorNotice error={actionError}/>}
-        {publish && <PublishDialog documentId={documentId} confidentiality={confidentiality} documentVersion={documentVersion} canApprovePublic={canApprovePublic} onClose={() => setPublish(false)} onSuccess={() => { q.refresh(); onPublished?.(); }}/>}
-    </section>;
+    return <div className={embedded ? 'access-section' : 'panel'}>
+        {!embedded && <div className="section-heading"><h3>Publication</h3>
+            {canManage && <button className="btn small secondary" onClick={() => setPublish(true)}>Publier un fichier</button>}</div>}
+        {q.loading ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh}/>
+            : publications.length ? <div className="table-scroll"><table>
+                <thead><tr><th>Statut</th><th>Visibilité</th><th>Canal</th><th>Publiée le</th><th><span className="sr-only">Actions</span></th></tr>
+                </thead>
+                <tbody>{publications.map(p => <tr key={p.id}>
+                    <td><Badge value={p.statut} label={label('publicationStatus', p.statut)}/>
+                        <ResourceDetailsButton resource="publication" id={p.id} /></td>
+                    <td><Badge value={p.visibilite} label={label('distribution', p.visibilite)}/></td>
+                    <td>{label('publicationChannel', p.canal)}</td>
+                    <td>{formatDate(p.datePublication)}</td>
+                    <td>{p.statut === 'PUBLIEE' && canManage && <button className="btn small danger-outline"
+                        onClick={() => withdraw(p.id)} disabled={busy}>Retirer</button>}</td>
+                </tr>)}</tbody>
+            </table></div>
+            : embedded ? <p className="access-empty">Aucune publication</p> : <Empty title="Aucune publication" icon="check"/>}
+        {Boolean(actionError) && <ErrorNotice error={actionError}/>}
+        {publish && <PublishDialog documentId={documentId} confidentiality={confidentiality} documentVersion={documentVersion}
+            canApprovePublic={canApprovePublic} onClose={() => setPublish(false)} onSuccess={() => { q.refresh(); onPublished?.(); }}/>}
+    </div>;
 }

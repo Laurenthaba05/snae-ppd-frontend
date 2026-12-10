@@ -1,0 +1,27 @@
+/* L'onglet « Accès & diffusion » : ce que voit le public, puis des rubriques repliées */
+.visibility{padding:18px 20px}
+.visibility-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+.visibility-head>div:first-child{flex:1;min-width:230px}
+.visibility-head h3{margin:0;font-size:16px;font-weight:600;color:#31465d}
+.visibility-head p{margin:3px 0 0;font-size:13.5px;color:#65746f}
+.visibility.seen .visibility-head h3{color:#1d6b4a}
+.visibility-conditions{list-style:none;margin:12px 0 0;padding:6px 0 0;border-top:1px solid #eaefec;font-size:14px}
+.visibility-conditions li{display:flex;gap:10px;padding:5px 0}
+.visibility-conditions svg{flex:none;margin-top:2px}
+.visibility-conditions li.met svg{color:#1d6b4a}
+.visibility-conditions li.unmet svg{color:#a33a28}
+.visibility-conditions small{display:block;font-size:12.5px;color:#65746f}
+
+.access-actions{display:flex;justify-content:flex-end;padding:12px 16px 4px}
+.access-empty{margin:0;padding:14px 16px;font-size:13.5px;color:#65746f}
+.access-actions+.access-empty{padding-top:4px}
+.access-section td .btn+.btn,.access-section td button[aria-label^="Fiche"]{margin-left:8px}
+/* le titre de la rubrique est celui du repli : celui du panneau reste lu par les lecteurs d'écran, sans être montré deux fois */
+.access-titled .section-heading h4{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.access-titled{padding:0 16px 14px}
+.access-titled .section-heading{justify-content:flex-end;padding-left:0;padding-right:0}
+/* cette rubrique n'a que son titre dans l'en-tête : rien à montrer */
+.access-titled .redaction-panel .section-heading{display:none}
+.access-titled .redaction-panel{padding-top:14px}
+
+@media (max-width:640px){.visibility{padding:14px 12px}}

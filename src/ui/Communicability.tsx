@@ -1,4 +1,4 @@
-import React, {  useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from '../auth/session';
 import { commandKey } from '../api/archives';
 import { Badge, Busy, Empty, ErrorNotice, Field, Modal, Notice, formatDate, useResource } from './components';
@@ -16,13 +16,20 @@ const day = (iso: string) => formatDay(iso);
 const STATE_BADGE: Record<string, string> = { LIBRE: 'ACTIF', EN_ATTENTE: 'SUSPENDU', INCOMMUNICABLE: 'REJETE' };
 
 /** La communicabilité d'un document : le délai appliqué, la date de libre communicabilité, ce qu'il faut faire s'il n'y en a pas. */
-export function DocumentCommunicabilityPanel({ documentId, institutionId, canManage, destroyed = false }: { documentId: string; institutionId: string; canManage: boolean; destroyed?: boolean }) {
+export function DocumentCommunicabilityPanel({ documentId, institutionId, canManage, destroyed = false, onView }: {
+    documentId: string;
+    institutionId: string;
+    canManage: boolean;
+    destroyed?: boolean;
+    onView?: (view: DocumentCommunicability) => void;
+}) {
     const { rights, epoch } = useSession();
     const q = useResource<DocumentCommunicability>(signal => rights!.documentCommunicability(documentId, signal), `document-communicability:${documentId}:${epoch}`);
     const [applying, setApplying] = useState(false);
     const [removing, setRemoving] = useState(false);
     const view = q.data;
     const current = view?.current ?? null;
+    useEffect(() => { if (view) onView?.(view); }, [view, onView]);
     const personal = (view?.personalData ?? 'A_EVALUER') as PersonalData;
     return <div className="communicability-panel" role="region" aria-label="Communicabilité">
         <div className="section-heading"><h4>Délai de communicabilité</h4>{canManage && !destroyed && <div className="table-actions">

@@ -1,0 +1,43 @@
+1	: condition not met
+2	no period applied
+3	No file published to the public
+4	no status
+5	No personal or sensitive data
+6	none active
+7	No access restriction in force
+8	no area
+9	No redacted area
+10	This document is destroyed.
+11	This document remains protected by its confidentiality level.
+12	Conditions for public visibility
+13	Confidentiality: confidential
+14	Confidentiality: internal
+15	Confidentiality: public
+16	Confidentiality: secret
+17	Personal data: to be assessed
+18	Personal or sensitive data present
+19	The conditions marked with a cross remain to be met.
+20	Publishing lets you make it public, with a reason.
+21	Public visibility could not be checked
+22	The portal shows the first 20% of the pages, without download.
+23	The public cannot see this document
+24	The public can see this document
+25	Publications
+26	Access restrictions in force: {1}
+27	Set in the “Document” tab.
+28	Legal statuses and copyright
+29	A document containing such data cannot be shown to the public.
+30	A file is published to the public
+31	Checking what the public sees…
+32	Check that the published file is validated, scanned clean and in a format the portal can read.
+33	Public visibility
+34	Redacted areas: {1}
+35	{1} active
+36	{1} area
+37	{1} areas
+38	{1} status
+39	{1} statuses
+40	Copyright
+41	Public domain
+42	Portal
+43	: condition met

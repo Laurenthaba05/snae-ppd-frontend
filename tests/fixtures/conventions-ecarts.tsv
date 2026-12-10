@@ -179,9 +179,9 @@ pages/PhysicalArchives.tsx	82	0
 pages/PortalAdmin.tsx	4	0
 pages/Profile.tsx	2	0
 pages/ReadingRoom.tsx	7	0
-pages/Records.tsx	28	0
+pages/Records.tsx	23	0
 pages/RetentionNational.tsx	8	0
-pages/Rights.tsx	38	0
+pages/Rights.tsx	10	0
 pages/RolePermissions.tsx	6	0
 pages/Scanners.tsx	14	0
 pages/ScopeDashboard.tsx	40	0
@@ -338,7 +338,7 @@ ui/RecordActors.tsx	21	0
 ui/RecordDescription.tsx	11	0
 ui/RecordFiles.tsx	58	0
 ui/RecordInfo.tsx	77	0
-ui/RecordPublication.tsx	21	0
+ui/RecordPublication.tsx	18	0
 ui/RecordRetention.tsx	44	0
 ui/Redaction.tsx	39	0
 ui/ReferencePicker.tsx	7	0

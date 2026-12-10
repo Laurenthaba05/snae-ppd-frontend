@@ -1,0 +1,43 @@
+1	: condition non remplie
+2	aucun délai appliqué
+3	Aucun fichier publié pour le public
+4	aucun statut
+5	Aucune donnée personnelle ni sensible
+6	aucune en cours
+7	Aucune restriction d’accès en cours
+8	aucune zone
+9	Aucune zone occultée
+10	Ce document est détruit.
+11	Ce document reste protégé par sa confidentialité.
+12	Conditions de visibilité publique
+13	Confidentialité : confidentiel
+14	Confidentialité : interne
+15	Confidentialité : publique
+16	Confidentialité : secret
+17	Données personnelles : à évaluer
+18	Données personnelles ou sensibles présentes
+19	Il reste à remplir les conditions marquées d’une croix.
+20	La publication permet de le rendre public, avec un motif.
+21	La visibilité publique n’a pas pu être vérifiée
+22	Le portail montre les premiers 20 % des pages, sans téléchargement.
+23	Le public ne voit pas ce document
+24	Le public voit ce document
+25	Publications
+26	Restrictions d’accès en cours : {n}
+27	Se règle dans l’onglet « Document ».
+28	Statuts juridiques et droits d’auteur
+29	Un document qui en contient ne peut pas être montré au public.
+30	Un fichier est publié pour le public
+31	Vérification de ce que voit le public…
+32	Vérifiez que le fichier publié est validé, analysé sans menace et d’un format que le portail sait lire.
+33	Visibilité publique
+34	Zones occultées : {n}
+35	{n} en cours
+36	{n} zone
+37	{n} zones
+38	{n} statut
+39	{n} statuts
+40	Droit d’auteur
+41	Domaine public
+42	Portail
+43	: condition remplie

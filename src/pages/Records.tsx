@@ -21,7 +21,7 @@ import { RecordForm } from './RecordForm';
 import { AddDocumentDialog } from '../ui/AddDocumentDialog';
 import { AuditEventsTable, AuditDetailDialog } from './Audit';
 import { HeritagePanel } from './Heritage';
-import { RightsPanel } from './Rights';
+import { DocumentAccess } from '../ui/DocumentAccess';
 import { WorkflowPanel } from '../ui/DocumentWorkflow';
 import { can } from '../core/policy';
 import type { RecordCatalog, RecordDocument, Dossier, Page, AuditEvent } from '../core/types';
@@ -37,7 +37,6 @@ import { DocumentTransferNotice } from '../ui/ArchiveTransfers';
 import { DocumentHolderNotice } from '../ui/DocumentHolderNotice';
 import { DocumentSamplingNotice } from '../ui/SamplingCampaigns';
 import { VersionsPanel } from '../ui/RecordFiles';
-import { PublicationPanel } from '../ui/RecordPublication';
 import { LegalHoldsPanel, RetentionPanel } from '../ui/RecordRetention';
 export { UploadDialog, PreservationDialog, PreservationEventListPage, VersionsPanel } from '../ui/RecordFiles';
 export { AttachActorDialog } from '../ui/RecordActors';
@@ -186,7 +185,8 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
           </DossierOverview>)}
       {current==='files'&&<><VersionsPanel documentId={id} goTo={setTab}/>{isDocument&&allowed('DOCUMENT_READ')&&<SignaturesFold documentId={id} canEdit={allowed('DOCUMENT_DESCRIPTION_UPDATE')} destroyed={!!(e as RecordDocument).destroyed}/>}</>}
       {current==='workflow'&&<WorkflowPanel documentId={id}/>}
-      {current==='rights'&&<>{allowed('RIGHTS_READ',true)&&<RightsPanel documentId={id} institutionId={isDocument?managing.institutionId:undefined} destroyed={isDocument&&!!(e as RecordDocument).destroyed}/>} {allowed('PUBLICATION_READ')&&<><Notice>L’aperçu gratuit est disponible dans le portail, rubrique Documents publiés : premières 20 % des pages, puis compte et paiement pour la lecture intégrale. Aucun téléchargement. Il exige une publication PUBLIC, une confidentialité PUBLIC, des données personnelles déclarées AUCUNE et un fichier vérifié. Les restrictions ou occultations actives ferment cet accès.</Notice><PublicationPanel documentId={id} confidentiality={e.confidentiality} documentVersion={e.versionLock} institutionId={e.institutionId} departmentId={e.departmentId} holderInstitutionId={holder} onPublished={q.refresh}/></>}</>}
+      {current==='rights'&&<DocumentAccess document={e as RecordDocument} institutionId={managing.institutionId} holderInstitutionId={holder}
+          readsRights={allowed('RIGHTS_READ',true)} readsPublications={allowed('PUBLICATION_READ')} onPublished={q.refresh}/>}
       {current==='preservation'&&<>{isDocument&&allowed('RETENTION_REVIEW')&&<DocumentIntermediateNotice documentId={id}/>}{isDocument&&allowed('RETENTION_REVIEW')&&<DocumentTransferNotice documentId={id}/>}{isDocument&&allowed('RETENTION_REVIEW')&&<DocumentSamplingNotice documentId={id}/>}{allowed('RETENTION_REVIEW')&&<RetentionPanel documentId={id} dossierId={isDocument ? (e as RecordDocument).dossierId : null} businessStatus={e.businessStatus} onDocumentChanged={q.refresh}/>}{allowed('LEGAL_HOLD_MANAGE')&&<LegalHoldsPanel documentId={id} institutionId={managing.institutionId} departmentId={managing.departmentId}/>} {isDocument&&(allowed('DISSEMINATION_READ')||allowed('DISSEMINATION_MANAGE'))&&<ArkPanel objectType="DOCUMENT" objectId={id} institutionId={managing.institutionId} canManage={allowed('DISSEMINATION_MANAGE')}/>} {isDocument&&allowed('PRESERVATION_EVENT_READ')&&<DocumentPremisPanel documentId={id} reference={e.reference} canManage={allowed('PRESERVATION_EVENT_MANAGE')} canExport={allowed('PRESERVATION_PACKAGE_EXPORT')}/>} {allowed('HERITAGE_READ',true)&&<HeritagePanel documentId={id}/>}</>}
       {current==='history'&&allowed('AUDIT_READ',true)&&<AuditPanel objectType={isDocument?'DOCUMENT':'DOSSIER'} objectId={id}/>}
       </section>
