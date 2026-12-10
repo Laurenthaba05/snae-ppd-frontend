@@ -72,5 +72,6 @@ it('n’affiche l’attestation qu’une fois l’original désigné, et dit à 
     await screen.findByRole('combobox',{name:'Cote et fiche physique liée'});
     expect(screen.queryByRole('checkbox')).toBeNull(); expect(screen.queryByRole('button',{name:'Valider la concordance'})).toBeNull();
     expect(screen.getByText('À faire')).toBeTruthy(); expect(screen.queryByText('Historique des contrôles')).toBeNull();
-    expect(status).toHaveBeenCalledWith(false);
+    // la fiche est prévenue après l'affichage : sur une machine chargée, l'appel arrive un instant plus tard
+    await waitFor(()=>expect(status).toHaveBeenCalledWith(false));
 });
