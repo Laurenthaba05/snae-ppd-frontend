@@ -233,8 +233,8 @@ it('annuler le lot l’annule côté serveur et retire les boutons de confirmati
     fixture.api.cancelImport.mockResolvedValue(preview({ state: 'CANCELLED' }));
     await open();
     await analyse();
-    await screen.findByText(/À confirmer/);
-    fireEvent.click(screen.getByRole('button', { name: 'Annuler ce lot' }));
+    // « À confirmer » apparaît aussi dans la liste des lots à reprendre : on attend le bouton, pas le mot
+    fireEvent.click(await screen.findByRole('button', { name: 'Annuler ce lot' }));
     expect(await screen.findByText(/Annulé · 2 lignes/)).toBeTruthy();
     expect(fixture.api.cancelImport).toHaveBeenCalledWith('lot-1');
     expect(screen.queryByRole('button', { name: /Créer les/ })).toBeNull();
