@@ -19,13 +19,16 @@ const fixture = vi.hoisted(() => ({
 vi.mock('../../src/auth/session', () => ({ useSession: () => fixture }));
 vi.mock('../../src/core/policy', () => ({ can: (_me: unknown, code: string) => fixture.allowed.has(code) }));
 vi.mock('../../src/ui/workspace', () => ({ useWorkspace: () => ({ scope: { institutionId: null, departmentId: null } }) }));
-import { WorkflowPage, WorkflowPanel } from '../../src/pages/Workflow';
+import { WorkflowPage } from '../../src/pages/Workflow';
+import { WorkflowPanel } from '../../src/ui/DocumentWorkflow';
 
 const instance = (extra: Partial<WorkflowInstance> = {}): WorkflowInstance => ({ instanceId: 'i1', definitionId: DEF, documentId: DOC, status: 'EN_COURS', currentStepId: STEP, context: {}, startedAt: '2026-10-05T10:00:00Z', completedAt: null, entreeArchivistiqueId: null,
     tasks: [{ taskId: 't1', stepId: STEP, status: 'OUVERTE', roleId: ROLE, assignedUserId: null, dueAt: null, claimedAt: null, completedAt: null, decisionCode: null, stepLabel: 'Soumission', roleName: 'Administrateur metier (recette)', assignedUserName: null }], ...extra });
 const unhandled: unknown[] = [];
 beforeEach(() => {
     fixture.epoch += 1;
+    fixture.me = { user: { id: USER } };
+    localStorage.clear();
     fixture.archivalIntake.entries.mockResolvedValue([{ id: TYPE_RAPPORT, numero: 'ENT-TEST' }]);
     fixture.allowed = new Set(['WORKFLOW_START', 'WORKFLOW_TASK_CLAIM', 'WORKFLOW_TASK_COMPLETE', 'WORKFLOW_DEFINITION_MANAGE']);
     for (const fn of [...Object.values(fixture.workflow), ...Object.values(fixture.records), ...Object.values(fixture.api)]) fn.mockReset();
@@ -42,18 +45,18 @@ window.addEventListener('unhandledrejection', event => { unhandled.push(event.re
 it('un circuit sans type de document lié explique quoi faire au lieu d’échouer en silence', async () => {
     fixture.workflow.command.mockRejectedValue(new ApiError(422, 'WORKFLOW_DEFINITION_MISSING', 'Aucun workflow actif n’est applicable à ce document.', 'd57442db-43b8-4cf2-9034-cfa240820732'));
     render(<WorkflowPanel documentId={DOC} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Démarrer un circuit' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Démarrer le circuit' }));
     expect(await screen.findByText(/Aucun circuit ne s’applique à ce type de document/)).toBeTruthy();
     expect(screen.getByText(/Types de documents liés/)).toBeTruthy();
     await new Promise(resolve => setTimeout(resolve, 20));
     expect(unhandled).toEqual([]);
-    expect((screen.getByRole('button', { name: 'Démarrer un circuit' }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole('button', { name: 'Démarrer le circuit' }) as HTMLButtonElement).disabled).toBe(false);
 });
 
 it('toute autre erreur d’une action s’affiche, avec sa référence', async () => {
     fixture.workflow.command.mockRejectedValue(new ApiError(409, 'WORKFLOW_ALREADY_ACTIVE', 'Un circuit est déjà en cours.', 'ref-123'));
     render(<WorkflowPanel documentId={DOC} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Démarrer un circuit' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Démarrer le circuit' }));
     expect(await screen.findByText('Un circuit est déjà en cours.')).toBeTruthy();
     expect(screen.getByText('Référence : ref-123')).toBeTruthy();
     await new Promise(resolve => setTimeout(resolve, 20));
@@ -75,9 +78,15 @@ it('les étapes se lisent par leur nom, avec le rôle responsable ou la personne
         { taskId: 't1', stepId: STEP, status: 'TERMINEE', roleId: ROLE, assignedUserId: USER, dueAt: null, claimedAt: null, completedAt: null, decisionCode: 'SOUMETTRE', stepLabel: 'Soumission', roleName: 'Administrateur metier (recette)', assignedUserName: 'Mamadou Bah' },
         { taskId: 't2', stepId: 'step-2', status: 'OUVERTE', roleId: ROLE, assignedUserId: null, dueAt: null, claimedAt: null, completedAt: null, decisionCode: null, stepLabel: 'Validation', roleName: 'Administrateur metier (recette)', assignedUserName: null }] })]);
     const view = render(<WorkflowPanel documentId={DOC} />);
-    expect(await screen.findByText('Soumission')).toBeTruthy();
-    expect(screen.getByText('Mamadou Bah · Administrateur metier (recette)')).toBeTruthy();
-    expect(screen.getByText('Validation')).toBeTruthy();
+    const path = await screen.findByRole('list', { name: 'Parcours du circuit' });
+    const [done, current] = within(path).getAllByRole('listitem');
+    expect(done!.textContent).toContain('Soumission');
+    expect(done!.textContent).toContain('Terminée par Mamadou Bah · Administrateur metier (recette)');
+    expect(current!.textContent).toContain('Validation');
+    expect(current!.textContent).toContain('En attente d’une prise en charge · Administrateur metier (recette)');
+    // l'étape qui attend est reprise en tête, avec son seul bouton
+    expect(screen.getByText('Personne ne l’a encore pris en charge.')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Prendre en charge' })).toHaveLength(1);
     expect(view.container.textContent).not.toContain('1db067c2');
     expect(view.container.textContent).not.toContain('step-2');
 });
@@ -87,6 +96,7 @@ it('face à un serveur plus ancien (sans noms), la tâche garde un libellé neut
     const view = render(<WorkflowPanel documentId={DOC} />);
     expect(await screen.findByText('Étape', { selector: 'strong' })).toBeTruthy();
     expect(await screen.findByText('Mamadou Bah')).toBeTruthy();
+    expect(screen.getByText('Vous avez pris cette étape en charge.')).toBeTruthy();
     expect(view.container.textContent).not.toContain('1db067c2');
 });
 
@@ -158,7 +168,7 @@ it('terminer une tâche propose les suites possibles par leur libellé et envoie
         { transitionCode: 'VALIDER', label: 'Passer à : Clôture', enabled: true, blockedReason: null },
         { transitionCode: 'REJETER', label: 'Passer à : Rejet', enabled: false, blockedReason: 'WORKFLOW_TRANSITION_CONDITION_FAILED' }] });
     render(<WorkflowPanel documentId={DOC} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Terminer' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Terminer l’étape' }));
     const dialog = await screen.findByRole('dialog');
     const select = await within(dialog).findByLabelText(/Suite à donner/) as HTMLSelectElement;
     expect([...select.options].map(o => o.textContent)).toEqual(['Choisir', 'Passer à : Clôture', 'Passer à : Rejet (indisponible : condition non remplie)']);
@@ -178,7 +188,7 @@ it('à l’étape finale, la tâche se termine sans choix de suite', async () =>
     fixture.workflow.documentWorkflows.mockResolvedValue([inProgress()]);
     fixture.workflow.taskActions.mockResolvedValue({ taskId: 't9', stepLabel: 'Clôture', canCompleteFinal: true, advisory: true, options: [] });
     render(<WorkflowPanel documentId={DOC} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Terminer' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Terminer l’étape' }));
     const dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByText(/la dernière : la terminer clôture le circuit/)).toBeTruthy();
     expect(within(dialog).queryByLabelText(/Suite à donner/)).toBeNull();
@@ -191,7 +201,7 @@ it('si les suites possibles ne se lisent pas, le code de transition se saisit co
     fixture.workflow.documentWorkflows.mockResolvedValue([inProgress()]);
     fixture.workflow.taskActions.mockRejectedValue(new ApiError(404, 'WORKFLOW_TASK_NOT_FOUND', 'Tâche introuvable.'));
     render(<WorkflowPanel documentId={DOC} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Terminer' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Terminer l’étape' }));
     const dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByText(/n’ont pas pu être lues/)).toBeTruthy();
     fireEvent.change(within(dialog).getByLabelText(/Code de transition/), { target: { value: 'VALIDER' } });
@@ -206,12 +216,14 @@ it('transmet la définition explicite, le contexte et le lien archivistique au d
   { id: 'old', code: 'CV-ANCIEN', name: 'Circuit ancien', domain: 'DOCUMENT', version: 1, status: 'INACTIF', institutionId: null, effectiveFrom: '2025-01-01', effectiveTo: '2026-01-01' }]);
  render(<WorkflowPanel documentId={DOC}/>);
  await screen.findByRole('option', { name: 'Circuit national (version 2)' });
+ expect(screen.queryByLabelText('Contexte du circuit (JSON)')).toBeNull();
+ fireEvent.click(screen.getByRole('button', { name: 'Afficher les détails techniques' }));
  expect(screen.queryByRole('option', { name: /Circuit ancien/ })).toBeNull();
  fireEvent.change(screen.getByLabelText('Définition du circuit'), { target: { value: DEF } });
  fireEvent.change(screen.getByLabelText('Contexte du circuit (JSON)'), { target: { value: '{"objet":"instruction"}' } });
  await screen.findByRole('option', { name: 'ENT-TEST' });
  fireEvent.change(screen.getByLabelText('Entrée archivistique associée'), { target: { value: TYPE_RAPPORT } });
- fireEvent.click(screen.getByRole('button', { name: 'Démarrer un circuit' }));
+ fireEvent.click(screen.getByRole('button', { name: 'Démarrer le circuit' }));
  await waitFor(() => expect(fixture.workflow.command).toHaveBeenCalled());
  expect(fixture.workflow.command.mock.calls[0][1]).toEqual({ definitionId: DEF, context: { objet: 'instruction' }, entreeArchivistiqueId: TYPE_RAPPORT });
 });
@@ -219,7 +231,7 @@ it('transmet la définition explicite, le contexte et le lien archivistique au d
 it('sans choix, le circuit est automatique : aucun identifiant de définition n’est envoyé', async () => {
  render(<WorkflowPanel documentId={DOC}/>);
  await screen.findByRole('option', { name: 'Automatique' });
- fireEvent.click(screen.getByRole('button', { name: 'Démarrer un circuit' }));
+ fireEvent.click(screen.getByRole('button', { name: 'Démarrer le circuit' }));
  await waitFor(() => expect(fixture.workflow.command).toHaveBeenCalled());
  expect(fixture.workflow.command.mock.calls[0][1]).toEqual({});
 });
@@ -228,5 +240,45 @@ it('si la liste des circuits n’est pas lisible, le démarrage reste possible e
  fixture.workflow.definitions.mockRejectedValue(new ApiError(403, 'FORBIDDEN', 'Accès refusé', 'ref-1'));
  render(<WorkflowPanel documentId={DOC}/>);
  expect(await screen.findByText(/liste des circuits n’est pas disponible/)).toBeTruthy();
- expect(screen.getByRole('button', { name: 'Démarrer un circuit' })).toBeTruthy();
+ expect(screen.getByRole('button', { name: 'Démarrer le circuit' })).toBeTruthy();
+});
+
+it('une étape prise par une autre personne ne propose pas de la terminer', async () => {
+    fixture.me = { user: { id: 'autre' } };
+    fixture.workflow.documentWorkflows.mockResolvedValue([inProgress()]);
+    render(<WorkflowPanel documentId={DOC} />);
+    expect(await screen.findByText(/Seule cette personne peut terminer l’étape/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Terminer l’étape' })).toBeNull();
+});
+
+it('une échéance dépassée se voit', async () => {
+    const [task] = instance().tasks;
+    fixture.workflow.documentWorkflows.mockResolvedValue([instance({ tasks: [{ ...task!, dueAt: '2020-01-02T10:00:00Z' }] })]);
+    render(<WorkflowPanel documentId={DOC} />);
+    expect(await screen.findByText(/En retard : à traiter avant le/)).toBeTruthy();
+});
+
+it('l’annulation du circuit se trouve sous « Plus » et demande un motif', async () => {
+    fixture.allowed.add('WORKFLOW_CANCEL');
+    fixture.workflow.documentWorkflows.mockResolvedValue([instance()]);
+    render(<WorkflowPanel documentId={DOC} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Plus' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler le circuit' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText(/Motif d’annulation/), { target: { value: 'Erreur de document' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmer l’annulation' }));
+    await waitFor(() => expect(fixture.workflow.command).toHaveBeenCalled());
+    expect(fixture.workflow.command.mock.calls[0]!.slice(0, 2)).toEqual(['/workflows/i1/cancel', { reason: 'Erreur de document' }]);
+});
+
+it('les circuits passés sont repliés, et un circuit terminé le dit', async () => {
+    const closed = { completedAt: '2026-10-06T10:00:00Z' };
+    fixture.workflow.documentWorkflows.mockResolvedValue([
+        instance({ instanceId: 'i2', status: 'TERMINE', ...closed, tasks: [] }),
+        instance({ instanceId: 'i1', status: 'ANNULE', ...closed, tasks: [] })]);
+    render(<WorkflowPanel documentId={DOC} />);
+    expect(await screen.findByText(/Circuit terminé le/)).toBeTruthy();
+    expect(screen.getByText('Circuits précédents')).toBeTruthy();
+    expect(screen.getByText('1 annulé')).toBeTruthy();
+    expect(screen.getByText('Faire passer un nouveau circuit')).toBeTruthy();
 });

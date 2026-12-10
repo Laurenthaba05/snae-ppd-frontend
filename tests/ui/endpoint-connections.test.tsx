@@ -21,7 +21,7 @@ import { DossierCloseDialog } from '../../src/ui/DossierClose';
 import { PersistentDocumentLookup } from '../../src/ui/PersistentDocumentLookup';
 import { ResourceDetailsButton, ResourceDetailsDialog } from '../../src/ui/ResourceDetails';
 import { RecordDescriptionDialog } from '../../src/ui/RecordDescription';
-import { CancelWorkflowDialog } from '../../src/pages/Workflow';
+import { CancelWorkflowDialog } from '../../src/ui/WorkflowDialogs';
 import { LotAdvanceDialog } from '../../src/ui/LotAdvanceDialog';
 import { HeritageReferenceCatalog, HeritageReferenceDialog } from '../../src/ui/HeritageReferenceCatalog';
 const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';

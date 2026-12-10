@@ -22,7 +22,7 @@ import { AddDocumentDialog } from '../ui/AddDocumentDialog';
 import { AuditEventsTable, AuditDetailDialog } from './Audit';
 import { HeritagePanel } from './Heritage';
 import { RightsPanel } from './Rights';
-import { WorkflowPanel } from './Workflow';
+import { WorkflowPanel } from '../ui/DocumentWorkflow';
 import { can } from '../core/policy';
 import type { RecordCatalog, RecordDocument, Dossier, Page, AuditEvent } from '../core/types';
 import { ReclassifyDialog, classificationEditable } from '../ui/DocumentClassification';

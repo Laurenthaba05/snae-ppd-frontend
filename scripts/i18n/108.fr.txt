@@ -1,0 +1,31 @@
+1	. Seule cette personne peut terminer l’étape.
+2	{n} annulé
+3	{n} annulés
+4	{n} terminé
+5	{n} terminés
+6	À faire maintenant :
+7	À traiter avant le {n}
+8	Aucun circuit en cours
+9	Cette étape vous est attribuée.
+10	Choisir un autre circuit
+11	Circuit terminé
+12	Circuit terminé le {n}
+13	Circuits précédents
+14	démarré le {n}
+15	Démarrer le circuit
+16	En attente d’une prise en charge
+17	En cours chez
+18	En retard : à traiter avant le {n}
+19	Étape attribuée à
+20	Faire passer un nouveau circuit
+21	Le circuit choisi ci-dessous sera utilisé.
+22	Le circuit est suspendu : aucune action pour le moment.
+23	Le circuit prévu pour ce type de document sera utilisé.
+24	Parcours
+25	Parcours du circuit
+26	Prise en charge par
+27	Rôle attendu :
+28	Terminée par
+29	Terminer l’étape
+30	Vous avez pris cette étape en charge.
+31	Personne ne l’a encore pris en charge.

@@ -1,0 +1,31 @@
+1	. Only that person can complete the step.
+2	{1} cancelled
+3	{1} cancelled
+4	{1} completed
+5	{1} completed
+6	To do now:
+7	To be handled before {1}
+8	No circuit in progress
+9	This step is assigned to you.
+10	Choose another circuit
+11	Circuit completed
+12	Circuit completed on {1}
+13	Previous circuits
+14	started on {1}
+15	Start the circuit
+16	Waiting for someone to take it
+17	In progress with
+18	Overdue: was to be handled before {1}
+19	Step assigned to
+20	Run a new circuit
+21	The circuit chosen below will be used.
+22	The circuit is suspended: no action for now.
+23	The circuit set for this document type will be used.
+24	Path
+25	Path of the circuit
+26	Taken by
+27	Expected role:
+28	Completed by
+29	Complete the step
+30	You have taken this step.
+31	Nobody has taken it yet.

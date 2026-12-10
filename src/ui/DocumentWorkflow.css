@@ -1,0 +1,46 @@
+/* Le circuit de validation d'un document : l'étape à faire, puis le parcours */
+.circuit{padding:18px 20px}
+.circuit-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.circuit-title{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.circuit-title h3{margin:0;font-size:16px;font-weight:600;color:#31465d}
+.circuit-title small{font-size:13px;color:#65746f}
+.circuit h4{margin:18px 0 10px;font-size:14px;font-weight:600;color:#31465d}
+
+.circuit-todo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 16px;
+    border-radius:10px;background:#fffaee;border:1px solid #efe0b5;color:#5c4a14;font-size:14px}
+.circuit-todo+.circuit-todo{margin-top:8px}
+.circuit-todo>div{flex:1;min-width:230px}
+.circuit-todo p{margin:3px 0 0;color:inherit}
+.circuit-todo .circuit-todo-title{margin:0;font-weight:600}
+.circuit-todo.late{background:#fdf3f1;border-color:#f0cdc5;color:#7a2a1c}
+.circuit-done{margin:0;padding:12px 16px;border-radius:10px;background:#eef6f1;border:1px solid #cfe3d7;color:#1d6b4a;font-size:14px}
+
+.circuit-path{list-style:none;margin:0;padding:0}
+.circuit-path li{position:relative;display:flex;gap:12px;padding-bottom:16px}
+.circuit-path li:last-child{padding-bottom:0}
+/* le trait qui relie un rond au suivant */
+.circuit-path li:not(:last-child)::before{content:'';position:absolute;left:14px;top:32px;bottom:2px;width:2px;background:#e1e9e4}
+.circuit-dot{flex:none;width:30px;height:30px;box-sizing:border-box;border-radius:50%;display:flex;align-items:center;
+    justify-content:center;font-size:13px;font-weight:600;border:1px solid #cbd8d1;background:#fff;color:#65746f}
+.circuit-path li.done .circuit-dot{background:#e6f3ec;border-color:#bfdccd;color:#1d6b4a}
+.circuit-path li.current .circuit-dot{background:#fff0d6;border-color:#e0b95c;color:#8a5a00}
+.circuit-path strong{display:block;font-size:14px}
+.circuit-path small{display:block;font-size:13px;color:#65746f}
+.circuit-path li.cancelled strong{font-weight:400;color:#65746f}
+
+.circuit-start{margin-top:16px;padding-top:16px;border-top:1px solid #eaefec}
+.circuit-head+.circuit-start{margin-top:0;padding-top:0;border-top:0}
+.circuit-start-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+.circuit-start-line>div{flex:1;min-width:230px}
+.circuit-start-line small{display:block;margin-top:2px;font-size:13px;color:#65746f}
+.circuit-options{margin-top:12px;font-size:13.5px}
+.circuit-options>summary{cursor:pointer;color:#176c50;width:fit-content}
+.circuit-options .form-grid{margin-top:12px;padding:0}
+.circuit-technical{display:block;margin:10px 0 0 auto;padding:0;border:0;background:none;font-size:13px;color:#65746f;cursor:pointer;
+    text-decoration:underline}
+
+.circuit-earlier{padding:14px 0;border-top:1px solid #eaefec}
+.circuit-earlier:first-child{padding-top:0;border-top:0}
+.circuit-earlier .circuit-title{margin-bottom:10px}
+
+@media (max-width:640px){.circuit{padding:14px 12px}}

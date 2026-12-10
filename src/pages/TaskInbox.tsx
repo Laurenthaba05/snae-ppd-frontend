@@ -6,7 +6,7 @@ import { IntentKey } from '../core/validation';
 import type { Page, ScopeTarget, WorkflowInboxBucket, WorkflowInboxItem } from '../core/types';
 import { Badge, Busy, Empty, ErrorNotice, Notice, PageHead, Pagination, formatDate, useResource } from '../ui/components';
 import { navigate } from '../ui/navigation';
-import { CompleteTaskDialog } from './Workflow';
+import { CompleteTaskDialog } from '../ui/WorkflowDialogs';
 
 export function TaskInboxPage() {
     const { me } = useSession();
