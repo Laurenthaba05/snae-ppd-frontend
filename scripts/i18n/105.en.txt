@@ -1,0 +1,22 @@
+1	About this file
+2	Add a document to it, or create a sub-file to organise it into parts.
+3	Add a document to it.
+4	This file is empty
+5	File contents
+6	Create a sub-file to organise it into parts.
+7	Expand {1}
+8	description, classification, keywords, creator
+9	Closed file: nothing more can be added to it.
+10	File location
+11	It is closed: nothing more can be added to it.
+12	Creator, dates and extent
+13	Nothing to show for now.
+14	Nothing to see in this sub-file.
+15	Nothing has been filled in yet.
+16	Only what you are allowed to see is shown.
+17	See all documents of this sub-file
+18	Collapse {1}
+19	sub-file
+20	sub-files
+21	empty
+22	documents

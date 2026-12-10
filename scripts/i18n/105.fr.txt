@@ -1,0 +1,22 @@
+1	À propos de ce dossier
+2	Ajoutez-y un document, ou créez un sous-dossier pour le ranger par parties.
+3	Ajoutez-y un document.
+4	Ce dossier est vide
+5	Contenu du dossier
+6	Créez un sous-dossier pour le ranger par parties.
+7	Déplier {n}
+8	description, classement, mots-clés, producteur
+9	Dossier clos : on n’y ajoute plus rien.
+10	Emplacement du dossier
+11	Il est clos : on n’y ajoute plus rien.
+12	Producteur, dates et étendue
+13	Rien à afficher pour le moment.
+14	Rien à voir dans ce sous-dossier.
+15	Rien n’est encore renseigné.
+16	Seul ce que vous avez le droit de voir est affiché.
+17	Voir tous les documents de ce sous-dossier
+18	Replier {n}
+19	sous-dossier
+20	sous-dossiers
+21	vide
+22	documents
