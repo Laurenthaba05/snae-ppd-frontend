@@ -1,0 +1,13 @@
+1	({1} of {2})
+2	{1} metadata fields are expected for this type.
+3	Expected validation circuit:
+4	File here
+5	Confirm the type first: metadata, filing and circuit depend on it.
+6	Next, for this document type
+7	It starts once the required metadata are filled in.
+8	Documents of this type are often filed under
+9	Required metadata to fill in: {1}.
+10	Document type follow-ups
+11	Type:
+12	One metadata field is expected for this type.
+13	See the metadata

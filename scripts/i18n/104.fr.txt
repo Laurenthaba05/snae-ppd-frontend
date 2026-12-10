@@ -1,0 +1,13 @@
+1	({n} sur {n})
+2	{n} champs de métadonnées sont prévus pour ce type.
+3	Circuit de validation prévu :
+4	Classer ici
+5	Confirmez d’abord le type : les métadonnées, le classement et le circuit en dépendent.
+6	Ensuite, pour ce type de document
+7	Il démarre une fois les métadonnées obligatoires remplies.
+8	Les documents de ce type sont souvent classés dans
+9	Métadonnées obligatoires à remplir : {n}.
+10	Suites du type de document
+11	Type :
+12	Un champ de métadonnées est prévu pour ce type.
+13	Voir les métadonnées
