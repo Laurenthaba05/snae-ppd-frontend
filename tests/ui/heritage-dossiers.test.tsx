@@ -65,7 +65,8 @@ const fiche = async (d: LoanDossier) => {
     fixture.heritage.dossiers.mockResolvedValue(page([row({ id: d.id, numero: d.numero })]));
     render(<DossiersPanel />);
     fireEvent.click(await screen.findByRole('button', { name: d.numero }));
-    return await screen.findByRole('dialog');
+    // La fenêtre s'ouvre d'abord en cours de chargement, sous un titre générique : on attend celle qui porte le titre du dossier.
+    return await screen.findByRole('dialog', { name: d.intitule });
 };
 
 it('la liste montre ce qui demande une action, filtre par carte et distingue les dossiers en retard', async () => {

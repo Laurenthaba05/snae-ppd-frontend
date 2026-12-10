@@ -22,8 +22,9 @@ beforeEach(() => {
 
 it('montre les compteurs, la connexion chiffrée et chaque échec par son sujet, son destinataire masqué et sa cause', async () => {
     render(<MailStatusPanel />);
-    expect(await screen.findByText('Courriers sortants')).toBeTruthy();
-    expect(screen.getByText('2 courriers attendent son envoi.')).toBeTruthy();
+    // le titre « Courriers sortants » est là dès le chargement : on attend une donnée
+    expect(await screen.findByText('2 courriers attendent son envoi.')).toBeTruthy();
+    expect(screen.getByText('Courriers sortants')).toBeTruthy();
     expect(screen.getByText('40')).toBeTruthy();
     expect(screen.getByText('Connexion chiffrée (STARTTLS).')).toBeTruthy();
     const row = screen.getByText('Réinitialisation de votre mot de passe — l***@exemple.gn').closest('tr')!;

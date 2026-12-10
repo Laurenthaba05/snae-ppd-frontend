@@ -27,6 +27,10 @@ vi.mock('../../src/ui/InstitutionChoice', () => ({ InstitutionChoice: () => null
 vi.mock('../../src/ui/names', () => ({ EntityName: () => null, DocumentName: () => null, useScopeText: () => 'National' }));
 import { App } from '../../src/app';
 import { navigate } from '../../src/ui/navigation';
+// L'écran des documents et des dossiers se charge à la première visite et, en test, se compile à ce moment-là :
+// avec toute la suite en parallèle, cela peut dépasser l'attente alors que la page affiche encore « Chargement ».
+// On le charge d'avance : le test porte sur l'ouverture du formulaire.
+import '../../src/pages/Records';
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 300));
 
