@@ -32,13 +32,6 @@ button.dossier-toggle:hover{background:#eef4f0}
 .dossier-empty .table-actions{justify-content:center}
 .dossier-note{margin:14px 0 0;font-size:13px;color:#65746f}
 
-.dossier-about{margin:0 0 22px}
-.dossier-about>summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:16px 20px;margin-bottom:22px;cursor:pointer;
-    background:#fff;border:1px solid var(--line);border-radius:11px;font-size:15px;font-weight:600;color:#31465d;list-style:none}
-.dossier-about>summary::-webkit-details-marker{display:none}
-.dossier-about>summary small{font-size:13px;font-weight:400;color:#65746f}
-.dossier-about>summary svg{transition:transform .15s}
-.dossier-about[open]>summary svg{transform:rotate(90deg)}
 .dossier-profile>.dossier-body h4{margin:20px 0 8px;font-size:14px;color:#17332f}
 
 /* petit écran : le nombre d'éléments passe sous le titre, le statut reste à droite */

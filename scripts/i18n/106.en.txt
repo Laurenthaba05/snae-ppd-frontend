@@ -1,0 +1,24 @@
+1	To redo
+2	Archiving and verification
+3	Certify
+4	No validated file to view yet.
+5	Each viewing of the file is recorded in the log.
+6	Complete
+7	verification to do
+8	In no file
+9	Description, classification and keywords
+10	Identify the original
+11	Related documents
+12	Close the preview
+13	Metadata record
+14	It never changes, even if the call number changes.
+15	information to complete
+16	Key facts
+17	Not classified
+18	Data entry, corrections and people involved
+19	Once the original is identified, you check it and then certify that it matches.
+20	Check the original
+21	View the document here
+22	View files and versions
+23	Classification
+24	Document type

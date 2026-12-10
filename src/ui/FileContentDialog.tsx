@@ -73,9 +73,14 @@ function StreamedBody({ file, preview }: { file: DocumentFile; preview: boolean 
         <div className="file-download"><a className="btn primary" href={ticket.url + '&download=true'} download={downloadFilename(file.originalFilename)}>Enregistrer le fichier</a></div></>;
 }
 
+/** Le contenu d'un fichier, dans la page ou dans une fenêtre : mêmes contrôles et même trace au journal. */
+export function FileContentBody({ file, preview, ocrFocus }: { file: DocumentFile; preview: boolean; ocrFocus?: OcrSearchFocus }) {
+    return usesStreaming(file, preview) ? <StreamedBody file={file} preview={preview}/> : <BlobBody file={file} preview={preview} ocrFocus={ocrFocus}/>;
+}
+
 export function FileContentDialog({ file, preview, onClose, ocrFocus, documentTitle }: { file: DocumentFile; preview: boolean; onClose: () => void; ocrFocus?: OcrSearchFocus; documentTitle?: string }) {
     return <Modal title={preview ? 'Consulter le fichier' : 'Télécharger le fichier'} subtitle={documentTitle ? documentTitle + ' · ' + file.originalFilename : file.originalFilename} onClose={onClose} wide>
-        <div className="panel-padding file-content">{usesStreaming(file, preview) ? <StreamedBody file={file} preview={preview}/> : <BlobBody file={file} preview={preview} ocrFocus={ocrFocus}/>}</div>
+        <div className="panel-padding file-content"><FileContentBody file={file} preview={preview} ocrFocus={ocrFocus}/></div>
         <footer className="modal-footer"><button className="btn secondary" onClick={onClose}>Fermer</button></footer>
     </Modal>;
 }

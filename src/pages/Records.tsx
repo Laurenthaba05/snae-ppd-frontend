@@ -1,4 +1,3 @@
-import { ArchivalConcordancePanel } from '../ui/ArchivalConcordancePanel';
 import { EntityName } from '../ui/names';
 import { documentPreservationVisible } from '../core/screenAccess';
 import { DossierCloseButton } from '../ui/DossierClose';
@@ -11,37 +10,33 @@ import { entryCancelled } from '../core/documentCorrection';
 import { ActionsMenu } from '../ui/ActionsMenu';
 import { DocumentNextStep } from '../ui/DocumentNextStep';
 import { DocumentCorrectionButton } from '../ui/DocumentCorrection';
-import { DocumentCorrectionHistory } from '../ui/DocumentCorrectionHistory';
-import { DocumentTypeProposalCard } from '../ui/DocumentTypeProposal';
-import { DocumentTypeFollowUpsCard } from '../ui/DocumentTypeFollowUps';
 import { CancelEntryButton } from '../ui/DocumentEntryCancellation';
 import { PageHead, Badge, Busy, ErrorNotice, Empty, Pagination, useResource, CopyId, formatDate, Notice } from '../ui/components';
 import { Tabs } from '../ui/Tabs';
 import { Icon } from '../ui/icons';
 import { DocumentPremisPanel } from '../ui/PreservationPlanning';
 import { ArkPanel } from '../ui/Dissemination';
-import { DocumentFormPanel, KeywordsPanel } from '../ui/Vocabularies';
+import { KeywordsPanel } from '../ui/Vocabularies';
 import { RecordForm } from './RecordForm';
 import { AddDocumentDialog } from '../ui/AddDocumentDialog';
 import { AuditEventsTable, AuditDetailDialog } from './Audit';
 import { HeritagePanel } from './Heritage';
 import { RightsPanel } from './Rights';
-import { MetadataPanel } from './Metadata';
 import { WorkflowPanel } from './Workflow';
 import { can } from '../core/policy';
 import type { RecordCatalog, RecordDocument, Dossier, Page, AuditEvent } from '../core/types';
-import { DocumentCaptureContext } from '../ui/LotCapture';
 import { ReclassifyDialog, classificationEditable } from '../ui/DocumentClassification';
 import { ClassificationSuggestionsPanel } from '../ui/ClassificationSuggestions';
-import { DocumentArchivalPanel, DocumentRelationsPanel, DocumentTypeName, ClassificationName, DossierLink } from '../ui/RecordInfo';
-import { DescriptionTab } from '../ui/DescriptionTab';
+import { DocumentTypeName, ClassificationName, DossierLink } from '../ui/RecordInfo';
+import { DocumentOverview } from '../ui/DocumentOverview';
+import { ESSENTIAL_FIELDS } from '../ui/DocumentEssentials';
+import { DossierOverview } from '../ui/DossierOverview';
 import { SignaturesPanel } from '../ui/Signatures';
 import { DocumentIntermediateNotice } from '../ui/Intermediate';
 import { DocumentTransferNotice } from '../ui/ArchiveTransfers';
 import { DocumentHolderNotice } from '../ui/DocumentHolderNotice';
 import { DocumentSamplingNotice } from '../ui/SamplingCampaigns';
 import { VersionsPanel } from '../ui/RecordFiles';
-import { ActorsPanel } from '../ui/RecordActors';
 import { PublicationPanel } from '../ui/RecordPublication';
 import { LegalHoldsPanel, RetentionPanel } from '../ui/RecordRetention';
 export { UploadDialog, PreservationDialog, PreservationEventListPage, VersionsPanel } from '../ui/RecordFiles';
@@ -118,8 +113,6 @@ function AuditPanel({ objectType, objectId }: {
     </section>;
 }
 
-const METADATA_ANCHOR='fiche-metadonnees';
-const showMetadata=()=>document.getElementById(METADATA_ANCHOR)?.scrollIntoView({behavior:'smooth',block:'start'});
 
 export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;}) {
     const { me, records, epoch } = useSession();
@@ -130,7 +123,6 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
     const [tab,setTab] = useState(()=>new URLSearchParams(location.search).get('onglet')==='fichiers'?'files':'description');
     // un fichier ajouté ou validé depuis l'en-tête : l'onglet affiché se relit
     const [revision,setRevision] = useState(0);
-    const [metadataSaves,setMetadataSaves] = useState(0);
     if (q.loading) return <Busy />;
     if (q.error) return <ErrorNotice error={q.error} onRetry={q.refresh}/>;
     const e=q.data!;
@@ -157,13 +149,14 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
     const canCancelEntry=isDocument&&e.businessStatus==='BROUILLON'&&allowed('DOCUMENT_CORRECT');
     const canReclassify=isDocument&&classificationEditable(e)&&allowed('DOCUMENT_CLASSIFY')&&allowed('CLASSIFICATION_READ');
     const otherActions=canCorrect||canCancelEntry||canReclassify;
-    // le type que la lecture du texte propose : montré à qui peut lire la fiche (le serveur ajoute le droit de lire le texte)
-    const showTypeProposal=isDocument&&!cancelled&&allowed('DOCUMENT_READ');
     const nextRights={ingest:allowed('FILE_INGEST'),validate:allowed('FILE_VALIDATE_MASTER'),
       finish:allowed('VERSION_SEAL')&&allowed('DOCUMENT_CLOSE'),retention:available.some(x=>x.id==='preservation')};
     const fields:[string,unknown][]=[['Référence interne',e.reference],['Institution',<EntityName kind="institutions" id={e.institutionId}/>],['Département',<EntityName kind="departments" id={e.departmentId}/>],['Statut métier',e.businessStatus],['Classement',<ClassificationName id={e.classificationNodeId} institutionId={e.institutionId}/>],...(isDocument?[
         ['Type documentaire',<DocumentTypeName id={(e as RecordDocument).typeDocumentId}/>],['Dossier',(e as RecordDocument).dossierId?<DossierLink id={(e as RecordDocument).dossierId!}/>:null],['Diffusion',(e as RecordDocument).distributionStatus],['Origine',({ CREE: 'Créé', RECU: 'Reçu', IMPORTE: 'Importé', NUMERISE: 'Numérisé', VERSE: 'Versé' } as Record<string, string>)[(e as RecordDocument).origin ?? ''] ?? (e as RecordDocument).origin],['Institution détentrice',(e as RecordDocument).holderInstitutionId ? <EntityName kind="institutions" id={(e as RecordDocument).holderInstitutionId!}/> : null],['Transféré le',formatDate((e as RecordDocument).transferredAt)]
       ]:[['Ouvert le',formatDate((e as Dossier).openedOn)],['Clos le',formatDate((e as Dossier).closedOn)]]) as [string,unknown][]];
+    // pour un document, ce qui est montré dans « L’essentiel » n'est pas répété dans la description
+    const detailFields=isDocument?fields.filter(([label])=>!ESSENTIAL_FIELDS.includes(label)):fields;
+    const descriptionPanel=<section className="panel f3-preview-description"><div className="section-heading"><h3>Description et contexte</h3>{descriptionEditable(e) && allowed(isDocument ? 'DOCUMENT_DESCRIPTION_UPDATE' : 'DOSSIER_DESCRIPTION_UPDATE') && <RecordDescriptionButton kind={kind} id={id} onChanged={q.refresh} />}</div>{e.description && <p style={{ whiteSpace: 'pre-wrap' }}>{e.description}</p>}{!isDocument && (e as Dossier).subject && <p><strong>Objet : </strong>{(e as Dossier).subject}</p>}<dl className="f3-description-list">{detailFields.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v===null||v===undefined||v===''?'—':React.isValidElement(v)?v:String(v)}</dd></div>)}</dl><details className="f3-contract-details"><summary>Identifiants techniques</summary><CopyId value={id}/>{isDocument&&<p>Verrou de version : {(e as RecordDocument).versionLock}</p>}</details></section>;
     return <RecordWorkspaceProvider scope={scope} key={kind+id+epoch}>
       <button className="back-link" onClick={()=>navigate('/app/'+kind)}>← Retour aux {recordMeta[kind].name.toLowerCase()}</button>
       <PageHead eyebrow="ARCHIVES · FICHE DOCUMENTAIRE" title={e.title} description={e.reference}>
@@ -179,29 +172,18 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
       {holder&&<DocumentHolderNotice holderId={holder} transferredAt={(e as RecordDocument).transferredAt}
           manages={can(me,'DOCUMENT_READ',managing)}/>}
       {isDocument&&!cancelled&&allowed('DOCUMENT_READ')&&<DocumentNextStep document={e as RecordDocument} rights={nextRights}
-          canRead={allowed('FILE_CONTENT_DOWNLOAD')} goTo={setTab} onFilesChanged={()=>setRevision(n=>n+1)} onFinished={q.refresh}/>}
+          canRead={allowed('FILE_CONTENT_DOWNLOAD')&&current!=='description'} goTo={setTab} onFilesChanged={()=>setRevision(n=>n+1)} onFinished={q.refresh}/>}
       <Tabs label="Rubriques de la fiche" items={available} value={current} onChange={setTab}/>
       <section key={revision} role="tabpanel" id="f3-active-tab-panel" className="f3-tab-panel" aria-label={available.find(x=>x.id===current)?.label}>
-      {current==='description'&&<DescriptionTab dossier={isDocument?null:e as Dossier} onChanged={q.refresh}
-          mayAddDocument={allowed('DOCUMENT_CREATE')} mayAddFolder={allowed('DOSSIER_CREATE')}
-          mayEdit={allowed('DOSSIER_DESCRIPTION_UPDATE')} onCreateFolder={()=>setCreatingChild(true)}>
-        {showTypeProposal&&<DocumentTypeProposalCard documentId={id} version={(e as RecordDocument).versionLock} onChanged={q.refresh}/>}
-        {showTypeProposal&&<DocumentTypeFollowUpsCard documentId={id} version={(e as RecordDocument).versionLock} refreshKey={metadataSaves}
-            onChanged={q.refresh} onFillMetadata={showMetadata} onShowCircuit={()=>setTab('workflow')}/>}
-        <section className="panel f3-preview-description"><div className="section-heading"><h3>Description et contexte</h3>{descriptionEditable(e) && allowed(isDocument ? 'DOCUMENT_DESCRIPTION_UPDATE' : 'DOSSIER_DESCRIPTION_UPDATE') && <RecordDescriptionButton kind={kind} id={id} onChanged={q.refresh} />}</div>{e.description && <p style={{ whiteSpace: 'pre-wrap' }}>{e.description}</p>}{!isDocument && (e as Dossier).subject && <p><strong>Objet : </strong>{(e as Dossier).subject}</p>}<dl className="f3-description-list">{fields.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v===null||v===undefined||v===''?'—':React.isValidElement(v)?v:String(v)}</dd></div>)}</dl><details className="f3-contract-details"><summary>Identifiants techniques</summary><CopyId value={id}/>{isDocument&&<p>Verrou de version : {(e as RecordDocument).versionLock}</p>}</details></section>
-        {isDocument&&allowed('DOCUMENT_READ')&&<DocumentCorrectionHistory documentId={id} version={(e as RecordDocument).versionLock}/>}
-        {!cancelled&&allowed('CLASSIFICATION_READ')&&<ClassificationSuggestionsPanel kind={kind} id={id} canAccept={allowed(isDocument?'DOCUMENT_CLASSIFY':'DOSSIER_DESCRIPTION_UPDATE')} onChanged={q.refresh}/>}
-        {isDocument&&<DocumentCaptureContext documentId={id}/>}
-        {isDocument&&<ArchivalConcordancePanel documentId={id}/>}
-        {isDocument&&<DocumentArchivalPanel document={e as RecordDocument} canEdit={allowed('DOCUMENT_DESCRIPTION_UPDATE')} onChanged={q.refresh}/>}
-        {isDocument&&<DocumentRelationsPanel document={e as RecordDocument} canEdit={allowed('DOCUMENT_DESCRIPTION_UPDATE')}/>}
-        {isDocument&&allowed('DOCUMENT_READ')&&<DocumentFormPanel documentId={id} canEdit={allowed('DOCUMENT_DESCRIPTION_UPDATE')&&!(e as RecordDocument).destroyed}/>}
-        {isDocument&&allowed('DOCUMENT_READ')&&<KeywordsPanel kind="DOCUMENT" objectId={id} institutionId={e.institutionId} canEdit={allowed('DOCUMENT_DESCRIPTION_UPDATE')&&!(e as RecordDocument).destroyed}/>}
-        {!isDocument&&allowed('DOSSIER_READ')&&<KeywordsPanel kind="DOSSIER" objectId={id} institutionId={e.institutionId} canEdit={allowed('DOSSIER_DESCRIPTION_UPDATE')}/>}
-        {!cancelled&&isDocument&&allowed('DOCUMENT_METADATA_READ')&&<div id={METADATA_ANCHOR}>
-            <MetadataPanel documentId={id} onSaved={()=>setMetadataSaves(n=>n+1)}/></div>}
-        {!cancelled&&isDocument&&allowed('DOCUMENT_READ')&&<details className="f3-contract-details"><summary>Acteurs du document</summary><ActorsPanel documentId={id} document={e as RecordDocument}/></details>}
-      </DescriptionTab>}
+      {current==='description'&&(isDocument
+          ? <DocumentOverview document={e as RecordDocument} cancelled={!!cancelled} allowed={allowed} description={descriptionPanel}
+              onChanged={q.refresh} onShowTab={setTab}/>
+          : <DossierOverview dossier={e as Dossier} mayAddDocument={allowed('DOCUMENT_CREATE')} mayAddFolder={allowed('DOSSIER_CREATE')}
+              mayEdit={allowed('DOSSIER_DESCRIPTION_UPDATE')} onCreateFolder={()=>setCreatingChild(true)} onChanged={q.refresh}>
+              {descriptionPanel}
+              {!cancelled&&allowed('CLASSIFICATION_READ')&&<ClassificationSuggestionsPanel kind={kind} id={id} canAccept={allowed(isDocument?'DOCUMENT_CLASSIFY':'DOSSIER_DESCRIPTION_UPDATE')} onChanged={q.refresh}/>}
+              {!isDocument&&allowed('DOSSIER_READ')&&<KeywordsPanel kind="DOSSIER" objectId={id} institutionId={e.institutionId} canEdit={allowed('DOSSIER_DESCRIPTION_UPDATE')}/>}
+          </DossierOverview>)}
       {current==='files'&&<><VersionsPanel documentId={id} goTo={setTab}/>{isDocument&&allowed('DOCUMENT_READ')&&<SignaturesPanel documentId={id} canEdit={allowed('DOCUMENT_DESCRIPTION_UPDATE')} destroyed={!!(e as RecordDocument).destroyed}/>}</>}
       {current==='workflow'&&<WorkflowPanel documentId={id}/>}
       {current==='rights'&&<>{allowed('RIGHTS_READ',true)&&<RightsPanel documentId={id} institutionId={isDocument?managing.institutionId:undefined} destroyed={isDocument&&!!(e as RecordDocument).destroyed}/>} {allowed('PUBLICATION_READ')&&<><Notice>L’aperçu gratuit est disponible dans le portail, rubrique Documents publiés : premières 20 % des pages, puis compte et paiement pour la lecture intégrale. Aucun téléchargement. Il exige une publication PUBLIC, une confidentialité PUBLIC, des données personnelles déclarées AUCUNE et un fichier vérifié. Les restrictions ou occultations actives ferment cet accès.</Notice><PublicationPanel documentId={id} confidentiality={e.confidentiality} documentVersion={e.versionLock} institutionId={e.institutionId} departmentId={e.departmentId} holderInstitutionId={holder} onPublished={q.refresh}/></>}</>}

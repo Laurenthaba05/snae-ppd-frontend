@@ -1,0 +1,27 @@
+/* La fiche d'un document : le fichier et l'essentiel côte à côte ; les blocs d'archivage et de contrôle */
+.document-overview{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;margin-bottom:16px}
+.document-overview>.panel{margin:0}
+.document-overview>:only-child{grid-column:1/-1}
+/* aperçu ouvert : le document prend toute la largeur */
+.document-overview:has(.document-file.viewing){grid-template-columns:minmax(0,1fr)}
+
+.document-file{display:flex;flex-direction:column;padding:20px}
+.document-file-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.document-file-icon{flex:none;display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:10px;
+    background:#eef4f0;color:#176c50}
+.document-file-name{flex:1;min-width:160px;display:grid;gap:2px;overflow-wrap:anywhere}
+.document-file-name strong{font-size:15px;color:#17332f}
+.document-file-name small{font-size:13px;color:#65746f}
+/* tant que le document n'est pas ouvert, sa place est réservée */
+.document-file-closed{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:150px;
+    margin-top:16px;padding:20px;border:1px dashed #cbdad2;border-radius:10px;background:#f8faf9;text-align:center}
+.document-file-closed p{margin:0;font-size:13px;color:#65746f}
+.document-file-view{margin-top:16px}
+.document-file-empty{display:grid;justify-items:center;gap:8px;padding:12px;text-align:center;color:#45594f}
+.document-file-empty p{margin:0;font-size:14px}
+
+.document-essentials dl{display:grid;gap:12px;margin:0;padding:16px 20px}
+.document-essentials dt{font-size:13px;color:#698075;margin-bottom:2px}
+.document-essentials dd{margin:0;font-size:14.5px;color:#17332f;overflow-wrap:anywhere}
+
+@media (max-width:900px){.document-overview{grid-template-columns:minmax(0,1fr)}}

@@ -1,0 +1,24 @@
+1	À refaire
+2	Archivage et contrôle
+3	Attester
+4	Aucun fichier validé à consulter pour l’instant.
+5	Chaque consultation du fichier est inscrite au journal.
+6	Compléter
+7	contrôle à faire
+8	Dans aucun dossier
+9	Description, classement et mots-clés
+10	Désigner l’original
+11	Documents liés
+12	Fermer l’aperçu
+13	Fiche de métadonnées
+14	Il ne change jamais, même si la cote change.
+15	informations à compléter
+16	L’essentiel
+17	Non classé
+18	Saisie, corrections et acteurs
+19	Une fois l’original désigné, vous le vérifiez puis vous attestez la concordance.
+20	Vérifier l’original
+21	Voir le document ici
+22	Voir les fichiers et versions
+23	Classement
+24	Type documentaire
