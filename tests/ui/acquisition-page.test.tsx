@@ -81,6 +81,9 @@ const analyse = async (file = csv()) => {
     fireEvent.change(screen.getByLabelText('Fichier CSV ou Excel (.xlsx)'), { target: { files: [file] } });
     fireEvent.click(screen.getByRole('button', { name: 'Analyser le fichier' }));
 };
+// « À confirmer » est aussi écrit dans la liste des lots à reprendre : selon l'ordre des chargements,
+// ce mot seul désigne l'option, l'aperçu, ou les deux. On attend donc le titre de l'aperçu, avec son nombre de lignes.
+const previewShown = () => screen.findByText(/À confirmer · 2 lignes/);
 
 // ---------- la page
 it('en démonstration, rien n’est lu et l’écran dit que les parcours exigent le backend', () => {
@@ -195,7 +198,7 @@ it('la création du lot exige la confirmation cochée, et un lot invalide ne se 
     fixture.api.preview.mockResolvedValue(preview({ valid: false }));
     const first = await open();
     await analyse();
-    await screen.findByText(/À confirmer/);
+    await previewShown();
     fireEvent.click(screen.getByRole('checkbox', { name: /J’ai vérifié le type, le périmètre et les valeurs/ }));
     expect((screen.getByRole('button', { name: 'Créer les 2 éléments' }) as HTMLButtonElement).disabled).toBe(true);
     first.unmount();
@@ -204,7 +207,7 @@ it('la création du lot exige la confirmation cochée, et un lot invalide ne se 
     render(<AcquisitionPage />);
     await screen.findByText(/Jusqu’à 500 lignes/);
     await analyse();
-    await screen.findByText(/À confirmer/);
+    await previewShown();
     const create = screen.getByRole('button', { name: 'Créer les 2 éléments' }) as HTMLButtonElement;
     expect(create.disabled).toBe(true);
     fireEvent.click(screen.getByRole('checkbox', { name: /J’ai vérifié le type/ }));
@@ -217,7 +220,7 @@ it('confirmer crée le lot entier avec l’empreinte de l’aperçu, puis annonc
     fixture.api.commit.mockResolvedValue(preview({ state: 'COMMITTED', created }));
     await open();
     await analyse();
-    await screen.findByText(/À confirmer/);
+    await previewShown();
     fireEvent.click(screen.getByRole('checkbox', { name: /J’ai vérifié le type/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Créer les 2 éléments' }));
     expect(await screen.findByText('2 notices créées. Les pièces jointes restent à déposer séparément.')).toBeTruthy();
@@ -260,7 +263,7 @@ it('le modèle CSV et le rapport des erreurs sont enregistrés sous leur nom', a
     await waitFor(() => expect(fixture.saveBlob).toHaveBeenCalledWith(expect.any(Blob), 'modele-documents.csv'));
     expect(fixture.api.csv).toHaveBeenCalledWith('templates/DOCUMENTS.csv');
     await analyse();
-    await screen.findByText(/À confirmer/);
+    await previewShown();
     fireEvent.click(screen.getByRole('button', { name: 'Rapport des erreurs' }));
     await waitFor(() => expect(fixture.saveBlob).toHaveBeenCalledWith(expect.any(Blob), 'erreurs-import.csv'));
     expect(fixture.api.csv).toHaveBeenCalledWith('lot-1/errors.csv');
@@ -272,7 +275,7 @@ const committed = async () => {
     fixture.api.commit.mockResolvedValue(preview({ state: 'COMMITTED', created }));
     await open();
     await analyse();
-    await screen.findByText(/À confirmer/);
+    await previewShown();
     fireEvent.click(screen.getByRole('checkbox', { name: /J’ai vérifié le type/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Créer les 2 éléments' }));
     await screen.findByText('Associer les fichiers du lot');
@@ -395,7 +398,8 @@ it('une extraction échouée ou annulée se relance avec ses options et une nouv
     expect(fixture.api.extraction).toHaveBeenCalledWith('x-1');
     expect(screen.getByRole('button', { name: 'Annuler' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Nouvelle tentative' }));
-    await waitFor(() => expect(fixture.api.extract).toHaveBeenCalledWith('f1', { ocr: 'AUTO', language: 'fra+eng' }, expect.any(String)));
+    expect(await screen.findByText('Annulé')).toBeTruthy();
+    expect(fixture.api.extract).toHaveBeenCalledWith('f1', { ocr: 'AUTO', language: 'fra+eng' }, expect.any(String));
     expect(screen.queryByRole('button', { name: 'Annuler' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Nouvelle tentative' })).toBeTruthy();
 });
@@ -533,7 +537,8 @@ it('rejouer la même décision après un échec réutilise sa clé ; une décisi
     fireEvent.click(validate());
     expect(await screen.findByText('Réseau coupé')).toBeTruthy();
     fireEvent.click(validate());
-    await waitFor(() => expect(fixture.api.review).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('Réseau coupé')).toBeTruthy();
+    expect(fixture.api.review).toHaveBeenCalledTimes(2);
     expect(fixture.api.review.mock.calls[1]![2]).toBe(fixture.api.review.mock.calls[0]![2]);
     reason('Relecture complète et vérifiée');
     fireEvent.click(validate());
