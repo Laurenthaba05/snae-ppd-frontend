@@ -14,13 +14,10 @@ import { CancelEntryButton } from '../ui/DocumentEntryCancellation';
 import { PageHead, Badge, Busy, ErrorNotice, Empty, Pagination, useResource, CopyId, formatDate, Notice } from '../ui/components';
 import { Tabs } from '../ui/Tabs';
 import { Icon } from '../ui/icons';
-import { DocumentPremisPanel } from '../ui/PreservationPlanning';
-import { ArkPanel } from '../ui/Dissemination';
 import { KeywordsPanel } from '../ui/Vocabularies';
 import { RecordForm } from './RecordForm';
 import { AddDocumentDialog } from '../ui/AddDocumentDialog';
 import { AuditEventsTable, AuditDetailDialog } from './Audit';
-import { HeritagePanel } from './Heritage';
 import { DocumentAccess } from '../ui/DocumentAccess';
 import { WorkflowPanel } from '../ui/DocumentWorkflow';
 import { can } from '../core/policy';
@@ -32,15 +29,12 @@ import { DocumentOverview } from '../ui/DocumentOverview';
 import { ESSENTIAL_FIELDS } from '../ui/DocumentEssentials';
 import { DossierOverview } from '../ui/DossierOverview';
 import { SignaturesFold } from '../ui/Signatures';
-import { DocumentIntermediateNotice } from '../ui/Intermediate';
-import { DocumentTransferNotice } from '../ui/ArchiveTransfers';
 import { DocumentHolderNotice } from '../ui/DocumentHolderNotice';
-import { DocumentSamplingNotice } from '../ui/SamplingCampaigns';
 import { VersionsPanel } from '../ui/RecordFiles';
-import { LegalHoldsPanel, RetentionPanel } from '../ui/RecordRetention';
+import { DocumentConservation } from '../ui/DocumentConservation';
 export { UploadDialog, PreservationDialog, PreservationEventListPage, VersionsPanel } from '../ui/RecordFiles';
 export { AttachActorDialog } from '../ui/RecordActors';
-export { ValidateDispositionDialog, EventDispositions, ReleaseHoldDialog, RetentionPanel } from '../ui/RecordRetention';
+export { ValidateDispositionDialog, EventDispositions, ReleaseHoldDialog } from '../ui/RecordRetention';
 
 const recordMeta: Record<RecordCatalog, {
     name: string;
@@ -187,7 +181,12 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
       {current==='workflow'&&<WorkflowPanel documentId={id}/>}
       {current==='rights'&&<DocumentAccess document={e as RecordDocument} institutionId={managing.institutionId} holderInstitutionId={holder}
           readsRights={allowed('RIGHTS_READ',true)} readsPublications={allowed('PUBLICATION_READ')} onPublished={q.refresh}/>}
-      {current==='preservation'&&<>{isDocument&&allowed('RETENTION_REVIEW')&&<DocumentIntermediateNotice documentId={id}/>}{isDocument&&allowed('RETENTION_REVIEW')&&<DocumentTransferNotice documentId={id}/>}{isDocument&&allowed('RETENTION_REVIEW')&&<DocumentSamplingNotice documentId={id}/>}{allowed('RETENTION_REVIEW')&&<RetentionPanel documentId={id} dossierId={isDocument ? (e as RecordDocument).dossierId : null} businessStatus={e.businessStatus} onDocumentChanged={q.refresh}/>}{allowed('LEGAL_HOLD_MANAGE')&&<LegalHoldsPanel documentId={id} institutionId={managing.institutionId} departmentId={managing.departmentId}/>} {isDocument&&(allowed('DISSEMINATION_READ')||allowed('DISSEMINATION_MANAGE'))&&<ArkPanel objectType="DOCUMENT" objectId={id} institutionId={managing.institutionId} canManage={allowed('DISSEMINATION_MANAGE')}/>} {isDocument&&allowed('PRESERVATION_EVENT_READ')&&<DocumentPremisPanel documentId={id} reference={e.reference} canManage={allowed('PRESERVATION_EVENT_MANAGE')} canExport={allowed('PRESERVATION_PACKAGE_EXPORT')}/>} {allowed('HERITAGE_READ',true)&&<HeritagePanel documentId={id}/>}</>}
+      {current==='preservation'&&<DocumentConservation document={e as RecordDocument} institutionId={managing.institutionId}
+          departmentId={managing.departmentId} onDocumentChanged={q.refresh} reads={{
+              retention:allowed('RETENTION_REVIEW'), holds:allowed('LEGAL_HOLD_MANAGE'), heritage:allowed('HERITAGE_READ',true),
+              ark:allowed('DISSEMINATION_READ')||allowed('DISSEMINATION_MANAGE'), arkManage:allowed('DISSEMINATION_MANAGE'),
+              premis:allowed('PRESERVATION_EVENT_READ'), premisManage:allowed('PRESERVATION_EVENT_MANAGE'),
+              packages:allowed('PRESERVATION_PACKAGE_EXPORT')}}/>}
       {current==='history'&&allowed('AUDIT_READ',true)&&<AuditPanel objectType={isDocument?'DOCUMENT':'DOSSIER'} objectId={id}/>}
       </section>
       {creatingChild&&<RecordForm parent={e as Dossier} onClose={()=>setCreatingChild(false)} onCreated={data=>{setCreatingChild(false);navigate('/app/dossiers/'+data.id);}}/>}

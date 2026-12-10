@@ -7,7 +7,10 @@ const DOC = '80f0f431-a8f1-4da0-b0b2-bbca91b9a739';
 const INST = '97571d20-3f49-497e-a185-dac22208eb3f';
 const fixture = vi.hoisted(() => ({
     epoch: 1, me: null as unknown, allowed: new Set<string>(),
-    retention: { documentEvents: vi.fn(), planning: vi.fn(), schedule: vi.fn(), command: vi.fn(), triggerEvents: vi.fn(), triggerEventTypes: vi.fn() },
+    retention: {
+        documentEvents: vi.fn(), planning: vi.fn(), schedule: vi.fn(), command: vi.fn(), triggerEvents: vi.fn(), triggerEventTypes: vi.fn(),
+        eventDispositions: vi.fn(), documentIntermediate: vi.fn(), documentTransfer: vi.fn(), documentSampling: vi.fn(), documentHolds: vi.fn()
+    },
     records: { command: vi.fn(), documentTypes: vi.fn(), document: vi.fn(), classify: vi.fn() },
     classification: { nodes: vi.fn() },
     api: { get: vi.fn(), list: vi.fn() }
@@ -15,11 +18,17 @@ const fixture = vi.hoisted(() => ({
 vi.mock('../../src/auth/session', () => ({ useSession: () => fixture }));
 vi.mock('../../src/core/policy', () => ({ can: (_me: unknown, code: string) => fixture.allowed.has(code) }));
 vi.mock('../../src/ui/workspace', () => ({ useWorkspace: () => ({ scope: { institutionId: INST, departmentId: null } }), RecordWorkspaceProvider: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-import { RetentionPanel } from '../../src/pages/Records';
+vi.mock('../../src/ui/names', () => ({
+    EntityName: ({ id }: { id: string }) => <>{'Agent ' + id.slice(0, 2)}</>, useEntityName: () => ({ name: null, loading: false })
+}));
+import { DocumentConservation } from '../../src/ui/DocumentConservation';
 
 const rule = { code: 'CONS-10', label: 'Conservation 10 ans', scope: 'INSTITUTION', versionNumber: 1, trigger: 'DATE_CLOTURE_DOCUMENT', duration: 10, unit: 'ANNEES', finalDisposition: 'CONSERVER_DEFINITIVEMENT' };
 const planning = (extra: Partial<RetentionPlanning> = {}): RetentionPlanning => ({ documentClosed: true, scheduled: false, rule, baseDate: '2026-10-05', dueDate: '2036-10-05', blockers: [], ...extra });
-const panel = (status: string, onChanged = vi.fn()) => render(<RetentionPanel documentId={DOC} businessStatus={status} onDocumentChanged={onChanged} />);
+const reads = { retention: true, holds: false, heritage: false, ark: false, arkManage: false, premis: false, premisManage: false, packages: false };
+const panel = (status: string, onChanged = vi.fn(), over: Partial<typeof reads> = {}) => render(<DocumentConservation
+    document={{ id: DOC, businessStatus: status, reference: 'DOC-1', dossierId: null } as never} institutionId={INST}
+    reads={{ ...reads, ...over }} onDocumentChanged={onChanged} />);
 
 beforeEach(() => {
     fixture.epoch += 1;
@@ -28,6 +37,11 @@ beforeEach(() => {
     fixture.retention.triggerEvents.mockResolvedValue([]);
     fixture.retention.triggerEventTypes.mockResolvedValue([]);
     fixture.retention.documentEvents.mockResolvedValue([]);
+    fixture.retention.eventDispositions.mockResolvedValue([]);
+    fixture.retention.documentHolds.mockResolvedValue([]);
+    for (const read of [fixture.retention.documentIntermediate, fixture.retention.documentTransfer, fixture.retention.documentSampling]) {
+        read.mockResolvedValue(null);
+    }
     fixture.retention.planning.mockResolvedValue(planning());
     fixture.retention.schedule.mockResolvedValue({});
     fixture.records.command.mockResolvedValue({});
@@ -41,7 +55,7 @@ it('un document en brouillon dit ce qui manque : le document à clore et la règ
     fixture.retention.planning.mockResolvedValue(planning({ documentClosed: false, rule: null, baseDate: null, dueDate: null, blockers: ['DOCUMENT_NOT_CLOSED', 'NO_APPLICABLE_RULE'] }));
     panel('BROUILLON');
     const box = await screen.findByRole('status', { name: 'Situation de la conservation' });
-    expect(within(box).getByText(/Aucune échéance n’est encore planifiée/)).toBeTruthy();
+    expect(screen.getByText('Pas encore de date de fin de conservation')).toBeTruthy();
     expect(within(box).getByText(/n’est pas encore clos/)).toBeTruthy();
     expect(within(box).getByText(/Aucune règle active ne s’applique à ce document/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Clore le document' })).toBeTruthy();
@@ -54,8 +68,7 @@ it('une règle applicable dont la date de départ manque est signalée avec le d
     const box = await screen.findByRole('status', { name: 'Situation de la conservation' });
     expect(within(box).getByText('CONS-10', { selector: 'strong' })).toBeTruthy();
     expect(within(box).getByText(/Le délai part de la date d’archivage, et cette date n’existe pas encore/)).toBeTruthy();
-    const button = screen.getByRole('button', { name: 'Planifier la conservation' }) as HTMLButtonElement;
-    expect(button.disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Planifier la conservation' })).toBeNull();
     expect(document.body.textContent).not.toContain('BASE_DATE_MISSING');
 });
 
@@ -64,13 +77,14 @@ it('quand tout est prêt, la règle, la date de départ et l’échéance prévu
     const box = await screen.findByRole('status', { name: 'Situation de la conservation' });
     expect(within(box).getByText(/10 ans après la clôture du document, puis conserver définitivement/)).toBeTruthy();
     expect(within(box).getByText('5 octobre 2036', { selector: 'strong' })).toBeTruthy();
-    expect(within(box).getByText(/Tout est prêt/)).toBeTruthy();
+    expect(screen.getByText('Prêt à planifier la conservation')).toBeTruthy();
     const button = screen.getByRole('button', { name: 'Planifier la conservation' }) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
     fixture.retention.documentEvents.mockResolvedValue([{ id: 'e1', documentId: DOC, dossierId: null, ruleVersionId: 'v1', institutionId: INST, departmentId: null, baseDate: '2026-10-05', dueDate: '2036-10-05', status: 'PLANIFIE', suspendedFromStatus: null, suspendedAt: null, reviewCount: 0, closedAt: null, version: 0 }]);
     fireEvent.click(button);
     await waitFor(() => expect(fixture.retention.schedule).toHaveBeenCalledWith(DOC, expect.any(String)));
-    expect(await screen.findByText('Planifiée')).toBeTruthy();
+    expect(await screen.findByText('À conserver jusqu’au 5 octobre 2036')).toBeTruthy();
+    expect(screen.getByText('Planifiée')).toBeTruthy();
     expect(screen.queryByRole('status', { name: 'Situation de la conservation' })).toBeNull();
 });
 
@@ -104,6 +118,10 @@ it('après la configuration d’une règle, un message la confirme et la situati
     await waitFor(() => expect(fixture.retention.planning).toHaveBeenCalledTimes(2));
 });
 
+/** Ce que le serveur répond pour un document qui n'est pas encore clos. */
+const draft = () => fixture.retention.planning.mockResolvedValue(
+    planning({ documentClosed: false, baseDate: null, dueDate: null, blockers: ['DOCUMENT_NOT_CLOSED'] }));
+
 /** « Clore le document » sur un document sans rubrique, avec une rubrique disponible ; le droit de classer est donné ou non. */
 const closeUnfiled = async (mayClassify: boolean, onChanged = vi.fn()) => {
     if (mayClassify) for (const code of ['DOCUMENT_CLASSIFY', 'CLASSIFICATION_READ']) fixture.allowed.add(code);
@@ -111,6 +129,7 @@ const closeUnfiled = async (mayClassify: boolean, onChanged = vi.fn()) => {
     fixture.classification.nodes.mockResolvedValue([
         { id: 'a', institutionId: null, code: 'A', libelle: 'Textes', statut: 'ACTIF', dateDebutValidite: null, dateFinValidite: null },
     ]);
+    draft();
     panel('BROUILLON', onChanged);
     fireEvent.click(await screen.findByRole('button', { name: 'Clore le document' }));
     return screen.findByRole('dialog');
@@ -119,6 +138,7 @@ const confirmButton = (dialog: HTMLElement) => within(dialog).getByRole('button'
 
 it('un document déjà classé se clôt d’un clic, sans question', async () => {
     const onChanged = vi.fn();
+    draft();
     panel('BROUILLON', onChanged);
     fireEvent.click(await screen.findByRole('button', { name: 'Clore le document' }));
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
@@ -170,3 +190,69 @@ it('document non classé sans le droit de classer : on prévient, la clôture re
     expect(fixture.records.classify).not.toHaveBeenCalled();
 });
 
+// ---------- les décisions, les gels et les rubriques
+
+const due = (status: string) => ({
+    id: 'e1', documentId: DOC, dossierId: null, ruleVersionId: 'v1', institutionId: INST, departmentId: null, baseDate: '2016-03-12',
+    dueDate: '2026-03-12', status, suspendedFromStatus: null, suspendedAt: null, reviewCount: 0, closedAt: null, version: 0
+});
+const proposal = (over = {}) => ({
+    id: 'd1', eventId: 'e1', decision: 'ELIMINER', status: 'PROPOSEE', proposedBy: '11-a', validatedBy: null, executedBy: null,
+    proposedAt: '2026-03-15T09:00:00Z', validatedAt: null, executedAt: null, ...over
+});
+
+it('une décision à valider est proposée en tête, avec le chemin parcouru', async () => {
+    fixture.allowed.add('DISPOSITION_VALIDATE');
+    fixture.me = { user: { id: '22-b' } };
+    fixture.retention.documentEvents.mockResolvedValue([due('EN_DECISION')]);
+    fixture.retention.eventDispositions.mockResolvedValue([proposal()]);
+    panel('CLOS');
+    expect(await screen.findByText('Décision proposée : éliminer le document')).toBeTruthy();
+    const steps = screen.getByRole('list', { name: 'Étapes de la conservation' });
+    expect(within(steps).getAllByRole('listitem')).toHaveLength(5);
+    expect(steps.textContent).toContain('Agent 11');
+    fireEvent.click(screen.getByRole('button', { name: 'Valider ou rejeter' }));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+});
+
+it('la personne qui a proposé ne se voit pas offrir de valider', async () => {
+    fixture.allowed.add('DISPOSITION_VALIDATE');
+    fixture.me = { user: { id: '11-a' } };
+    fixture.retention.documentEvents.mockResolvedValue([due('EN_DECISION')]);
+    fixture.retention.eventDispositions.mockResolvedValue([proposal()]);
+    panel('CLOS');
+    expect(await screen.findByText('Vous l’avez proposée : une autre personne doit la valider.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Valider ou rejeter' })).toBeNull();
+});
+
+it('une proposition faite depuis la carte relit l’échéance une fois la fenêtre refermée', async () => {
+    fixture.allowed.add('DISPOSITION_PROPOSE');
+    fixture.retention.documentEvents.mockResolvedValue([due('ECHEANCE')]);
+    fixture.retention.command.mockResolvedValue({});
+    panel('CLOS');
+    fireEvent.click(await screen.findByRole('button', { name: 'Proposer une décision' }));
+    const dialog = await screen.findByRole('dialog');
+    fixture.retention.documentEvents.mockResolvedValue([due('EN_DECISION')]);
+    fixture.retention.eventDispositions.mockResolvedValue([proposal()]);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Proposer' }));
+    expect(await screen.findByText('Décision proposée : éliminer le document')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('un gel légal est annoncé en tête, résumé sur sa rubrique, et ne laisse aucun geste de décision', async () => {
+    fixture.allowed.add('DISPOSITION_PROPOSE');
+    fixture.retention.documentEvents.mockResolvedValue([due('ECHEANCE')]);
+    fixture.retention.documentHolds.mockResolvedValue([{
+        id: 'h1', reference: 'GEL-1', reason: 'Contentieux', status: 'ACTIF', openedAt: '2026-04-01T00:00:00Z' }]);
+    panel('CLOS', vi.fn(), { holds: true });
+    expect(await screen.findByText(/Gel légal en cours : rien ne peut être décidé/)).toBeTruthy();
+    expect(screen.getByText('Gels légaux', { selector: 'summary span' }).closest('summary')!.textContent).toContain('1 en cours');
+    expect(screen.queryByRole('button', { name: 'Proposer une décision' })).toBeNull();
+});
+
+it('quand aucune règle ne s’applique, la carte propose d’en configurer une, une seule fois', async () => {
+    fixture.retention.planning.mockResolvedValue(planning({ rule: null, blockers: ['NO_APPLICABLE_RULE'] }));
+    panel('CLOS');
+    await screen.findByRole('status', { name: 'Situation de la conservation' });
+    expect(screen.getAllByRole('button', { name: 'Configurer une règle' })).toHaveLength(1);
+});

@@ -1,22 +1,18 @@
 import { OptionalFields, useOptionalFields } from './OptionalFields';
 import { LegalHoldDialog } from './LegalHoldDialog';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSession } from '../auth/session';
 import { useWorkspace } from './workspace';
 import { Badge, Busy, ErrorNotice, Empty, useResource, formatDate, Modal, Field, Notice } from './components';
 import { Icon } from './icons';
+import { formatDay } from '../core/format';
 import { can } from '../core/policy';
-import { ConfigureRetentionRuleDialog } from './RetentionRuleDialog';
-import { RetentionPlanningBox } from './RetentionPlanningBox';
-import { canSchedule as planningAllows } from '../core/retentionPlanning';
-import type { RetentionPlanning, RetentionEvent, Disposition, LegalHold } from '../core/types';
+import type { RetentionEvent, Disposition, LegalHold } from '../core/types';
 import { CertificateButton, CertificateDialog, DestructionPreviewBox } from './Destruction';
-import { DeclareTriggerEventDialog, DocumentTriggerEvents } from './TriggerEvents';
+import { DocumentTriggerEvents } from './TriggerEvents';
 import { blockerText, confirmationText, type DestructionCertificate, type DestructionPreview } from '../core/destruction';
-import { CloseDocumentDialog } from './CloseDocumentDialog';
-import { useFilingReader, type Filing } from './Filing';
 
-function ProposeDispositionDialog({ eventId, onClose, onSuccess }: {
+export function ProposeDispositionDialog({ eventId, onClose, onSuccess }: {
     eventId: string;
     onClose: () => void;
     onSuccess: () => void;
@@ -95,7 +91,7 @@ export function ValidateDispositionDialog({ dispositionId, decision, onClose, on
         </div>{Boolean(error) && <ErrorNotice error={error}/>}<footer className="modal-footer"><button type="button" className="btn secondary" disabled={busy} onClick={onClose}>Annuler</button><button type="submit" className={'btn ' + (approve ? 'primary' : 'danger')} disabled={busy}>{busy ? <span className="spinner"/> : <Icon name="check" size={17}/>} {approve ? 'Valider' : 'Rejeter'}</button></footer></form></Modal>;
 }
 
-function ExecuteDispositionDialog({ dispositionId, decision, onClose, onSuccess }: {
+export function ExecuteDispositionDialog({ dispositionId, decision, onClose, onSuccess }: {
     dispositionId: string;
     decision?: string;
     onClose: () => void;
@@ -173,7 +169,7 @@ function CancelDispositionDialog({ dispositionId, onClose, onSuccess }: {
         </div>{Boolean(error) && <ErrorNotice error={error}/>}<footer className="modal-footer"><button type="button" className="btn secondary" disabled={busy} onClick={onClose}>Retour</button><button type="submit" className="btn danger" disabled={busy}>{busy ? <span className="spinner"/> : <Icon name="close" size={17}/>} Annuler la disposition</button></footer></form></Modal>;
 }
 
-function ReexamineDispositionDialog({ dispositionId, onClose, onSuccess }: {
+export function ReexamineDispositionDialog({ dispositionId, onClose, onSuccess }: {
     dispositionId: string;
     onClose: () => void;
     onSuccess: () => void;
@@ -208,13 +204,24 @@ function ReexamineDispositionDialog({ dispositionId, onClose, onSuccess }: {
         </div>{Boolean(error) && <ErrorNotice error={error}/>}<footer className="modal-footer"><button type="button" className="btn secondary" disabled={busy} onClick={onClose}>Annuler</button><button type="submit" className="btn primary" disabled={busy || !nextReviewDate || reason.trim().length < 4}>{busy ? 'Enregistrement…' : 'Réexaminer'}</button></footer></form></Modal>;
 }
 
-export function EventDispositions({ eventId, eventStatus }: {
+export function EventDispositions({ eventId, eventStatus, revision = 0, onChanged }: {
     eventId: string;
     eventStatus: string;
+    revision?: number;
+    /** Une décision a changé et la fenêtre est refermée : l'échéance est à relire. */
+    onChanged?: () => void;
 }) {
     const { me, retention, epoch } = useSession();
     const { scope } = useWorkspace();
-    const q = useResource<Disposition[]>(s => retention!.eventDispositions(eventId, s), 'event-dispositions:' + eventId + epoch);
+    const q = useResource<Disposition[]>(s => retention!.eventDispositions(eventId, s),
+        'event-dispositions:' + eventId + ':' + revision + epoch);
+    const changed = useRef(false);
+    const succeeded = () => { changed.current = true; q.refresh(); };
+    const settle = () => {
+        if (!changed.current) return;
+        changed.current = false;
+        onChanged?.();
+    };
     const [propose, setPropose] = useState(false);
     const [validateId, setValidateId] = useState<string | null>(null);
     const [executeId, setExecuteId] = useState<string | null>(null);
@@ -232,11 +239,11 @@ export function EventDispositions({ eventId, eventStatus }: {
             ? <button className="btn small primary" onClick={() => setReexamineId(d.id)}>Réexaminer</button>
             : <button className="btn small primary" onClick={() => setExecuteId(d.id)}>Exécuter</button>)}{d.status === 'EXECUTEE' && d.decision === 'ELIMINER' && <CertificateButton label="Certificat de destruction" load={signal => retention!.certificateOfAction(d.id, signal)}/>}{['PROPOSEE', 'VALIDEE'].includes(d.status) && canCancel && <button className="btn small danger-outline" onClick={() => setCancelId(d.id)}>Annuler</button>}</td></tr>)}</tbody></table></div> : <Empty title="Aucune disposition proposée" icon="check"/>}
         {showPropose && <button className="btn small secondary" style={{ marginTop: 8 }} onClick={() => setPropose(true)}>Proposer une décision</button>}
-        {propose && <ProposeDispositionDialog eventId={eventId} onClose={() => setPropose(false)} onSuccess={q.refresh}/>}
-        {validateId && <ValidateDispositionDialog dispositionId={validateId} decision={dispositions.find(d => d.id === validateId)?.decision} onClose={() => setValidateId(null)} onSuccess={q.refresh}/>}
-        {executeId && <ExecuteDispositionDialog dispositionId={executeId} decision={dispositions.find(d => d.id === executeId)?.decision} onClose={() => setExecuteId(null)} onSuccess={q.refresh}/>}
-        {cancelId && <CancelDispositionDialog dispositionId={cancelId} onClose={() => setCancelId(null)} onSuccess={q.refresh}/>}
-        {reexamineId && <ReexamineDispositionDialog dispositionId={reexamineId} onClose={() => setReexamineId(null)} onSuccess={q.refresh}/>}
+        {propose && <ProposeDispositionDialog eventId={eventId} onClose={() => { setPropose(false); settle(); }} onSuccess={succeeded}/>}
+        {validateId && <ValidateDispositionDialog dispositionId={validateId} decision={dispositions.find(d => d.id === validateId)?.decision} onClose={() => { setValidateId(null); settle(); }} onSuccess={succeeded}/>}
+        {executeId && <ExecuteDispositionDialog dispositionId={executeId} decision={dispositions.find(d => d.id === executeId)?.decision} onClose={() => { setExecuteId(null); settle(); }} onSuccess={succeeded}/>}
+        {cancelId && <CancelDispositionDialog dispositionId={cancelId} onClose={() => { setCancelId(null); settle(); }} onSuccess={succeeded}/>}
+        {reexamineId && <ReexamineDispositionDialog dispositionId={reexamineId} onClose={() => { setReexamineId(null); settle(); }} onSuccess={succeeded}/>}
     </td></tr>;
 }
 
@@ -272,10 +279,11 @@ export function ReleaseHoldDialog({ holdId, onClose, onSuccess }: {
         </div>{Boolean(error) && <ErrorNotice error={error}/>}<footer className="modal-footer"><button type="button" className="btn secondary" disabled={busy} onClick={onClose}>Annuler</button><button type="submit" className="btn primary" disabled={busy}>{busy ? <span className="spinner"/> : <Icon name="check" size={17}/>} Lever</button></footer></form></Modal>;
 }
 
-export function LegalHoldsPanel({ documentId, institutionId, departmentId }: {
+export function LegalHoldsPanel({ documentId, institutionId, departmentId, onList }: {
     departmentId?: string | null;
     documentId: string;
     institutionId: string;
+    onList?: (holds: LegalHold[]) => void;
 }) {
     const { me, retention, epoch } = useSession();
     const { scope } = useWorkspace();
@@ -283,6 +291,7 @@ export function LegalHoldsPanel({ documentId, institutionId, departmentId }: {
     const [open, setOpen] = useState(false);
     const [release, setRelease] = useState<string | null>(null);
     const canManage = can(me, 'LEGAL_HOLD_MANAGE', scope);
+    useEffect(() => { if (q.data) onList?.(q.data); }, [q.data, onList]);
     const holds = q.data ?? [];
     return <section className="panel"><div className="section-heading"><h3>Gels légaux</h3>{canManage && <button className="btn small secondary" onClick={() => setOpen(true)}>Ouvrir un gel</button>}</div>
         {q.loading ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh}/> : holds.length ? <div className="table-scroll"><table><thead><tr><th>Référence</th><th>Statut</th><th>Motif</th><th>Ouvert le</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{holds.map(h => <tr key={h.id}><td><code>{h.reference}</code></td><td><Badge value={h.status}/></td><td>{h.reason}{h.description && <small className="cell-sub">{h.description}</small>}{h.authority && <small className="cell-sub">Autorité : {h.authority}</small>}</td><td>{formatDate(h.openedAt)}</td><td>{h.status === 'ACTIF' && canManage && <button className="btn small danger-outline" onClick={() => setRelease(h.id)}>Lever</button>}</td></tr>)}</tbody></table></div> : <Empty title="Aucun gel légal sur ce document" icon="shield"/>}
@@ -291,77 +300,35 @@ export function LegalHoldsPanel({ documentId, institutionId, departmentId }: {
     </section>;
 }
 
-export function RetentionPanel({ documentId, dossierId = null, businessStatus, onDocumentChanged }: {
+export function RetentionDetail({ documentId, events: loaded, revision, onChanged, onConfigureRule }: {
     documentId: string;
-    dossierId?: string | null;
-    businessStatus: string;
-    onDocumentChanged: () => void;
+    events: { data?: RetentionEvent[]; error?: unknown; loading: boolean; refresh: () => void };
+    revision: number;
+    onChanged: () => void;
+    /** Absent quand la carte du haut propose déjà de configurer une règle. */
+    onConfigureRule?: () => void;
 }) {
-    const { me, records, retention, epoch } = useSession();
+    const { me } = useSession();
     const { scope } = useWorkspace();
-    const q = useResource<RetentionEvent[]>(s => retention!.documentEvents(documentId, s), 'retention-events:' + documentId + epoch);
-    const planningQ = useResource<RetentionPlanning>(s => retention!.planning(documentId, s), 'retention-planning:' + documentId + ':' + businessStatus + epoch);
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<unknown>(null);
-    const [configureRule, setConfigureRule] = useState(false);
-    const [declaring, setDeclaring] = useState(false);
-    const [ruleNotice, setRuleNotice] = useState<string | null>(null);
-    const canClose = can(me, 'DOCUMENT_CLOSE', scope);
-    const canSchedule = can(me, 'RETENTION_SCHEDULE', scope);
     const canManageRules = can(me, 'RETENTION_RULE_MANAGE', scope);
-    const readFiling = useFilingReader();
-    const [asking, setAsking] = useState<Filing | null>(null);
-    const closeDocument = async () => {
-        setBusy(true);
-        setError(null);
-        try {
-            const filing = await readFiling(documentId);
-            // document non classé : la question d'abord, la clôture se fait alors dans la fenêtre
-            if (filing.need !== 'none') {
-                setAsking(filing);
-                return;
-            }
-            await records!.command('/documents/' + documentId + '/close', {}, crypto.randomUUID(), 'POST');
-            onDocumentChanged();
-        }
-        catch (err) {
-            setError(err);
-        }
-        finally {
-            setBusy(false);
-        }
-    };
-    const schedule = async () => {
-        setBusy(true);
-        setError(null);
-        try {
-            await retention!.schedule(documentId, crypto.randomUUID());
-            q.refresh();
-            planningQ.refresh();
-        }
-        catch (err) {
-            setError(err);
-        }
-        finally {
-            setBusy(false);
-        }
-    };
     const [expanded, setExpanded] = useState<string | null>(null);
-    const events = q.data ?? [];
-    return <section className="panel"><div className="section-heading"><h3>Conservation</h3>{canManageRules && <button className="btn small secondary" onClick={() => setConfigureRule(true)}>Configurer une règle</button>}</div>
-        {q.loading ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh}/> : events.length ? <div className="table-scroll"><table><thead><tr><th>Statut</th><th>Date de base</th><th>Échéance</th><th>Révisions</th></tr></thead><tbody>{events.map(ev => <React.Fragment key={ev.id}><tr><td><Badge value={ev.status}/></td><td>{formatDate(ev.baseDate)}</td><td>{formatDate(ev.dueDate)}</td><td><button className="btn small secondary" onClick={() => setExpanded(x => x === ev.id ? null : ev.id)}>{ev.reviewCount} · {expanded === ev.id ? 'Masquer' : 'Dispositions'}</button></td></tr>{expanded === ev.id && <EventDispositions eventId={ev.id} eventStatus={ev.status}/>}</React.Fragment>)}</tbody></table></div> : (planningQ.data ? <RetentionPlanningBox planning={planningQ.data} onDeclareEvent={canSchedule && planningQ.data.rule?.triggerEventTypeId ? () => setDeclaring(true) : undefined}/> : <Empty title="Aucune échéance planifiée" description="Le document doit être clos et une règle de conservation applicable doit exister." icon="clock"/>)}
-        {ruleNotice && <Notice>{ruleNotice}</Notice>}
-        <DocumentTriggerEvents documentId={documentId} onChanged={() => { q.refresh(); planningQ.refresh(); }}/>
-        {declaring && planningQ.data?.rule?.triggerEventTypeId && <DeclareTriggerEventDialog documentId={documentId} dossierId={dossierId} typeId={planningQ.data.rule.triggerEventTypeId}
-            typeLabel={planningQ.data.rule.triggerEventTypeLabel ?? 'Événement déclencheur'} onClose={() => setDeclaring(false)} onDone={() => { setDeclaring(false); q.refresh(); planningQ.refresh(); }}/>}
-        {Boolean(error) && <ErrorNotice error={error}/>}
-        <div className="table-actions" style={{ marginTop: 12 }}>
-            {businessStatus !== 'CLOS' && canClose && <button className="btn small warning" onClick={closeDocument} disabled={busy}>Clore le document</button>}
-            {businessStatus === 'CLOS' && !events.length && canSchedule && <button className="btn small primary" onClick={schedule} disabled={busy || !planningAllows(planningQ.data)} title={planningAllows(planningQ.data) ? undefined : 'Voir ce qui manque ci-dessus.'}>Planifier la conservation</button>}
-        </div>
-        {asking && <CloseDocumentDialog documentId={documentId} filing={asking}
-            onClose={classified => { setAsking(null); if (classified) onDocumentChanged(); }}
-            onDone={() => { setAsking(null); onDocumentChanged(); }}/>}
-        {configureRule && <ConfigureRetentionRuleDialog onClose={() => setConfigureRule(false)} onSuccess={code => { setRuleNotice(`La règle ${code} est active. Elle s’applique aux documents qui correspondent à ses types et rubriques ; la situation de ce document est mise à jour ci-dessus.`); planningQ.refresh(); }}/>}
-    </section>;
+    const events = loaded.data ?? [];
+    return <>
+        <section className="panel" aria-label="Échéances">
+            {loaded.loading ? <Busy /> : loaded.error ? <ErrorNotice error={loaded.error} onRetry={loaded.refresh}/>
+                : events.length ? <div className="table-scroll"><table>
+                    <thead><tr><th>Statut</th><th>Date de base</th><th>Échéance</th><th>Révisions</th></tr></thead>
+                    <tbody>{events.map(ev => <React.Fragment key={ev.id}>
+                        <tr><td><Badge value={ev.status}/></td><td>{formatDay(ev.baseDate)}</td><td>{formatDay(ev.dueDate)}</td>
+                            <td><button className="btn small secondary" onClick={() => setExpanded(x => x === ev.id ? null : ev.id)}>
+                                {ev.reviewCount} · {expanded === ev.id ? 'Masquer' : 'Dispositions'}</button></td></tr>
+                        {expanded === ev.id &&
+                            <EventDispositions eventId={ev.id} eventStatus={ev.status} revision={revision} onChanged={onChanged}/>}
+                    </React.Fragment>)}</tbody></table></div>
+                    : <p className="retention-empty">Aucune échéance</p>}
+            {canManageRules && onConfigureRule && <div className="retention-detail-actions">
+                <button type="button" className="btn small secondary" onClick={onConfigureRule}>Configurer une règle</button></div>}
+        </section>
+        <DocumentTriggerEvents key={revision} documentId={documentId} onChanged={onChanged}/>
+    </>;
 }

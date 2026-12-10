@@ -1,0 +1,27 @@
+/* L'onglet « Conservation » : jusqu'à quand garder le document et quel est le prochain geste, puis des rubriques repliées */
+.retention-card{padding:18px 20px}
+.retention-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+.retention-head>div:first-child{flex:1;min-width:230px}
+.retention-head h3{margin:0;font-size:16px;font-weight:600;color:#31465d}
+.retention-head p{margin:3px 0 0;font-size:13.5px;color:#65746f}
+.retention-head p.retention-note{color:#31465d}
+.retention-actions{display:flex;flex-wrap:wrap;gap:8px}
+.retention-hold{display:flex;gap:8px;margin:12px 0 0;padding:10px 12px;border-radius:8px;background:#fff0d6;color:#8a5a00;font-size:13.5px}
+.retention-hold svg{flex:none;margin-top:2px}
+.retention-card .retention-planning{margin-top:12px;padding-top:6px;border-top:1px solid #eaefec;font-size:14px}
+.retention-steps{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:16px 0 0;padding:0;font-size:13px}
+.retention-steps li{border-top:3px solid #dfe6e2;padding-top:7px;color:#65746f;overflow-wrap:anywhere}
+.retention-steps li.done{border-color:#1d6b4a;color:#31465d}
+.retention-steps li.current{border-color:#1f5f99;color:#31465d;font-weight:600}
+.retention-steps small{display:block;font-size:12.5px;font-weight:400;color:#65746f}
+.retention-card>.notice{margin:12px 0 0}
+.retention-empty{margin:0;padding:14px 16px;font-size:13.5px;color:#65746f}
+.retention-detail-actions{display:flex;justify-content:flex-end;padding:10px 16px}
+
+@media (max-width:640px){
+    .retention-card{padding:14px 12px}
+    .retention-steps{grid-template-columns:minmax(0,1fr)}
+    .retention-steps li{border-top:0;border-left:3px solid #dfe6e2;padding:2px 0 2px 10px}
+    .retention-steps li.done{border-color:#1d6b4a}
+    .retention-steps li.current{border-color:#1f5f99}
+}

@@ -1,0 +1,57 @@
+1	To be kept until {1}
+2	to do
+3	upcoming
+4	Intermediate archives from {1}.
+5	assigned
+6	none in force
+7	No date is set yet.
+8	no deadline
+9	No deadline
+10	This document is permanently preserved
+11	Decision in progress
+12	Decision proposed
+13	Proposed decision: keep permanently
+14	Proposed decision: destroy the document
+15	Proposed decision: review later
+16	Proposed decision: transfer the document
+17	Decision validated
+18	Validated decision: keep permanently
+19	Validated decision: destroy the document
+20	Validated decision: review later
+21	Validated decision: transfer the document
+22	Retention period suspended
+23	Technical description (PREMIS)
+24	Document permanently preserved
+25	Document destroyed on {1}
+26	Document transferred on {1}
+27	Deadline reached: a decision must be proposed
+28	Deadline closed
+29	Deadline: {1}.
+30	Deadline: {1}. The previous proposal was rejected.
+31	Planned deadline: {1}.
+32	deadlines
+33	Deadlines
+34	Deadlines and decisions in detail
+35	It is waiting for validation by an authorised person.
+36	It is waiting to be carried out by an authorised person.
+37	Retention steps
+38	Carry out the decision
+39	formats, rights, packages
+40	Legal hold in force: nothing can be decided or carried out until it is lifted.
+41	What is marked below remains to be resolved.
+42	Carrying out falls to a third person: neither the one who proposed nor the one who validated.
+43	The date is calculated once the document is closed.
+44	Its fate will be decided on that date.
+45	Proposing falls to an authorised person.
+46	Places, events, subjects and texts
+47	not assigned
+48	Where retention stands
+49	No end-of-retention date yet
+50	Ready to plan retention
+51	nothing linked
+52	Its retention cannot be planned again.
+53	Validate or reject
+54	You proposed it: another person must validate it.
+55	{1} deadline
+56	{1} item
+57	{1} items

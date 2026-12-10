@@ -1,0 +1,57 @@
+1	À conserver jusqu’au {n}
+2	à faire
+3	à venir
+4	Archives intermédiaires à partir du {n}.
+5	attribué
+6	aucun en cours
+7	Aucune date n’est encore fixée.
+8	aucune échéance
+9	Aucune échéance
+10	Ce document est conservé définitivement
+11	Décision en cours
+12	Décision proposée
+13	Décision proposée : conserver définitivement
+14	Décision proposée : éliminer le document
+15	Décision proposée : réexaminer plus tard
+16	Décision proposée : transférer le document
+17	Décision validée
+18	Décision validée : conserver définitivement
+19	Décision validée : éliminer le document
+20	Décision validée : réexaminer plus tard
+21	Décision validée : transférer le document
+22	Délai de conservation suspendu
+23	Description technique (PREMIS)
+24	Document conservé définitivement
+25	Document éliminé le {n}
+26	Document transféré le {n}
+27	Échéance atteinte : une décision est à proposer
+28	Échéance close
+29	Échéance du {n}.
+30	Échéance du {n}. La proposition précédente a été rejetée.
+31	Échéance prévue le {n}.
+32	échéances
+33	Échéances
+34	Échéances et décisions en détail
+35	Elle attend la validation d’une personne habilitée.
+36	Elle attend son exécution par une personne habilitée.
+37	Étapes de la conservation
+38	Exécuter la décision
+39	formats, droits, paquets
+40	Gel légal en cours : rien ne peut être décidé ni exécuté tant qu’il n’est pas levé.
+41	Il reste à lever ce qui est marqué ci-dessous.
+42	L’exécution revient à une troisième personne : ni celle qui a proposé, ni celle qui a validé.
+43	La date se calcule quand le document est clos.
+44	La décision sur son sort se prendra à cette date.
+45	La proposition revient à une personne habilitée.
+46	Lieux, événements, sujets et textes
+47	non attribué
+48	Où en est la conservation
+49	Pas encore de date de fin de conservation
+50	Prêt à planifier la conservation
+51	rien d’associé
+52	Sa conservation ne se replanifie pas.
+53	Valider ou rejeter
+54	Vous l’avez proposée : une autre personne doit la valider.
+55	{n} échéance
+56	{n} élément
+57	{n} éléments

@@ -11,3 +11,12 @@
 .fold>summary em+em{margin-left:0}
 .fold-body{padding:10px 0 0}
 .fold-body>.panel{margin-bottom:10px}
+/* un panneau replié garde son titre pour les lecteurs d'écran seulement : le repli le montre déjà */
+.fold-titled>.panel>.section-heading>h3{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.fold-titled>.panel>.section-heading:first-child{justify-content:flex-end}
+.fold-titled>.panel>.section-heading:first-child:not(:has(button)){display:none}
+/* rien à montrer : une ligne suffit sous un repli, sans grand dessin */
+.fold-titled .empty{display:block;min-height:0;max-width:none;margin:0;padding:10px 16px;text-align:left}
+.fold-titled .empty .empty-icon,.fold-titled .empty p{display:none}
+.fold-titled .empty h2{margin:0;font-size:13.5px;font-weight:400;color:#65746f}
+.fold-titled>.panel{margin-bottom:10px}

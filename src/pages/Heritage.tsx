@@ -1,7 +1,7 @@
 import { HeritageReferenceCatalog } from '../ui/HeritageReferenceCatalog';
 import { ResourceDetailsButton } from '../ui/ResourceDetails';
 import { OptionalFields, useOptionalFields } from '../ui/OptionalFields';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useSession } from '../auth/session';
 import { useWorkspace } from '../ui/workspace';
 import { can } from '../core/policy';
@@ -344,8 +344,10 @@ function CreateTextDialog({ documentId, onClose, onCreated }: {
     </Modal>;
 }
 
-export function HeritagePanel({ documentId }: {
+export function HeritagePanel({ documentId, onCount }: {
     documentId: string;
+    /** Prévenu une fois tout lu : le nombre de lieux, d'événements, de sujets et de textes. */
+    onCount?: (count: number) => void;
 }) {
     const { me, heritage, epoch } = useSession();
     const { scope } = useWorkspace();
@@ -365,6 +367,9 @@ export function HeritagePanel({ documentId }: {
     const events = eventsQ.data ?? [];
     const subjects = subjectsQ.data ?? [];
     const texts = textsQ.data ?? [];
+    const read = [placesQ, eventsQ, subjectsQ, textsQ].every(q => !q.loading && !q.error);
+    const total = places.length + events.length + subjects.length + texts.length;
+    useEffect(() => { if (read) onCount?.(total); }, [read, total, onCount]);
     return <section className="panel"><div className="section-heading"><h3>Patrimoine</h3>{canManage && <div className="table-actions"><button className="btn small secondary" onClick={() => setTagging(true)}>Associer un lieu</button><button className="btn small secondary" onClick={() => setTaggingEvent(true)}>Associer un événement</button><button className="btn small secondary" onClick={() => setTaggingSubject(true)}>Associer un sujet</button></div>}</div>
         {placesQ.loading || eventsQ.loading || subjectsQ.loading ? <Busy /> : <div className="form-grid">
             <div><h4>Lieux</h4>{places.length ? <ul>{places.map(p => <li key={p.place.id}>{p.place.nom} — {p.roleLieu}</li>)}</ul> : <Empty title="Aucun lieu associé"/>}</div>

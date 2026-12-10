@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useSession } from '../auth/session';
 import { ApiError } from '../core/http';
 import { can } from '../core/policy';
@@ -104,7 +104,11 @@ function AuthorityDialog({ institutionId, onClose, onDone }: { institutionId: st
 }
 
 /** Sur la fiche d'un objet : son identifiant pérenne, ou la possibilité d'en attribuer un (une fois : il ne change plus). */
-export function ArkPanel({ objectType, objectId, institutionId, canManage }: { objectType: ArkObjectType; objectId: string; institutionId: string; canManage: boolean }) {
+export function ArkPanel({ objectType, objectId, institutionId, canManage, onValue }: {
+    objectType: ArkObjectType; objectId: string; institutionId: string; canManage: boolean;
+    /** Prévenu une fois l'identifiant lu : attribué ou non. */
+    onValue?: (assigned: boolean) => void;
+}) {
     const { dissemination, epoch } = useSession();
     const [revision, setRevision] = useState(0);
     const action = useAction();
@@ -114,6 +118,8 @@ export function ArkPanel({ objectType, objectId, institutionId, canManage }: { o
     }, `ark-object:${objectType}:${objectId}:${revision}:${epoch}`);
     const authority = useResource<ArkAuthority | null>(s => canManage ? dissemination!.authority(institutionId, s) : Promise.resolve(null), `ark-authority-of:${institutionId}:${canManage}:${epoch}`);
     const mint = async () => { if (await action.run({ mint: objectId, objectType }, key => dissemination!.mint(objectType, objectId, key))) setRevision(n => n + 1); };
+    const assigned = q.loading || q.error ? undefined : !!q.data;
+    useEffect(() => { if (assigned !== undefined) onValue?.(assigned); }, [assigned, onValue]);
     return <section className="panel" aria-label="Identifiant pérenne">
         <div className="section-heading"><h3>Identifiant pérenne (ARK)</h3></div>
         <div className="panel-padding">
