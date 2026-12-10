@@ -28,7 +28,7 @@ const PAPER_ORIGIN = 'NUMERISE';
  * envoie le fichier, attend son contrôle et le valide si la personne le peut. Si une étape échoue, « Réessayer » reprend là
  * où l'on s'est arrêté, sans recréer le document.
  */
-export function AddDocumentDialog({ onClose, onChanged, pollMs, paper }: {
+export function AddDocumentDialog({ onClose, onChanged, pollMs, paper, into }: {
     onClose: () => void;
     /** Un document a été créé : la liste qui l'affiche se relit. */
     onChanged: () => void;
@@ -38,12 +38,18 @@ export function AddDocumentDialog({ onClose, onChanged, pollMs, paper }: {
      * se cherche par son nom ; `original` l'impose quand on part de sa fiche.
      */
     paper?: { original?: PaperOriginal | null };
+    /** Depuis la fiche d'un dossier : le document y est rangé d'avance (même institution, et même département s'il en a un). */
+    into?: { dossierId: string; institutionId: string; departmentId: string | null };
 }) {
     const { me, records, demo, epoch } = useSession();
     const { scope } = useWorkspace();
     const imposed = paper?.original ?? null;
     const blank = (): AddForm => {
-        const empty = { ...emptyForm(scope.institutionId ?? '', scope.departmentId ?? ''), origin: paper ? PAPER_ORIGIN : 'CREE' };
+        const place = into
+            ? { institutionId: into.institutionId, departmentId: into.departmentId ?? scope.departmentId, dossierId: into.dossierId }
+            : { institutionId: scope.institutionId, departmentId: scope.departmentId, dossierId: '' };
+        const empty = { ...emptyForm(place.institutionId ?? '', place.departmentId ?? ''), dossierId: place.dossierId,
+            origin: paper ? PAPER_ORIGIN : 'CREE' };
         return imposed ? formWithOriginal(empty, imposed, '') : empty;
     };
     const [form, setForm] = useState(blank);

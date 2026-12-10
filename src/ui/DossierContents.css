@@ -1,0 +1,52 @@
+/* La page d'un dossier : emplacement, contenu en arborescence, état vide, informations repliées */
+.dossier-contents>.section-heading{flex-wrap:wrap}
+.dossier-body{padding:16px 23px 18px}
+.dossier-path{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;font-size:13.5px;color:#5d7176}
+.dossier-path span{display:inline-flex;align-items:center;gap:6px}
+.dossier-path [aria-current]{color:#17332f;font-weight:600}
+.dossier-summary{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 10px;font-size:14px;color:#45594f}
+.dossier-summary span+span::before{content:'·';margin-right:16px;color:#9aa8ae}
+
+.dossier-tree{list-style:none;margin:0;padding:0}
+.dossier-tree.nested{margin-left:13px;padding-left:20px;border-left:2px solid #e4ebe6}
+.dossier-row{display:flex;align-items:center;gap:10px;min-height:52px;border-top:1px solid #eaefec}
+.dossier-toggle{flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0}
+button.dossier-toggle{border:0;border-radius:6px;background:transparent;color:#45594f;cursor:pointer}
+button.dossier-toggle:hover{background:#eef4f0}
+.dossier-icon{flex:none;display:inline-flex}
+.dossier-icon.folder{color:#176c50}
+.dossier-icon.document{color:#65746f}
+.dossier-name{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:8px 0;border:0;background:transparent;
+    text-align:left;cursor:pointer;color:#17332f;overflow-wrap:anywhere}
+.dossier-name strong{font-size:14.5px;font-weight:600}
+.dossier-name small{font-size:13px;color:#65746f}
+.dossier-name:hover strong{text-decoration:underline}
+.dossier-count{flex:none;font-size:13px;color:#65746f;text-align:right}
+.dossier-count span+span::before{content:', '}
+.dossier-nothing{padding:10px 0 10px 38px;border-top:1px solid #eaefec;font-size:13.5px;color:#65746f}
+
+.dossier-empty{display:grid;justify-items:center;gap:8px;padding:30px 16px;text-align:center;border:1px dashed #cfdcd4;border-radius:10px;background:#fafcfb}
+.dossier-empty-icon{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:#eef4f0;color:#176c50}
+.dossier-empty h4{margin:4px 0 0;font-size:16px;color:#17332f}
+.dossier-empty p{margin:0 0 6px;font-size:14px;color:#45594f;max-width:46ch}
+.dossier-empty .table-actions{justify-content:center}
+.dossier-note{margin:14px 0 0;font-size:13px;color:#65746f}
+
+.dossier-about{margin:0 0 22px}
+.dossier-about>summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:16px 20px;margin-bottom:22px;cursor:pointer;
+    background:#fff;border:1px solid var(--line);border-radius:11px;font-size:15px;font-weight:600;color:#31465d;list-style:none}
+.dossier-about>summary::-webkit-details-marker{display:none}
+.dossier-about>summary small{font-size:13px;font-weight:400;color:#65746f}
+.dossier-about>summary svg{transition:transform .15s}
+.dossier-about[open]>summary svg{transform:rotate(90deg)}
+.dossier-profile>.dossier-body h4{margin:20px 0 8px;font-size:14px;color:#17332f}
+
+/* petit écran : le nombre d'éléments passe sous le titre, le statut reste à droite */
+@media (max-width:640px){
+    .dossier-body{padding:14px}
+    .dossier-summary span+span::before{content:none}
+    .dossier-row{display:grid;grid-template-columns:28px 20px minmax(0,1fr) auto;column-gap:8px}
+    .dossier-row>:last-child{grid-row:1;grid-column:4}
+    .dossier-count{grid-row:2;grid-column:3 / -1;text-align:left;padding-bottom:8px}
+    .dossier-count:empty{display:none}
+}

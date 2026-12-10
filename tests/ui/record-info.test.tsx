@@ -7,7 +7,6 @@ const INST = '97571d20-3f49-497e-a185-dac22208eb3f';
 const DOC = '33333333-3333-4333-8333-333333333333';
 const TARGET = '44444444-4444-4444-8444-444444444444';
 const DOS = '55555555-5555-4555-8555-555555555555';
-const PARENT = '66666666-6666-4666-8666-666666666666';
 const PRODUCER = '77777777-7777-4777-8777-777777777777';
 const fixture = vi.hoisted(() => ({
     epoch: 1, me: { user: { institutionId: '97571d20-3f49-497e-a185-dac22208eb3f' } } as unknown,
@@ -24,7 +23,7 @@ vi.mock('../../src/ui/ArchiveRecordPicker', () => ({ ArchiveRecordPicker: ({ val
     <button type="button" disabled={disabled} onClick={() => onChange(TARGET)}>{value ? 'Document choisi' : 'Choisir le document'}</button> }));
 vi.mock('../../src/ui/ReferencePicker', () => ({ ReferencePicker: ({ label, value, disabled }: { label: string; value: string; disabled?: boolean }) => <button type="button" disabled={disabled}>{value ? 'Choisi : ' + label : label}</button> }));
 import { navigate } from '../../src/ui/navigation';
-import { DocumentArchivalPanel, DocumentRelationsPanel, DossierStructurePanel } from '../../src/ui/RecordInfo';
+import { DocumentArchivalPanel, DocumentRelationsPanel, DossierProfilePanel } from '../../src/ui/RecordInfo';
 import { RecordForm } from '../../src/pages/RecordForm';
 
 const doc = (over: Partial<RecordDocument> = {}): RecordDocument => ({ id: DOC, reference: 'DOC-2026-001', institutionId: INST, departmentId: null, typeDocumentId: 't', dossierId: null, classificationNodeId: null, title: 'Circulaire',
@@ -156,45 +155,28 @@ it('un document détruit n’accepte plus de relation', async () => {
 });
 
 // ---------------------------------------------------------------- dossier
-it('le dossier montre son niveau, son parent, son service producteur par son nom, ses dates calculées et sa volumétrie', async () => {
-    fixture.records.dossier.mockResolvedValue(dossier({ id: PARENT, reference: 'DOS-RACINE', title: 'Fonds du ministère' }));
-    fixture.records.dossierChildren.mockResolvedValue([dossier({ id: 'c1', reference: 'DOS-ENFANT', title: 'Sous-dossier A', level: 3 })]);
-    fixture.records.dossierVolumetry.mockResolvedValue({ subDossiers: 1, directSubDossiers: 1, documents: 3, directDocuments: 1, destroyedDocuments: 1, computedStartDate: '1961-05-01', computedEndDate: '1972-03-09', totalBytes: 2048 });
-    fixture.records.dossierDocuments.mockResolvedValue({ items: [doc({ reference: 'DOC-A', title: 'Pièce A' })], page: 0, size: 20, hasMore: false });
-    render(<DossierStructurePanel dossier={dossier({ parentId: PARENT, level: 2, producerId: PRODUCER })} canEdit canCreate onChanged={() => {}} onCreateChild={() => {}} />);
-    const panel = screen.getByRole('region', { name: 'Structure du dossier' });
-    expect(await within(panel).findByText(/DOS-RACINE · Fonds du ministère/)).toBeTruthy();
-    expect(within(panel).getByText(/^Sous-dossier de/)).toBeTruthy();
+it('un dossier montre son service producteur par son nom et ses dates calculées ; ce qui est vide ne s’affiche pas', async () => {
+    fixture.records.dossierVolumetry.mockResolvedValue({ subDossiers: 1, directSubDossiers: 1, documents: 3, directDocuments: 1, destroyedDocuments: 1,
+        computedStartDate: '1961-05-01', computedEndDate: '1972-03-09', totalBytes: 2048 });
+    render(<DossierProfilePanel dossier={dossier({ producerId: PRODUCER })} canEdit={false} onChanged={() => {}} />);
+    const panel = screen.getByRole('region', { name: 'Producteur, dates et étendue' });
     expect(await within(panel).findByText('Direction des ressources humaines')).toBeTruthy();
-    expect(await within(panel).findByText('3 documents (dont 1 détruit) dans 1 sous-dossier')).toBeTruthy();
-    expect(within(panel).getByText('Calculées d’après les dates des documents')).toBeTruthy();
-    expect(within(panel).getByText(/2\s?Ko de fichiers/)).toBeTruthy();
-    expect(within(panel).getByText(/Compte seulement ce que vous avez le droit de voir/)).toBeTruthy();
-    expect(await within(panel).findByRole('button', { name: /DOS-ENFANT · Sous-dossier A/ })).toBeTruthy();
-    expect(within(panel).getByText('Sous-sous-dossier')).toBeTruthy();
-    expect(await within(panel).findByRole('button', { name: /DOC-A · Pièce A/ })).toBeTruthy();
+    expect(await within(panel).findByText('Calculées d’après les dates des documents')).toBeTruthy();
+    expect(within(panel).queryByText('Étendue')).toBeNull();
+    expect(within(panel).queryByRole('button', { name: 'Modifier' })).toBeNull();
     expect(panel.textContent).not.toContain(PRODUCER);
-    fireEvent.click(within(panel).getByText(/DOS-RACINE · Fonds du ministère/));
-    expect(navigate).toHaveBeenCalledWith('/app/dossiers/' + PARENT);
 });
 
-it('créer un sous-dossier n’est proposé que pour un dossier ouvert qui a le droit de grandir', async () => {
-    const create = vi.fn();
-    const { rerender } = render(<DossierStructurePanel dossier={dossier()} canEdit canCreate onChanged={() => {}} onCreateChild={create} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Créer un sous-dossier' }));
-    expect(create).toHaveBeenCalled();
-    rerender(<DossierStructurePanel dossier={dossier({ businessStatus: 'CLOS' })} canEdit canCreate onChanged={() => {}} onCreateChild={create} />);
-    expect(screen.queryByRole('button', { name: 'Créer un sous-dossier' })).toBeNull();
-    rerender(<DossierStructurePanel dossier={dossier({ level: 8 })} canEdit canCreate onChanged={() => {}} onCreateChild={create} />);
-    expect(screen.queryByRole('button', { name: 'Créer un sous-dossier' })).toBeNull();
-    rerender(<DossierStructurePanel dossier={dossier()} canEdit canCreate={false} onChanged={() => {}} onCreateChild={create} />);
-    expect(screen.queryByRole('button', { name: 'Créer un sous-dossier' })).toBeNull();
-    await screen.findByText('Aucun sous-dossier.');
+it('un dossier sans rien de renseigné le dit en une phrase, sans colonnes de tirets', async () => {
+    render(<DossierProfilePanel dossier={dossier()} canEdit onChanged={() => {}} />);
+    const panel = screen.getByRole('region', { name: 'Producteur, dates et étendue' });
+    expect(await within(panel).findByText('Rien n’est encore renseigné.')).toBeTruthy();
+    expect(panel.textContent).not.toContain('—');
 });
 
-it('la structure du dossier se modifie avec un motif : producteur, dates extrêmes, étendue', async () => {
+it('la fiche du dossier se modifie avec un motif : producteur, dates extrêmes, étendue', async () => {
     fixture.records.saveDossierInfo.mockResolvedValue(dossier());
-    render(<DossierStructurePanel dossier={dossier()} canEdit canCreate={false} onChanged={() => {}} onCreateChild={() => {}} />);
+    render(<DossierProfilePanel dossier={dossier()} canEdit onChanged={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
     const dialog = await screen.findByRole('dialog');
     const save = () => within(dialog).getByRole('button', { name: 'Enregistrer' }) as HTMLButtonElement;
@@ -274,22 +256,4 @@ it('un sous-dossier propose la référence suivante du modèle de son institutio
     fireEvent.submit(dialog.querySelector('form')!);
     await waitFor(() => expect(fixture.records.command).toHaveBeenCalled());
     expect(fixture.records.command.mock.calls[0]![1]).toMatchObject({ reference: 'DOS-2026-001/004', parentId: DOS });
-});
-
-it('parcourt les documents après les vingt premiers et réinitialise la page pour un autre dossier', async () => {
-    fixture.records.dossierDocuments.mockImplementation(async (_id, { page }) => ({
-        items: page === 0 ? Array.from({ length: 20 }, (_, n) => doc({ id: 'doc-' + n, reference: 'RECETTE-' + (n + 1) })) : [doc({ id: 'doc-21', reference: 'RECETTE-21' })],
-        page, size: 20, hasMore: page === 0,
-    }));
-    const props = { canEdit: false, canCreate: false, onChanged: vi.fn(), onCreateChild: vi.fn() };
-    const view = render(<DossierStructurePanel dossier={dossier()} {...props} />);
-    await screen.findByText('RECETTE-20');
-    fireEvent.click(screen.getByRole('button', { name: 'Suivante' }));
-    await screen.findByText('RECETTE-21');
-    expect(screen.queryByText('RECETTE-1')).toBeNull();
-    expect(fixture.records.dossierDocuments).toHaveBeenLastCalledWith(DOS, { page: 1, size: 20 }, expect.any(AbortSignal));
-    expect((screen.getByRole('button', { name: 'Suivante' }) as HTMLButtonElement).disabled).toBe(true);
-    view.rerender(<DossierStructurePanel dossier={dossier({ id: PARENT })} {...props} />);
-    await screen.findByText('RECETTE-1');
-    expect(fixture.records.dossierDocuments).toHaveBeenLastCalledWith(PARENT, { page: 0, size: 20 }, expect.any(AbortSignal));
 });

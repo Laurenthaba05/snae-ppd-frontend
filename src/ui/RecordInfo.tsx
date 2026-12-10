@@ -2,18 +2,18 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useSession } from '../auth/session';
 import { commandKey } from '../api/archives';
 import { ArchiveRecordPicker } from './ArchiveRecordPicker';
-import { Badge, Busy, CopyId, Empty, ErrorNotice, Field, Modal, Notice, Pagination, useResource } from './components';
+import { Badge, Busy, CopyId, Empty, ErrorNotice, Field, Modal, Notice, useResource } from './components';
 import { useAuthorities } from './DepositAgreements';
 import { navigate } from './navigation';
 import { DossierPaperArchives } from './PhysicalDossierLink';
 import { EXTENT_UNITS } from '../core/archivalDescription';
-import { formatBytes, formatDay } from '../core/format';
+import { formatDay } from '../core/format';
 import {
     LANGUAGE_SUGGESTIONS, PERSONAL_LABELS, RELATION_TYPES, dossierBody, dossierProblems, extentText, extremeDates, formOfDossier, formOfInfo, groupRelations, infoBody, infoGaps, infoProblems,
-    languageLabel, levelLabel, relationProblems, volumetrySummary,
+    languageLabel, relationProblems,
     type DocumentRelation, type DocumentRelations, type DossierForm, type InfoForm, type PersonalData, type RelationType, type Volumetry
 } from '../core/recordInfo';
-import type { Dossier, Page, RecordDocument } from '../core/types';
+import type { Dossier, RecordDocument } from '../core/types';
 
 /** Le nom du type documentaire (le catalogue est partagé et mis en cache par la session) : jamais son identifiant. */
 export function DocumentTypeName({ id }: { id: string }) {
@@ -194,48 +194,30 @@ function RelationCommentDialog({ document: d, relation, onClose, onSaved }: { do
     </Modal>;
 }
 
-/**
- * La structure d'un dossier : sa place dans la hiérarchie, son service producteur, ses dates extrêmes, son étendue, sa volumétrie, ses sous-dossiers et ses documents.
- * `onCreateChild` ouvre la création d'un sous-dossier (le formulaire de création est celui du catalogue).
- */
-export function DossierStructurePanel({ dossier: d, canEdit, canCreate, onChanged, onCreateChild }: { dossier: Dossier; canEdit: boolean; canCreate: boolean; onChanged: () => void; onCreateChild: () => void }) {
+/** D'où vient un dossier et ce qu'il couvre : service producteur, dates extrêmes, étendue, archives papier. Seul ce qui est renseigné s'affiche. */
+export function DossierProfilePanel({ dossier: d, canEdit, onChanged }: { dossier: Dossier; canEdit: boolean; onChanged: () => void }) {
     const { records, epoch } = useSession();
-    const parent = useResource<Dossier | null>(signal => d.parentId ? records!.dossier(d.parentId, signal).catch(() => null) : Promise.resolve(null), `dossier-parent:${d.parentId ?? ''}:${epoch}`);
-    const children = useResource<Dossier[]>(signal => records!.dossierChildren(d.id, signal), `dossier-children:${d.id}:${epoch}`);
     const volumetry = useResource<Volumetry>(signal => records!.dossierVolumetry(d.id, signal), `dossier-volumetry:${d.id}:${epoch}`);
-    const [selection, setSelection] = useState({ dossierId: d.id, page: 0 });
-    const page = selection.dossierId === d.id ? selection.page : 0;
-    const documents = useResource<Page<RecordDocument>>(signal => records!.dossierDocuments(d.id, { page, size: 20 }, signal), `dossier-documents:${d.id}:${page}:${epoch}`);
     const authorities = useAuthorities(d.producerId ? d.institutionId : null);
     const [editing, setEditing] = useState(false);
-    const level = d.level ?? 1;
-    const producerName = d.producerId ? authorities.data?.find(a => a.id === d.producerId)?.input.name ?? (authorities.loading ? '…' : 'Notice non lisible') : null;
+    const producerName = d.producerId
+        ? authorities.data?.find(a => a.id === d.producerId)?.input.name ?? (authorities.loading ? '…' : 'Notice non lisible') : null;
     const dates = extremeDates({ contentStartDate: d.contentStartDate ?? null, contentEndDate: d.contentEndDate ?? null }, volumetry.data ?? null);
-    const closed = d.businessStatus === 'CLOS';
-    return <section className="panel dossier-structure" aria-label="Structure du dossier">
-        <div className="section-heading"><h3>Structure du dossier</h3><div className="table-actions">
-            {canCreate && !closed && level < 8 && <button type="button" className="btn small primary" onClick={onCreateChild}>Créer un sous-dossier</button>}
+    const extent = extentText(d.extentQuantity, d.extentUnit);
+    return <section className="panel dossier-profile" aria-label="Producteur, dates et étendue">
+        <div className="section-heading"><h3>Producteur, dates et étendue</h3><div className="table-actions">
             {canEdit && <button type="button" className="btn small secondary" onClick={() => setEditing(true)}>Modifier</button>}</div></div>
-        <dl className="f3-description-list">
-            <div><dt>Niveau</dt><dd>{levelLabel(level)}{d.parentId && <> de {parent.data ? <button type="button" className="text-link" onClick={() => navigate('/app/dossiers/' + d.parentId)}>{parent.data.reference} · {parent.data.title}</button> : '…'}</>}</dd></div>
-            <div><dt>Service producteur</dt><dd>{producerName ?? '—'}</dd></div>
-            <div><dt>Dates extrêmes</dt><dd>{dates.start || dates.end ? <>{formatDay(dates.start)} → {formatDay(dates.end)}{dates.computed && <small className="cell-sub">Calculées d’après les dates des documents</small>}</> : '—'}</dd></div>
-            <div><dt>Étendue</dt><dd>{extentText(d.extentQuantity, d.extentUnit) || '—'}</dd></div>
-            <div><dt>Volumétrie</dt><dd>{volumetry.data ? <>{volumetrySummary(volumetry.data)}{volumetry.data.totalBytes > 0 && <small className="cell-sub">{formatBytes(volumetry.data.totalBytes)} de fichiers</small>}</> : volumetry.loading ? '…' : '—'}<small className="cell-sub">Compte seulement ce que vous avez le droit de voir.</small></dd></div>
-        </dl>
-        <h4>Sous-dossiers</h4>
-        {children.loading && !children.data ? <Busy /> : children.error ? <ErrorNotice error={children.error} onRetry={children.refresh} />
-            : (children.data ?? []).length === 0 ? <p className="relation-empty">Aucun sous-dossier.</p>
-                : <div className="table-scroll"><table><thead><tr><th>Cote et intitulé</th><th>Niveau</th><th>Statut</th></tr></thead><tbody>{children.data!.map(c => <tr key={c.id}>
-                    <td><button type="button" className="text-link" onClick={() => navigate('/app/dossiers/' + c.id)}><strong>{c.reference}</strong> · {c.title}</button></td><td>{levelLabel(c.level ?? 2)}</td><td><Badge value={c.businessStatus} /></td></tr>)}</tbody></table></div>}
-        <h4>Documents du dossier</h4>
-        {documents.loading && !documents.data ? <Busy /> : documents.error ? <ErrorNotice error={documents.error} onRetry={documents.refresh} />
-            : (documents.data?.items ?? []).length === 0 ? <p className="relation-empty">Aucun document que vous puissiez voir directement dans ce dossier.</p>
-                : <div className="table-scroll"><table><thead><tr><th>Cote et titre</th><th>Statut</th></tr></thead><tbody>{documents.data!.items.map(x => <tr key={x.id}>
-                    <td><button type="button" className="text-link" onClick={() => navigate('/app/documents/' + x.id)}><strong>{x.reference}</strong> · {x.title}</button></td><td><Badge value={x.archivalStatus} /></td></tr>)}</tbody></table>
-                    </div>}
-        {!documents.loading && !documents.error && documents.data && <Pagination page={page} hasMore={documents.data.hasMore} count={documents.data.items.length} onChange={next => setSelection({ dossierId: d.id, page: next })} />}
-        <DossierPaperArchives dossierId={d.id} />
+        <div className="dossier-body">
+            {producerName || dates.start || dates.end || extent
+                ? <dl className="f3-description-list">
+                    {producerName && <div><dt>Service producteur</dt><dd>{producerName}</dd></div>}
+                    {(dates.start || dates.end) && <div><dt>Dates extrêmes</dt><dd>{formatDay(dates.start)} → {formatDay(dates.end)}
+                        {dates.computed && <small className="cell-sub">Calculées d’après les dates des documents</small>}</dd></div>}
+                    {extent && <div><dt>Étendue</dt><dd>{extent}</dd></div>}
+                </dl>
+                : <p className="relation-empty">Rien n’est encore renseigné.</p>}
+            <DossierPaperArchives dossierId={d.id} />
+        </div>
         {editing && <DossierInfoDialog dossier={d} onClose={() => setEditing(false)} onSaved={onChanged} />}
     </section>;
 }
@@ -258,7 +240,7 @@ function DossierInfoDialog({ dossier: d, onClose, onSaved }: { dossier: Dossier;
         intention.current = commandKey(intention.current, body);
         try { await records!.saveDossierInfo(d.id, body, intention.current.key); onSaved(); onClose(); } catch (e) { setError(e); } finally { setBusy(false); }
     };
-    return <Modal wide title="Structure du dossier" subtitle={d.reference} onClose={onClose} locked={busy}>
+    return <Modal wide title="Producteur, dates et étendue" subtitle={d.reference} onClose={onClose} locked={busy}>
         <form onSubmit={submit}>
             <div className="form-grid">
                 <Field label="Service producteur" wide hint="Une notice d’autorité de l’institution : le service qui a produit ces documents."><select value={form.producerId} onChange={text('producerId')} disabled={busy || authorities.loading}>

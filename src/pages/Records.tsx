@@ -33,7 +33,8 @@ import type { RecordCatalog, RecordDocument, Dossier, Page, AuditEvent } from '.
 import { DocumentCaptureContext } from '../ui/LotCapture';
 import { ReclassifyDialog, classificationEditable } from '../ui/DocumentClassification';
 import { ClassificationSuggestionsPanel } from '../ui/ClassificationSuggestions';
-import { DocumentArchivalPanel, DocumentRelationsPanel, DocumentTypeName, ClassificationName, DossierLink, DossierStructurePanel } from '../ui/RecordInfo';
+import { DocumentArchivalPanel, DocumentRelationsPanel, DocumentTypeName, ClassificationName, DossierLink } from '../ui/RecordInfo';
+import { DescriptionTab } from '../ui/DescriptionTab';
 import { SignaturesPanel } from '../ui/Signatures';
 import { DocumentIntermediateNotice } from '../ui/Intermediate';
 import { DocumentTransferNotice } from '../ui/ArchiveTransfers';
@@ -143,7 +144,7 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
     const allowed=(permission:string,national=false)=>
         (!cancelled||permission.endsWith('_READ'))&&can(me,permission,national?{}:scope);
     const available=[
-      {id:'description',label:'Description',show:true},
+      {id:'description',label:isDocument?'Description':'Contenu',show:true},
       {id:'files',label:'Fichiers & versions',show:!cancelled&&isDocument&&allowed('DOCUMENT_READ')},
       {id:'workflow',label:'Traitement',show:!cancelled&&isDocument&&allowed('WORKFLOW_READ')},
       {id:'rights',label:'Accès & diffusion',show:!cancelled&&isDocument&&(allowed('RIGHTS_READ',true)||allowed('PUBLICATION_READ'))},
@@ -181,7 +182,9 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
           canRead={allowed('FILE_CONTENT_DOWNLOAD')} goTo={setTab} onFilesChanged={()=>setRevision(n=>n+1)} onFinished={q.refresh}/>}
       <Tabs label="Rubriques de la fiche" items={available} value={current} onChange={setTab}/>
       <section key={revision} role="tabpanel" id="f3-active-tab-panel" className="f3-tab-panel" aria-label={available.find(x=>x.id===current)?.label}>
-      {current==='description'&&<>
+      {current==='description'&&<DescriptionTab dossier={isDocument?null:e as Dossier} onChanged={q.refresh}
+          mayAddDocument={allowed('DOCUMENT_CREATE')} mayAddFolder={allowed('DOSSIER_CREATE')}
+          mayEdit={allowed('DOSSIER_DESCRIPTION_UPDATE')} onCreateFolder={()=>setCreatingChild(true)}>
         {showTypeProposal&&<DocumentTypeProposalCard documentId={id} version={(e as RecordDocument).versionLock} onChanged={q.refresh}/>}
         {showTypeProposal&&<DocumentTypeFollowUpsCard documentId={id} version={(e as RecordDocument).versionLock} refreshKey={metadataSaves}
             onChanged={q.refresh} onFillMetadata={showMetadata} onShowCircuit={()=>setTab('workflow')}/>}
@@ -198,8 +201,7 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
         {!cancelled&&isDocument&&allowed('DOCUMENT_METADATA_READ')&&<div id={METADATA_ANCHOR}>
             <MetadataPanel documentId={id} onSaved={()=>setMetadataSaves(n=>n+1)}/></div>}
         {!cancelled&&isDocument&&allowed('DOCUMENT_READ')&&<details className="f3-contract-details"><summary>Acteurs du document</summary><ActorsPanel documentId={id} document={e as RecordDocument}/></details>}
-        {!isDocument&&<DossierStructurePanel dossier={e as Dossier} canEdit={allowed('DOSSIER_DESCRIPTION_UPDATE')} canCreate={allowed('DOSSIER_CREATE')} onChanged={q.refresh} onCreateChild={()=>setCreatingChild(true)}/>}
-      </>}
+      </DescriptionTab>}
       {current==='files'&&<><VersionsPanel documentId={id} goTo={setTab}/>{isDocument&&allowed('DOCUMENT_READ')&&<SignaturesPanel documentId={id} canEdit={allowed('DOCUMENT_DESCRIPTION_UPDATE')} destroyed={!!(e as RecordDocument).destroyed}/>}</>}
       {current==='workflow'&&<WorkflowPanel documentId={id}/>}
       {current==='rights'&&<>{allowed('RIGHTS_READ',true)&&<RightsPanel documentId={id} institutionId={isDocument?managing.institutionId:undefined} destroyed={isDocument&&!!(e as RecordDocument).destroyed}/>} {allowed('PUBLICATION_READ')&&<><Notice>L’aperçu gratuit est disponible dans le portail, rubrique Documents publiés : premières 20 % des pages, puis compte et paiement pour la lecture intégrale. Aucun téléchargement. Il exige une publication PUBLIC, une confidentialité PUBLIC, des données personnelles déclarées AUCUNE et un fichier vérifié. Les restrictions ou occultations actives ferment cet accès.</Notice><PublicationPanel documentId={id} confidentiality={e.confidentiality} documentVersion={e.versionLock} institutionId={e.institutionId} departmentId={e.departmentId} holderInstitutionId={holder} onPublished={q.refresh}/></>}</>}
