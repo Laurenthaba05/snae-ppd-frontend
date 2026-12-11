@@ -1,0 +1,15 @@
+/* La fiche d'un groupe, ouverte sous sa ligne : description, gestes, membres */
+.group-fiche{border-top:1px solid var(--line);background:#fbfcfb}
+.group-fiche-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:14px 20px 4px 72px}
+.group-fiche-top p{flex:1;min-width:240px;margin:0;font-size:13.5px;color:#52635a}
+.group-fiche-actions{display:flex;flex-wrap:wrap;gap:8px}
+.group-members-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:12px 20px 6px 72px}
+.group-members-head h4{margin:0;font-size:14px;font-weight:600;color:#2f4256}
+.group-member-list{list-style:none;margin:0;padding:0 0 4px}
+.group-member{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:9px 20px 9px 72px;border-top:1px solid var(--line)}
+.group-member-text{flex:1;min-width:220px;display:grid;gap:2px}
+.group-member-text small{font-size:13px;color:#65746f;overflow-wrap:anywhere}
+.group-member-name{padding:0;border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:#243b30;text-align:left;cursor:pointer}
+.group-member-name:hover{text-decoration:underline}
+.group-fiche .empty{padding:18px 20px 22px 72px;text-align:left}
+@media(max-width:720px){.group-fiche-top,.group-members-head,.group-member,.group-fiche .empty{padding-left:20px}}

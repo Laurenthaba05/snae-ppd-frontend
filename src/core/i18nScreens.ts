@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 10291 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 10295 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -1516,6 +1516,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Aucun lot dans ce projet : créez-en un pour regrouper les éléments scannés avec les mêmes réglages.": "No batch in this project: create one to group the scanned elements with the same settings.",
     "Aucun lot dans votre périmètre.": "No batch in your scope.",
     "Aucun lot de reprise": "No recovery batch",
+    "Aucun membre": "No members",
     "Aucun membre visible": "No visible member",
     "Aucun modèle : la référence est libre": "No model: the reference is free",
     "Aucun mot de passe ni code d’accès n’est enregistré par le navigateur. Fermer l’onglet efface la session de l’application ; le service de connexion peut conserver la sienne.": "No password or access code is stored by the browser. Closing the tab clears the application session; the sign-in service may keep its own.",
@@ -6782,6 +6783,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Matin {n}/{n} · Après-midi {n}/{n} · {n} présents": "Morning {1}/{2} · Afternoon {3}/{4} · {5} present",
     "Maximum 50 lignes par liste.": "Maximum 50 lines per list.",
     "Mélangez au moins trois sortes de caractères : minuscules, majuscules, chiffres, signes.": "Mix at least three kinds of characters: lowercase, uppercase, digits, symbols.",
+    "membre": "member",
     "Membres": "Members",
     "Mémoire & administration": "Memory & administration",
     "Menu de navigation": "Navigation menu",
@@ -8264,6 +8266,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Reclasser": "Reclassify",
     "Reclasser le document": "Reclassify the document",
     "Reclasser un document autorisé": "Reclassify an authorized document",
+    "reçoit tout compte créé sans autre choix": "receives every account created without another choice",
     "récolement": "inventory check",
     "Récolement par lecture": "Reading-based check",
     "Récolement par lecture des étiquettes": "Reading-based check of the labels",
@@ -10242,6 +10245,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Votre session a expiré. Reconnectez-vous.": "Your session has expired. Sign in again.",
     "Votre session lecteur a expiré. Reconnectez-vous.": "Your reader session has expired. Sign in again.",
     "Votre session reste dans cet onglet": "Your session stays in this tab",
+    "Vous": "You",
     "Vous :": "You:",
     "Vous avez déjà proposé ou validé cette décision : l’exécution revient à une troisième personne.": "You have already proposed or validated this decision: the execution falls to a third person.",
     "Vous avez pris cette étape en charge.": "You have taken this step.",

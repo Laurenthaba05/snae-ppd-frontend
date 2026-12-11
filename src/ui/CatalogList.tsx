@@ -18,9 +18,10 @@ export function StatusTabs({ tabs, value, onChange }: { tabs: StatusTab[]; value
     </div>;
 }
 
-/** Ce qu'une ligne dit d'une ressource : son repère, son titre, ce qui manque, sa ligne grise et son côté droit. */
-interface RowView {
-    mark: React.ReactNode; round: boolean; title: string; warnings: string[]; subline: React.ReactNode; side: React.ReactNode
+/** Ce qu'une ligne dit d'une ressource : son repère, son titre, ses étiquettes, ce qui manque, sa ligne grise et son côté droit. */
+export interface RowView {
+    mark: React.ReactNode; round: boolean; title: string; tags?: string[]; warnings: string[];
+    subline: React.ReactNode; side: React.ReactNode
 }
 
 function describe(item: RecordEntity, icon: string): RowView {
@@ -49,19 +50,32 @@ function describe(item: RecordEntity, icon: string): RowView {
     return { mark, round: false, title: item.nom, warnings: [], subline: item.code, side: <><Badge value={item.scope} />{status}</> };
 }
 
-/** Une ligne de liste ; toute la ligne ouvre la fiche, le nom en est le bouton. */
-export function CatalogRow({ item, icon, onOpen }: { item: RecordEntity; icon: string; onOpen: () => void }) {
-    const view = describe(item, icon);
-    return <li className="catalog-row">
-        <span className={'catalog-avatar' + (view.round ? '' : ' square')} aria-hidden="true">{view.mark}</span>
-        <div className="catalog-text">
-            <div className="catalog-title">
-                <button type="button" className="catalog-open" onClick={onOpen}>{view.title}</button>
-                {view.warnings.map(warning => <em className="catalog-warn" key={warning}>{warning}</em>)}
+/**
+ * Une ligne de liste ; toute la ligne agit, le titre en est le bouton. `expanded` (présent seulement pour une ligne qui se déplie) dit
+ * si le contenu `children` est ouvert sous la ligne.
+ */
+export function ListRow({ view, onOpen, expanded, children }: {
+    view: RowView; onOpen: () => void; expanded?: boolean; children?: React.ReactNode;
+}) {
+    return <li className={'catalog-item' + (expanded ? ' is-open' : '')}>
+        <div className="catalog-row">
+            <span className={'catalog-avatar' + (view.round ? '' : ' square')} aria-hidden="true">{view.mark}</span>
+            <div className="catalog-text">
+                <div className="catalog-title">
+                    <button type="button" className="catalog-open" aria-expanded={expanded} onClick={onOpen}>{view.title}</button>
+                    {view.tags?.map(tag => <em className="catalog-tag" key={tag}>{tag}</em>)}
+                    {view.warnings.map(warning => <em className="catalog-warn" key={warning}>{warning}</em>)}
+                </div>
+                {view.subline && <small>{view.subline}</small>}
             </div>
-            {view.subline && <small>{view.subline}</small>}
+            <div className="catalog-side">{view.side}</div>
+            <span className="catalog-chevron"><Icon name="chevron" size={17} /></span>
         </div>
-        <div className="catalog-side">{view.side}</div>
-        <span className="catalog-chevron"><Icon name="chevron" size={17} /></span>
+        {children}
     </li>;
+}
+
+/** Une ligne d'une liste d'administration : toute la ligne ouvre la fiche de la ressource. */
+export function CatalogRow({ item, icon, onOpen }: { item: RecordEntity; icon: string; onOpen: () => void }) {
+    return <ListRow view={describe(item, icon)} onOpen={onOpen} />;
 }

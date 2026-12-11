@@ -47,6 +47,11 @@ export function groupScope(group: Pick<UserGroup, 'institutionId'>): string {
     return group.institutionId ? 'Institution' : 'National';
 }
 
+/** Combien de groupes la liste compte, quand le serveur le laisse savoir : une seule page sans suite. Sinon il ne donne pas le total. */
+export function groupTotal(page: { page: number; hasMore: boolean; items: readonly unknown[] }): number | null {
+    return page.page === 0 && !page.hasMore ? page.items.length : null;
+}
+
 /** Les groupes où l'on peut ranger un nouveau compte de cette institution : actifs et propres à l'institution (le groupe par défaut reste le choix « aucun »). */
 export function groupsForNewAccount(groups: UserGroup[], institutionId: string | null | undefined): UserGroup[] {
     if (!institutionId) return [];

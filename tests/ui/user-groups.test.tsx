@@ -6,10 +6,11 @@ import type { GroupMember, UserGroup } from '../../src/core/userGroups';
 
 // Les groupes d'utilisateurs : le choix à la création d'un compte, la page des groupes et leurs membres, les groupes d'un compte sur sa fiche.
 const f = vi.hoisted(() => ({
-    epoch: 1, me: null as Me | null, refresh: vi.fn(),
+    epoch: 1, me: null as Me | null, refresh: vi.fn(), navigate: vi.fn(),
     api: { groups: vi.fn(), allGroups: vi.fn(), groupMembers: vi.fn(), userGroups: vi.fn(), allUserGroups: vi.fn(), command: vi.fn() }
 }));
 vi.mock('../../src/auth/session', () => ({ useSession: () => f }));
+vi.mock('../../src/ui/navigation', () => ({ navigate: f.navigate }));
 vi.mock('../../src/ui/names', async importOriginal => ({ ...(await importOriginal<typeof import('../../src/ui/names')>()), EntityName: ({ id }: { id: string | null }) => <span>{id ? 'Institution ' + id.slice(0, 2) : '—'}</span> }));
 import { GroupChoice } from '../../src/ui/GroupChoice';
 import { GroupsPage } from '../../src/pages/Groups';
@@ -33,7 +34,7 @@ const other = group('AUTRE', OTHER);
 const member: GroupMember = { userId: MEMBER, nom: 'Diallo', prenom: 'Aïssatou', email: 'a.diallo@example.test', addedAt: '2026-10-01T09:00:00Z' };
 
 beforeEach(() => {
-    f.epoch += 1; f.me = platformAdmin(); f.refresh.mockReset();
+    f.epoch += 1; f.me = platformAdmin(); f.refresh.mockReset(); f.navigate.mockReset();
     f.api.groups.mockReset().mockResolvedValue(page([national, team, archived]));
     f.api.allGroups.mockReset().mockResolvedValue([team, archived, other, national]);
     f.api.groupMembers.mockReset().mockResolvedValue(page([member]));
@@ -68,12 +69,13 @@ it('un compte national n’a pas de groupe à choisir : le groupe national par d
 it('la page liste les groupes par leur nom, leur portée et leur nombre de membres, sans identifiant', async () => {
     render(<GroupsPage />);
     expect(await screen.findByText('Groupe GENERAL')).toBeTruthy();
-    const row = screen.getByText('Groupe GENERAL').closest('tr')!;
+    const row = screen.getByText('Groupe GENERAL').closest('li')!;
     expect(within(row).getByText('National')).toBeTruthy();
-    expect(within(row).getByText('12')).toBeTruthy();
-    expect(row.textContent).toContain('groupe par défaut');
-    const teamRow = screen.getByText('Groupe EQUIPE').closest('tr')!;
+    expect(within(row).getByText('12 membres')).toBeTruthy();
+    expect(within(row).getByText('Groupe par défaut')).toBeTruthy();
+    const teamRow = screen.getByText('Groupe EQUIPE').closest('li')!;
     expect(within(teamRow).getByText(/Institution aa/)).toBeTruthy();
+    expect(within(teamRow).queryByText('Groupe par défaut')).toBeNull();
     expect(document.body.textContent).not.toContain(team.id);
     expect(screen.getByRole('button', { name: 'Créer un groupe' })).toBeTruthy();
 });
@@ -87,17 +89,16 @@ it('la recherche interroge le serveur sur tout le périmètre, un instant après
 
 it('ouvrir un groupe montre ses membres par leur nom et leur adresse', async () => {
     render(<GroupsPage />);
-    const row = (await screen.findByText('Groupe EQUIPE')).closest('tr')!;
-    fireEvent.click(within(row).getByRole('button', { name: 'Ouvrir' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Groupe EQUIPE' }));
     expect(await screen.findByText('Aïssatou Diallo')).toBeTruthy();
-    expect(screen.getByText('a.diallo@example.test')).toBeTruthy();
+    expect(screen.getByText(/a\.diallo@example\.test/)).toBeTruthy();
     expect(f.api.groupMembers).toHaveBeenCalledWith(team.id, 0, expect.anything());
     expect(document.body.textContent).not.toContain(MEMBER);
 });
 
 it('retirer un membre demande un motif, puis envoie la commande de retrait', async () => {
     render(<GroupsPage />);
-    fireEvent.click(within((await screen.findByText('Groupe EQUIPE')).closest('tr')!).getByRole('button', { name: 'Ouvrir' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Groupe EQUIPE' }));
     await screen.findByText('Aïssatou Diallo');
     fireEvent.click(screen.getByRole('button', { name: 'Retirer' }));
     fireEvent.change(await screen.findByLabelText(/Motif/), { target: { value: 'Changement d’équipe' } });
@@ -110,13 +111,72 @@ it('retirer un membre demande un motif, puis envoie la commande de retrait', asy
 it('un lecteur voit les groupes sans pouvoir ni en créer, ni en modifier, ni retirer un membre', async () => {
     f.me = reader();
     render(<GroupsPage />);
-    fireEvent.click(within((await screen.findByText('Groupe EQUIPE')).closest('tr')!).getByRole('button', { name: 'Ouvrir' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Groupe EQUIPE' }));
     await screen.findByText('Aïssatou Diallo');
     expect(screen.queryByRole('button', { name: 'Créer un groupe' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Modifier' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Archiver' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Retirer' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ajouter un membre' })).toBeNull();
+});
+
+it('un clic sur la ligne ouvre la fiche juste dessous, un second la referme, et un autre groupe prend sa place', async () => {
+    render(<GroupsPage />);
+    const open = await screen.findByRole('button', { name: 'Groupe EQUIPE' });
+    expect(open.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('region', { name: 'Fiche du groupe' })).toBeNull();
+    fireEvent.click(open);
+    const fiche = await screen.findByRole('region', { name: 'Fiche du groupe' });
+    expect(fiche.closest('li')).toBe(open.closest('li'));
+    expect(open.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Groupe GENERAL' }));
+    await waitFor(() => expect(f.api.groupMembers).toHaveBeenLastCalledWith(national.id, 0, expect.anything()));
+    expect(screen.getAllByRole('region', { name: 'Fiche du groupe' })).toHaveLength(1);
+    expect(open.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: 'Groupe GENERAL' }));
+    expect(screen.queryByRole('region', { name: 'Fiche du groupe' })).toBeNull();
+});
+
+it('la fiche d’un groupe actif propose Modifier, Archiver et Ajouter un membre ; celle d’un groupe archivé ne propose rien', async () => {
+    render(<GroupsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Groupe EQUIPE' }));
+    await screen.findByText('Aïssatou Diallo');
+    for (const name of ['Modifier', 'Archiver', 'Ajouter un membre', 'Retirer']) expect(screen.getByRole('button', { name })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Groupe EQUIPE' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Groupe ANCIEN' }));
+    await screen.findByText('Aïssatou Diallo');
+    for (const name of ['Modifier', 'Archiver', 'Ajouter un membre', 'Retirer']) expect(screen.queryByRole('button', { name })).toBeNull();
+});
+
+it('un membre s’ouvre par son nom sur sa fiche de compte, et le compte de la personne connectée porte la mention « Vous »', async () => {
+    f.api.groupMembers.mockResolvedValue(page([member, { ...member, userId: ADMIN, nom: 'Camara', prenom: 'Aminata', email: null }]));
+    render(<GroupsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Groupe EQUIPE' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Aïssatou Diallo' }));
+    expect(f.navigate).toHaveBeenCalledWith('/app/users/' + MEMBER);
+    const mine = screen.getByRole('button', { name: 'Aminata Camara' }).closest('li')!;
+    expect(within(mine).getByText('Vous')).toBeTruthy();
+    expect(within(screen.getByRole('button', { name: 'Aïssatou Diallo' }).closest('li')!).queryByText('Vous')).toBeNull();
+});
+
+it('un membre sans nom se montre par son adresse, une seule fois ; sans adresse, par une mention explicite', async () => {
+    f.api.groupMembers.mockResolvedValue(page([{ ...member, nom: null, prenom: null }, { ...member, userId: ADMIN, nom: null, prenom: null, email: null }]));
+    render(<GroupsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Groupe EQUIPE' }));
+    const named = await screen.findByRole('button', { name: 'a.diallo@example.test' });
+    expect(within(named.closest('li')!).getAllByText(/a\.diallo@example\.test/)).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Compte sans nom' })).toBeTruthy();
+});
+
+it('le titre dit combien de groupes il y a quand la liste tient sur une page, et le tait quand le serveur n’en donne pas le total', async () => {
+    const view = render(<GroupsPage />);
+    expect(await screen.findByText(/^3 groupes/)).toBeTruthy();
+    view.unmount();
+    f.epoch += 1; f.api.groups.mockResolvedValue(page([national, team], true));
+    render(<GroupsPage />);
+    await screen.findByText('Groupe GENERAL');
+    expect(screen.queryByText(/^\d+ groupes?/)).toBeNull();
+    expect(screen.getByText(/Un groupe range des comptes/)).toBeTruthy();
 });
 
 const account = { id: MEMBER, institutionId: INSTITUTION, departmentId: null, accountType: 'USER' } as never;

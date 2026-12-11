@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addMemberCommand, archiveGroupCommand, createGroupCommand, defaultGroupFor, groupScope, groupsForNewAccount, memberName, parseMemberPage, removeMemberCommand, updateGroupCommand } from '../.test-build/userGroups.js';
+import { addMemberCommand, archiveGroupCommand, createGroupCommand, defaultGroupFor, groupScope, groupsForNewAccount, memberName, parseMemberPage, removeMemberCommand, updateGroupCommand, groupTotal } from '../.test-build/userGroups.js';
 import { entityCommand } from '../.test-build/commands.js';
 
 // Les groupes d'utilisateurs : chaque compte humain entre dans un groupe dès sa création ; un groupe range des comptes, il n'accorde aucun droit.
@@ -94,4 +94,11 @@ test('une page de membres se reconnaît par userId ; le contrôle commun des pag
     assert.throws(() => parseMemberPage({ ...page, items: [{ ...page.items[0], addedAt: 5 }] }), /Identifiant/);
     assert.throws(() => parseMemberPage({ ...page, size: 500 }), /Page API invalide/);
     assert.throws(() => parseMemberPage(null), /Page API invalide/);
+});
+
+test('Le total des groupes ne se dit que si la liste tient sur une seule page', () => {
+    assert.equal(groupTotal({ page: 0, hasMore: false, items: [1, 2, 3] }), 3);
+    assert.equal(groupTotal({ page: 0, hasMore: false, items: [] }), 0);
+    assert.equal(groupTotal({ page: 0, hasMore: true, items: [1, 2] }), null);
+    assert.equal(groupTotal({ page: 1, hasMore: false, items: [1] }), null);
 });

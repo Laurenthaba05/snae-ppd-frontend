@@ -1,0 +1,4 @@
+1	Aucun membre
+2	reçoit tout compte créé sans autre choix
+3	Vous
+4	membre
