@@ -1,0 +1,4 @@
+1	Archives de l’unité
+2	Archives lues
+3	Cherchées sans les trouver ? Dites où, puis déclarez-les introuvables. Sinon, laissez-les à vérifier.
+4	Lisez l’étiquette de chaque archive : elle est constatée présente aussitôt.

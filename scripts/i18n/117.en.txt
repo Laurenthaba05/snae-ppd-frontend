@@ -1,0 +1,4 @@
+1	Archives in this unit
+2	Archives read
+3	Searched for them without success? Say where, then declare them missing. Otherwise, leave them to be checked.
+4	Read the label of each archive: it is recorded as present at once.

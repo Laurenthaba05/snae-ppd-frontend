@@ -34,8 +34,8 @@ it('constate présente chaque archive lue, par sa cote ou par son QR, et compte 
     await scan('SNAE:A:' + B.toUpperCase());
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('DP-2016-002 : présente.'));
     expect(screen.getByText('2 archives lues sur 3.')).toBeTruthy();
-    expect(within(screen.getByText('DP-2015-001').closest('tr') as HTMLElement).getByText('Présente')).toBeTruthy();
-    expect(within(screen.getByText('DP-2017-003').closest('tr') as HTMLElement).getByText('À vérifier')).toBeTruthy();
+    expect(within(screen.getByText('DP-2015-001').closest('li') as HTMLElement).getByText('Présente')).toBeTruthy();
+    expect(within(screen.getByText('DP-2017-003').closest('li') as HTMLElement).getByText('À vérifier')).toBeTruthy();
     // relire la même étiquette n'enregistre rien de plus
     await scan('DP-2015-001');
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('DP-2015-001 : déjà lue.'));
@@ -46,7 +46,7 @@ it('dit pourquoi un constat échoue et laisse l’archive à vérifier', async (
     fixture.physicalArchives.command.mockRejectedValue(new Error('Cette archive est sortie : enregistrez son retour avant de vérifier sa présence.'));
     open();
     await scan('DP-2015-001');
-    expect(await screen.findByText(/Cette archive est sortie/, { selector: 'td span' })).toBeTruthy();
+    expect(await screen.findByText(/Cette archive est sortie/, { selector: 'li span' })).toBeTruthy();
     expect(screen.getByText('0 archive lue sur 3.')).toBeTruthy();
 });
 

@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 10223 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 10227 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -1243,11 +1243,13 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "ARCHIVES · ESPACE DOCUMENTAIRE": "ARCHIVES · DOCUMENT WORKSPACE",
     "ARCHIVES · FICHE DOCUMENTAIRE": "ARCHIVES · DOCUMENT RECORD",
     "Archives à remettre": "Archives to hand over",
+    "Archives de l’unité": "Archives in this unit",
     "Archives éliminables": "Destroyable archives",
     "Archives et patrimoine documentaire": "Archives and documentary heritage",
     "Archives intermédiaires": "Intermediate archives",
     "Archives intermédiaires à partir du {n}.": "Intermediate archives from {1}.",
     "Archives intermédiaires.": "Intermediate archives.",
+    "Archives lues": "Archives read",
     "Archives papier": "Paper archives",
     "archives physiques": "physical archives",
     "ARCHIVES PHYSIQUES": "PHYSICAL ARCHIVES",
@@ -2339,6 +2341,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Chemin de la notice": "Path of the record",
     "Chemin du connecteur interdit.": "Connector path forbidden.",
     "Chemin du lieu ouvert": "Path of the open location",
+    "Cherchées sans les trouver ? Dites où, puis déclarez-les introuvables. Sinon, laissez-les à vérifier.": "Searched for them without success? Say where, then declare them missing. Otherwise, leave them to be checked.",
     "Chercher": "Search",
     "Chercher dans les archives": "Search the archives",
     "Chercher les fichiers éligibles": "Search eligible files",
@@ -6649,6 +6652,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Lire PROCESSING, RETRYABLE, REJECTED ou COMPLETED": "Read PROCESSING, RETRYABLE, REJECTED or COMPLETED",
     "Lire une étiquette": "Read a label",
     "Lire uniquement les volumes des notices fictives de cet onglet.": "Read only the volumes of the fictitious records in this tab.",
+    "Lisez l’étiquette de chaque archive : elle est constatée présente aussitôt.": "Read the label of each archive: it is recorded as present at once.",
     "Lisez une étiquette, ou saisissez une cote": "Read a label, or type a reference",
     "Lisibilité : la reproduction est fidèle et les informations sont lisibles.": "Legibility: the reproduction is faithful and the information is readable.",
     "lisible(s) gratuitement, le reste est flouté": "readable for free, the rest is blurred",

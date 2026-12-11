@@ -300,7 +300,8 @@ export function PhysicalArchivesPage({ initialArchiveId }: {
         {creatingUnit && placeId && <CreateStorageUnitDialog locationId={placeId} onClose={() => setCreatingUnit(false)} onCreated={() => { unitsQ.refresh(); allUnitsQ.refresh(); }}/>}
         {settingsFor && <UnitSettingsDialog unit={settingsFor} onClose={() => setSettingsFor(null)} onSaved={() => { unitsQ.refresh(); allUnitsQ.refresh(); }}/>}
         {readingsFor && <ReadingsDialog unit={readingsFor} canRecord={can(me, 'PHYSICALARCHIVES_VERIFY', { institutionId: readingsFor.institutionId ?? null })} onClose={() => setReadingsFor(null)} onChanged={() => { unitsQ.refresh(); allUnitsQ.refresh(); }}/>}
-        {inventorying && selectedUnit && <PhysicalInventoryDialog unit={selectedUnit} place={placeOfUnit(selectedUnit)} archives={archives} onClose={() => setInventorying(false)} onDone={archivesQ.refresh}/>}
+        {inventorying && selectedUnit && <PhysicalInventoryDialog unit={selectedUnit}
+            place={locationPath(selectedUnit.localisationId, locationById).join(' › ')} archives={archives} onClose={() => setInventorying(false)} onDone={archivesQ.refresh}/>}
         {creatingArchive && selectedUnitId && <CreateArchiveDialog unitId={selectedUnitId} unitInstitution={selectedUnit?.institutionId ?? null} onClose={() => setCreatingArchive(false)} onCreated={archivesQ.refresh}/>}
         {selectedArchive && <ArchiveFiche archive={selectedArchive} onClose={() => setSelectedArchiveId(null)} onChanged={archivesQ.refresh}/>}
         </>;
