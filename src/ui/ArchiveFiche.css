@@ -1,5 +1,5 @@
 /* La fiche d'une archive : où elle est d'abord, le reste en rubriques */
-.fiche{padding:4px 28px 0;min-width:0}
+.fiche{padding:16px 28px 0;min-width:0}
 .fiche-where{border:1px solid #dce5dc;border-radius:11px;padding:14px 16px;margin:0 0 14px;background:#fff}
 .fiche-where.ok{background:#f2f8f4;border-color:#cfe3d6}
 .fiche-where.wait{background:#fafcfb}

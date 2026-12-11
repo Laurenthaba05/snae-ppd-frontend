@@ -1,0 +1,50 @@
+/*
+ * Le corps d'une fenêtre s'aligne sur son titre.
+ *
+ * Une fenêtre (.modal) n'a pas de marge intérieure : son en-tête et son pied vont d'un bord à l'autre. Tout le reste reçoit ici
+ * la marge du titre, qu'il soit posé directement dans la fenêtre, dans son formulaire ou dans un bloc qui porte lui-même les boutons.
+ * Sont laissés tels quels les blocs qui apportent déjà leur propre marge (liste ci-dessous).
+ * Spécificité d'une seule classe : la règle propre à une fenêtre l'emporte.
+ */
+.modal{--modal-gutter:27px}
+
+.modal :where(
+    .modal > :not(header, form, dialog, .modal-footer, .modal-discard, .form-grid, .panel-padding, .table-scroll, .notice, .empty,
+        .pagination, .tab-bar, .imp, .inv, .fiche, .command-review, .issued-login, .portal-receipt, .module-finder, .ocr-layout),
+    .modal > form.asset-filters,
+    .modal > form:not([class]) > :not(.modal-footer, .form-grid, .panel-padding, .table-scroll, .notice, .empty, .command-review),
+    .modal > :is(div, section):has(> .modal-footer) > :not(.modal-footer, .form-grid, .panel-padding, .table-scroll, .notice, .empty)
+){margin-left:var(--modal-gutter);margin-right:var(--modal-gutter)}
+
+/* un tableau reste d'un bord à l'autre : ses premières et dernières cellules s'alignent sur le titre */
+.modal :where(.modal > .table-scroll, .modal > form > .table-scroll) tr > :first-child{padding-left:var(--modal-gutter)}
+.modal :where(.modal > .table-scroll, .modal > form > .table-scroll) tr > :last-child{padding-right:var(--modal-gutter)}
+
+/* un cadre de saisie se tient dans la marge, et ce qu'il contient ne la reprend pas */
+.modal :where(.modal > fieldset, .modal > form > fieldset){margin-left:var(--modal-gutter);margin-right:var(--modal-gutter);min-width:0}
+.modal fieldset.form-grid,.modal fieldset > .form-grid{padding:14px}
+
+/* un peu d'air sous le titre… */
+.modal :where(
+    .modal > header + :not(form, .form-grid, .panel-padding, .imp, .inv),
+    .modal > header + form:not([class]) > :first-child:not(.form-grid, .panel-padding)
+){margin-top:16px}
+.modal > header + .notice,.modal > header + .asset-tab,.modal > header + form > .notice:first-child{margin-top:16px}
+
+.modal > header + form > fieldset:first-child,.modal > header + form > .wf-blockers:first-child{margin-top:16px}
+
+/* … et au-dessus des boutons */
+.modal :where(:not(.form-grid, .panel-padding, .imp, .inv, .fiche):has(+ .modal-footer)){margin-bottom:16px}
+
+.modal fieldset:has(+ .modal-footer){margin-bottom:16px}
+
+/* ce qui est en ligne n'a pas de marge verticale ; les listes sans style gardent un retrait de puces ordinaire */
+.modal > label:not([class]),.modal > form > label:not([class]){display:block}
+.modal :where(.modal > ul, .modal > form > ul):where(:not([class]), .intermediate-docs, .plain-list, .field-error){padding-left:18px}
+.modal > .tab-bar{padding-inline:var(--modal-gutter)}
+
+/* un bloc déjà dans la marge ne la reprend pas */
+.modal > dl.detail-card,.modal > .section-heading,
+.modal :is(.form-grid, .panel-padding, .structured-intake, .fiche) :is(dl.detail-card, .section-heading){padding-inline:0}
+
+@media(max-width:720px){.modal{--modal-gutter:20px}}

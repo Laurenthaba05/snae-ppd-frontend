@@ -60,7 +60,7 @@
 [aria-label="Parcours d’archivage"] .btn { min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
 .modal:has([aria-label="Parcours d’archivage"],[aria-label="Aperçu du rangement"]) { overflow-wrap:anywhere; }
 .modal:has([aria-label="Parcours d’archivage"],[aria-label="Aperçu du rangement"]) select { width:100%; min-width:0; max-width:100%; }
-.modal:has([aria-label="Parcours d’archivage"]) > label { display:block; padding:16px; }
+.modal:has([aria-label="Parcours d’archivage"]) > label { display:block; padding:16px 0; }
 .modal:has([aria-label="Aperçu du rangement"]) .modal-footer { flex-wrap:wrap; }
 .modal:has([aria-label="Aperçu du rangement"]) .btn { max-width:100%; min-width:0; white-space:normal; }
 .modal:has([aria-label="Aperçu du rangement"]) > .notice,

@@ -18,6 +18,7 @@ import './design/permissions.css';
 import './design/destruction.css';
 import './design/records.css';
 import './design/assistant.css';
+import './design/modal-body.css';
 import './design/a11y.css';
 const root = document.getElementById('root');
 if (!root)
