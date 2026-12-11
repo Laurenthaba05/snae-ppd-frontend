@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
-// Changer le statut d'une ressource ou révoquer les anciens tokens : deux temps (saisie, puis vérification avant confirmation), la version attendue part avec la commande,
+// Changer le statut d'une ressource ou couper les accès en cours : deux temps (saisie, puis vérification avant confirmation), la version attendue part avec la commande,
 // le statut actuel n'est jamais proposé comme cible, et un refus du serveur ne ferme pas la fenêtre.
 const fixture = vi.hoisted(() => ({ api: { command: vi.fn() }, refresh: vi.fn(), epoch: 1 }));
 vi.mock('../../src/auth/session', () => ({ useSession: () => fixture }));
@@ -56,9 +56,9 @@ it('revenir au formulaire depuis la vérification ne lance rien et garde la sais
     expect(fixture.api.command).not.toHaveBeenCalled();
 });
 
-it('révoquer les anciens tokens vise sa propre route, sans statut dans la commande, et n’affiche aucun choix de statut', async () => {
+it('couper les accès en cours vise sa propre route, sans statut dans la commande, et n’affiche aucun choix de statut', async () => {
     render(<StatusDialog kind="users" entity={entity()} tokens onClose={onClose} onSuccess={onSuccess} />);
-    const dialog = screen.getByRole('dialog', { name: 'Révoquer les anciens tokens' });
+    const dialog = screen.getByRole('dialog', { name: 'Couper les accès en cours' });
     expect(within(dialog).queryByLabelText(/^Nouveau statut/)).toBeNull();
     fireEvent.change(within(dialog).getByLabelText(/^Motif/), { target: { value: 'Poste perdu' } });
     fireEvent.click(within(dialog).getByRole('button', { name: /Continuer/ }));

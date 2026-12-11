@@ -161,7 +161,7 @@ export const journeys: Journey[] = [
       "Ouvrir le compte",
       "Vérifier attributions et délégations",
       "Révoquer les accès concernés",
-      "Suspendre le compte et révoquer les anciens jetons",
+      "Suspendre le compte et couper les accès en cours",
       "Contrôler la synthèse"
     ],
     "exceptions": [

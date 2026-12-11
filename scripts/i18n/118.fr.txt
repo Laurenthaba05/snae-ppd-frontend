@@ -1,0 +1,19 @@
+1	· confié à
+2	· Groupe par défaut
+3	· reçu de
+4	← Retour aux utilisateurs
+5	Accès coupés le
+6	Aucun rôle en cours pour ce compte.
+7	Aucune délégation enregistrée.
+8	C’est votre compte : seul un autre administrateur peut modifier son identité ou son statut.
+9	Couper les accès en cours
+10	Informations du compte
+11	Le serveur revérifie les droits à chaque action : dates, rôle et organisation comptent aussi.
+12	Les accès en cours sont interrompus, sans bloquer le compte : la personne peut en obtenir de nouveaux. Pour bloquer un compte, suspendez-le.
+13	National
+14	Rôles
+15	Rôles retirés ou terminés
+16	Suspendre le compte et couper les accès en cours
+17	type, rattachement, identifiants
+18	Version de la fiche
+19	Voir ce que ce compte peut faire

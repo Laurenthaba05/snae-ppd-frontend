@@ -7,6 +7,7 @@ import { can, platform } from '../core/policy';
 import { addMemberCommand, groupScope, removeMemberCommand } from '../core/userGroups';
 import type { UserGroup } from '../core/userGroups';
 import type { User } from '../core/types';
+import './AccountList.css';
 
 /** Ranger un compte dans un autre groupe : un groupe actif de son institution (ou un groupe national pour un compte national) où il n'est pas encore. */
 export function AddToGroupDialog({ user, current, onClose, onSuccess }: { user: Pick<User, 'id' | 'institutionId'>; current: UserGroup[]; onClose: () => void; onSuccess: () => void }) {
@@ -55,22 +56,29 @@ export function UserGroupsPanel({ user }: { user: User }) {
     const shown = items.slice(currentPage * 100, (currentPage + 1) * 100);
     return <section className="panel">
         <div className="section-heading">
-            <h3>Groupes</h3>
+            <h2>Groupes</h2>
             {mayManage && <button type="button" className="btn small secondary" onClick={() => setAdding(true)}>Ajouter à un groupe</button>}
         </div>
         {q.loading && !q.data ? <Busy /> : q.error && !q.data ? <ErrorNotice error={q.error} onRetry={q.refresh} /> : !items.length
             ? <Empty title="Aucun groupe" description="Ce compte n’est dans aucun groupe." />
-            : <div className="table-scroll"><table>
-                <thead><tr><th>Groupe</th><th>Portée</th><th>Statut</th><th /></tr></thead>
-                <tbody>{shown.map(g => <tr key={g.id}>
-                    <td>{g.nom}{g.defaultGroup && <small className="cell-sub">Groupe par défaut</small>}</td>
-                    <td>{g.institutionId ? <EntityName kind="institutions" id={g.institutionId} /> : groupScope(g)}</td>
-                    <td><Badge value={g.status} /></td>
-                    <td>{(g.institutionId ? mayManage : central) && <button type="button" className="btn small secondary" disabled={items.length < 2} title={items.length < 2 ? 'Un compte reste toujours dans au moins un groupe.' : undefined} onClick={() => setRemoving(g)}>Retirer</button>}</td>
-                </tr>)}</tbody>
-            </table></div>}
-        {items.length > 0 && <Pagination page={currentPage} hasMore={(currentPage + 1) * 100 < items.length} count={shown.length} onChange={setPage} />}
-        {adding && <AddToGroupDialog user={user} current={items} onClose={() => setAdding(false)} onSuccess={() => { setAdding(false); q.refresh(); }} />}
-        {removing && <RemoveFromGroupDialog userId={user.id} group={removing} onClose={() => setRemoving(null)} onSuccess={() => { setRemoving(null); q.refresh(); }} />}
+            : <ul className="account-list">{shown.map(g => <li className="account-row" key={g.id}>
+                <div className="account-row-text">
+                    <strong>{g.nom}</strong>
+                    <small>
+                        {g.institutionId ? <EntityName kind="institutions" id={g.institutionId} /> : groupScope(g)}
+                        {g.defaultGroup && <> · Groupe par défaut</>}
+                    </small>
+                </div>
+                <Badge value={g.status} />
+                {(g.institutionId ? mayManage : central) && <button type="button" className="btn small secondary" disabled={items.length < 2}
+                    title={items.length < 2 ? 'Un compte reste toujours dans au moins un groupe.' : undefined}
+                    onClick={() => setRemoving(g)}>Retirer</button>}
+            </li>)}</ul>}
+        {items.length > 100 && <Pagination page={currentPage} hasMore={(currentPage + 1) * 100 < items.length}
+            count={shown.length} onChange={setPage} />}
+        {adding && <AddToGroupDialog user={user} current={items} onClose={() => setAdding(false)}
+            onSuccess={() => { setAdding(false); q.refresh(); }} />}
+        {removing && <RemoveFromGroupDialog userId={user.id} group={removing} onClose={() => setRemoving(null)}
+            onSuccess={() => { setRemoving(null); q.refresh(); }} />}
     </section>;
 }

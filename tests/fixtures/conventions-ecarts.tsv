@@ -15,7 +15,7 @@ api/dissemination.ts	9	0
 api/documentPayments.ts	11	0
 api/gec.ts	3	0
 api/heritage.ts	53	0
-api/iam.ts	26	0
+api/iam.ts	24	0
 api/metadata.ts	9	0
 api/notifications.ts	4	0
 api/physicalArchives.ts	64	0
@@ -162,7 +162,7 @@ pages/Classification.tsx	9	0
 pages/Consultations.tsx	34	0
 pages/Dashboard.tsx	54	0
 pages/DesignPreview.tsx	28	0
-pages/Detail.tsx	22	1
+pages/Detail.tsx	9	1
 pages/Digitization.tsx	65	0
 pages/EntityForm.tsx	14	1
 pages/Governance.tsx	7	0
@@ -370,7 +370,7 @@ ui/TriggerEvents.tsx	50	0
 ui/TrustAnchors.tsx	23	0
 ui/UnseenErrors.tsx	1	0
 ui/UserDirectoryOverview.tsx	3	0
-ui/UserGroupsPanel.tsx	15	0
+ui/UserGroupsPanel.tsx	12	0
 ui/UserImport.tsx	26	0
 ui/Vocabularies.tsx	130	0
 ui/workspace.tsx	1	0

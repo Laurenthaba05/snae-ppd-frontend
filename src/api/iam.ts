@@ -4,8 +4,12 @@ import { parseMe, parsePage } from '../core/contracts.js';
 import { uuid } from '../core/validation.js';
 import type { PermissionAttribution } from '../core/permissionGroups.js';
 import { parseMemberPage } from '../core/userGroups.js';
+import { allPages } from '../core/paging.js';
 import type { UserGroup, GroupMember } from '../core/userGroups.js';
 import type { Me, Page, Catalog, RecordEntity, RolePermissions, Permission, Assignment, Delegation, Change, Impact, Summary, DepartmentImpact, DepartmentSuccession, Role, AccessMail } from '../core/types.js';
+/** Le serveur refuse plus de 100 lignes par page sur les listes d'identités. */
+const IAM_PAGE_SIZE = 100;
+
 export class IamApi {
     constructor(readonly transport: Transport) { }
     async me(signal?: AbortSignal): Promise<Me> { return parseMe(await this.transport.request('/iam/me', { signal })); }
@@ -72,8 +76,21 @@ export class IamApi {
     departmentSuccession(id: string, signal?: AbortSignal): Promise<DepartmentSuccession> {
         return this.transport.request(`/iam/departments/${uuid(id)}/succession`, { signal });
     }
-    async assignments(id: string, page = 0, signal?: AbortSignal): Promise<Page<Assignment>> { return parsePage<Assignment>(await this.transport.request(`/iam/users/${uuid(id)}/role-assignments` + query({ page, size: 20 }), { signal })); }
-    async delegations(id: string, page = 0, signal?: AbortSignal): Promise<Page<Delegation>> { return parsePage<Delegation>(await this.transport.request(`/iam/users/${uuid(id)}/delegations` + query({ page, size: 20 }), { signal })); }
+    async assignments(id: string, page = 0, signal?: AbortSignal, size = 20): Promise<Page<Assignment>> {
+        const path = `/iam/users/${uuid(id)}/role-assignments` + query({ page, size });
+        return parsePage<Assignment>(await this.transport.request(path, { signal }));
+    }
+    /** Toutes les attributions d'une personne : sa fiche sépare celles en cours de celles qui ne le sont plus. */
+    allAssignments(id: string, signal?: AbortSignal): Promise<Assignment[]> {
+        return allPages(page => this.assignments(id, page, signal, IAM_PAGE_SIZE));
+    }
+    async delegations(id: string, page = 0, signal?: AbortSignal, size = 20): Promise<Page<Delegation>> {
+        const path = `/iam/users/${uuid(id)}/delegations` + query({ page, size });
+        return parsePage<Delegation>(await this.transport.request(path, { signal }));
+    }
+    allDelegations(id: string, signal?: AbortSignal): Promise<Delegation[]> {
+        return allPages(page => this.delegations(id, page, signal, IAM_PAGE_SIZE));
+    }
     async changes(roleId: string, page = 0, signal?: AbortSignal): Promise<Page<Change>> { return parsePage<Change>(await this.transport.request(`/iam/roles/${uuid(roleId)}/permission-changes` + query({ page, size: 20 }), { signal })); }
     change(id: string, signal?: AbortSignal): Promise<Change> { return this.transport.request(`/iam/permission-changes/${uuid(id)}`, { signal }); }
     command<T>(path: string, body: unknown, key: string, method: 'POST' | 'PUT' = 'POST'): Promise<T> { return this.transport.request('/iam' + path, { method, body, idempotencyKey: key }); }

@@ -1,4 +1,4 @@
-import { Associated } from './Detail';
+import { AccountRoles } from './AccountRoles';
 import React, { useState } from 'react';
 import { useSession } from '../auth/session';
 import type { Me, Summary } from '../core/types';
@@ -94,7 +94,7 @@ export function ProfilePage({ userId }: {
             <button type="button" className="btn secondary" onClick={() => setShowAssignments(value => !value)}>
                 Mes attributions et délégations
             </button>
-            {showAssignments && <Associated user={me!.user} />}
+            {showAssignments && <AccountRoles user={me!.user} />}
         </>}
         {own && details && <GrantsTable me={me!} />}
         {own && <div className="session-note"><Icon name="lock" /><div>

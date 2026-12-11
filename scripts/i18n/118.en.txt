@@ -1,0 +1,19 @@
+1	· entrusted to
+2	· Default group
+3	· received from
+4	← Back to users
+5	Access cut on
+6	No current role for this account.
+7	No delegation recorded.
+8	This is your account: only another administrator can change its identity or status.
+9	Cut current access
+10	Account information
+11	The server checks rights again at every action: dates, role and organisation also count.
+12	Current access is interrupted without blocking the account: the person can obtain new access. To block an account, suspend it.
+13	National
+14	Roles
+15	Withdrawn or ended roles
+16	Suspend the account and cut current access
+17	type, attachment, identifiers
+18	Record version
+19	See what this account can do

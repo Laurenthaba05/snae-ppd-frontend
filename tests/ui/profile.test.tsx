@@ -8,7 +8,7 @@ const fixture = vi.hoisted(() => ({
     me: null as unknown
 }));
 vi.mock('../../src/auth/session', () => ({ useSession: () => fixture }));
-vi.mock('../../src/pages/Detail', () => ({ Associated: () => <div data-testid="associated" /> }));
+vi.mock('../../src/pages/AccountRoles', () => ({ AccountRoles: () => <div data-testid="associated" /> }));
 import { ProfilePage } from '../../src/pages/Profile';
 
 const ME = '00000000-0000-4000-8000-000000000001';
