@@ -1,0 +1,16 @@
+1	Add a department
+2	Add a role
+3	Add a user
+4	Add an institution
+5	No accounts in this scope
+6	No account matches the search
+7	matching the search
+8	Name or code
+9	Name, code or acronym
+10	Name, first name or address
+11	Remove filter:
+12	No sign-in identifier
+13	Account status
+14	accounts
+15	accounts matching the search
+16	account matching the search

@@ -101,12 +101,17 @@ export function Field({ label, children, hint, error, wide = false }: {
     error?: string;
     wide?: boolean;
 }) { return <label className={'field ' + (wide ? 'span2' : '')}><span>{label}</span>{children}{hint && <small>{hint}</small>}{error && <small className="field-error">{error}</small>}</label>; }
+/** L'en-tête d'une page. L'étiquette et la phrase de description sont facultatives : une liste peut n'avoir qu'un titre et une ligne utile. */
 export function PageHead({ eyebrow, title, description, children }: {
-    eyebrow: string;
+    eyebrow?: string;
     title: string;
-    description: string;
+    description?: React.ReactNode;
     children?: React.ReactNode;
-}) { return <div className="page-head"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div><div className="page-actions">{children}</div></div>; }
+}) {
+    return <div className="page-head"><div>
+        {eyebrow && <div className="eyebrow">{eyebrow}</div>}<h1>{title}</h1>{description && <p>{description}</p>}
+    </div><div className="page-actions">{children}</div></div>;
+}
 export function Pagination({ page, hasMore, onChange, count }: {
     page: number;
     hasMore: boolean;

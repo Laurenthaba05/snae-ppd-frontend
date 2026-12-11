@@ -1,0 +1,16 @@
+1	Ajouter un département
+2	Ajouter un rôle
+3	Ajouter un utilisateur
+4	Ajouter une institution
+5	Aucun compte dans ce périmètre
+6	Aucun compte ne correspond à la recherche
+7	correspondant à la recherche
+8	Nom ou code
+9	Nom, code ou sigle
+10	Nom, prénom ou adresse
+11	Retirer le filtre :
+12	Sans identifiant de connexion
+13	Statut des comptes
+14	comptes
+15	comptes correspondant à la recherche
+16	compte correspondant à la recherche

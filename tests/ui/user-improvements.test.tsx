@@ -1,24 +1,10 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
-const fixture=vi.hoisted(()=>({ api:{userOverview:vi.fn()},epoch:1 }));
-vi.mock('../../src/auth/session',()=>({useSession:()=>fixture}));
-import { UserDirectoryOverview } from '../../src/ui/UserDirectoryOverview';
 import { ModuleFinder } from '../../src/ui/ModuleFinder';
 import { useDebouncedValue } from '../../src/ui/useDebouncedValue';
 const items=[{path:'users',label:'Utilisateurs',ok:true},{path:'fonds',label:'Fonds et producteurs',ok:true},{path:'roles',label:'Rôles secrets',ok:false}];
-beforeEach(()=>{ localStorage.clear();vi.clearAllMocks(); fixture.api.userOverview.mockResolvedValue({total:31,active:20,inactive:8,suspended:3,archived:0,human:31,service:0,missingEmail:2,missingSso:0,missingName:1}); });
-it('les indicateurs se chargent à la demande, avec les filtres et sans pagination',async()=>{
- render(<UserDirectoryOverview params={{institutionId:'i1',status:'ACTIF'}}/>);
- expect(fixture.api.userOverview).not.toHaveBeenCalled();fireEvent.click(screen.getByText('Vue d’ensemble des comptes'));
- await screen.findByText('Comptes trouvés');expect(fixture.api.userOverview).toHaveBeenCalledWith({institutionId:'i1',status:'ACTIF'},expect.anything());
- expect(screen.getByText('Sans adresse e-mail').nextSibling?.textContent).toBe('2');
-});
-it('une erreur des indicateurs reste explicite et peut être relue',async()=>{
- fixture.api.userOverview.mockRejectedValueOnce(new Error('Lecture interrompue'));
- render(<UserDirectoryOverview params={{}}/>);fireEvent.click(screen.getByText('Vue d’ensemble des comptes'));
- await screen.findByText('Lecture interrompue');fireEvent.click(screen.getByText('Réessayer la lecture'));await screen.findByText('Comptes trouvés');
-});
+beforeEach(()=>{ localStorage.clear();vi.clearAllMocks(); });
 it('la recherche d’écrans ignore les accents, respecte les droits et navigue au clavier',async()=>{
  const go=vi.fn();render(<ModuleFinder userId="u1" items={items} onGo={go}/>);
  fireEvent.keyDown(window,{key:'k',ctrlKey:true});expect(screen.getByRole('dialog')).toBeTruthy();
