@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 10192 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 10193 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -6345,6 +6345,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Lecture du texte en cours…": "Reading the text…",
     "Lecture intégrale réservée": "Full reading reserved",
     "Lecture seule": "Read only",
+    "Lecture seule : vous n’avez pas le droit de modifier cette rubrique.": "Read only: you are not allowed to change this heading.",
     "les": "the",
     "Les {n} document du dossier (sous-dossiers compris) peuvent être éliminés ensemble.": "The {1} document of the file (sub-files included) can be eliminated together.",
     "Les {n} documents du dossier (sous-dossiers compris) peuvent être éliminés ensemble.": "The {1} documents of the file (sub-files included) can be eliminated together.",

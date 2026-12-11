@@ -55,26 +55,29 @@ export function ClassificationSuggestionsPanel({ kind, id, canAccept, onChanged 
     </section>;
 }
 
-export function ClassificationKeywordsButton({ id }: { id: string }) {
+export function ClassificationKeywordsButton({ id, editable }: { id: string; editable: boolean }) {
     const [open, setOpen] = useState(false);
-    return <><button type="button" className="btn small secondary" onClick={() => setOpen(true)}>Expressions de classement</button>{open && <KeywordDialog id={id} onClose={() => setOpen(false)} />}</>;
+    return <><button type="button" className="btn small secondary" onClick={() => setOpen(true)}>Expressions de classement</button>
+        {open && <KeywordDialog id={id} editable={editable} onClose={() => setOpen(false)} />}</>;
 }
-function KeywordDialog({ id, onClose }: { id: string; onClose: () => void }) {
+function KeywordDialog({ id, editable, onClose }: { id: string; editable: boolean; onClose: () => void }) {
     const { classification } = useSession();
     const q = useResource(s => classification!.keywords(id, s), `classification-keywords:${id}`);
     const [text, setText] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<unknown>(null);
     const save = async (event: React.FormEvent) => {
-        event.preventDefault(); if (!q.data || busy) return;
+        event.preventDefault(); if (!q.data || busy || !editable) return;
         setBusy(true); setError(null);
         try { await classification!.saveKeywords(id, (text ?? q.data.keywords.join('\n')).split('\n').map(t => t.trim()).filter(Boolean), q.data.version); onClose(); }
         catch (err) { setError(err); } finally { setBusy(false); }
     };
     return <Modal title="Expressions de classement" onClose={onClose} locked={busy}>
         {q.loading ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh} /> : <form onSubmit={save}>
-            <Field label="Une expression par ligne" hint="Au plus 30 expressions de 3 à 100 caractères. Sans expression, les mots significatifs du libellé sont utilisés."><textarea rows={8} maxLength={3030} value={text ?? q.data?.keywords.join('\n') ?? ''} onChange={e => setText(e.target.value)} disabled={busy} /></Field>
-            {error ? <ErrorNotice error={error} /> : null}<button className="btn primary" disabled={busy}>Enregistrer les expressions</button>
+            <Field label="Une expression par ligne" hint="Au plus 30 expressions de 3 à 100 caractères. Sans expression, les mots significatifs du libellé sont utilisés."><textarea rows={8} maxLength={3030} readOnly={!editable} value={text ?? q.data?.keywords.join('\n') ?? ''} onChange={e => setText(e.target.value)} disabled={busy} /></Field>
+            {error ? <ErrorNotice error={error} /> : null}
+            {editable ? <button className="btn primary" disabled={busy}>Enregistrer les expressions</button>
+                : <Notice>Lecture seule : vous n’avez pas le droit de modifier cette rubrique.</Notice>}
         </form>}
     </Modal>;
 }

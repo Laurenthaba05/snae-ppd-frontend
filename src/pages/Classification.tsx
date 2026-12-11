@@ -75,10 +75,10 @@ function NodeActions({ node, nodes, pending, onToggle, onChanged }: {
     return <div className="table-actions">
         {editable && <EditNodeButton node={node} onChanged={onChanged}/>}
         {editable && <MoveNodeButton node={node} nodes={nodes} onChanged={onChanged}/>}
-        <ClassificationKeywordsButton id={node.id}/>
-        <button className="btn small secondary" disabled={pending} onClick={() => onToggle(node)}>
+        <ClassificationKeywordsButton id={node.id} editable={editable}/>
+        {editable && <button className="btn small secondary" disabled={pending} onClick={() => onToggle(node)}>
             {node.statut === 'ACTIF' ? 'Désactiver' : 'Activer'}
-        </button>
+        </button>}
     </div>;
 }
 

@@ -34,10 +34,19 @@ it('signale une analyse partielle et une absence de correspondance', async () =>
 });
 it('enregistre les expressions avec la version de la rubrique', async () => {
     fixture.classification.keywords.mockResolvedValue({ keywords: ['budget'], version: 7 }); fixture.classification.saveKeywords.mockResolvedValue({});
-    render(<ClassificationKeywordsButton id={NODE} />); fireEvent.click(screen.getByText('Expressions de classement'));
+    render(<ClassificationKeywordsButton id={NODE} editable />); fireEvent.click(screen.getByText('Expressions de classement'));
     const input = await screen.findByLabelText(/Une expression par ligne/);
     fireEvent.change(input, { target: { value: 'budget\nmarchés publics' } }); fireEvent.click(screen.getByText('Enregistrer les expressions'));
     await waitFor(() => expect(fixture.classification.saveKeywords).toHaveBeenCalledWith(NODE, ['budget', 'marchés publics'], 7));
+});
+it('sans droit de modification, les expressions se lisent sans pouvoir être enregistrées', async () => {
+    fixture.classification.keywords.mockResolvedValue({ keywords: ['arrêté'], version: 1 });
+    render(<ClassificationKeywordsButton id={NODE} editable={false} />); fireEvent.click(screen.getByText('Expressions de classement'));
+    const input = await screen.findByLabelText(/Une expression par ligne/) as HTMLTextAreaElement;
+    expect(input.readOnly).toBe(true);
+    expect(input.value).toBe('arrêté');
+    expect(screen.queryByText('Enregistrer les expressions')).toBeNull();
+    expect(screen.getByText(/Lecture seule/)).toBeTruthy();
 });
 it('raccorde les quatre opérations au contrat backend', async () => {
     const request = vi.fn().mockResolvedValue({}); const api = new ClassificationApi({ request });

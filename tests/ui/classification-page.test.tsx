@@ -40,6 +40,8 @@ it('modifier et déplacer ne sont proposés que sur les rubriques que l’on peu
     expect(within(row('Rubrique de l’institution')).getByRole('button', { name: 'Modifier' })).toBeTruthy();
     expect(within(row('Rubrique de l’institution')).getByRole('button', { name: 'Déplacer' })).toBeTruthy();
     expect(within(row('Plan national')).queryByRole('button', { name: 'Modifier' })).toBeNull();
+    expect(within(row('Plan national')).queryByRole('button', { name: 'Désactiver' })).toBeNull();
+    expect(within(row('Rubrique de l’institution')).getByRole('button', { name: 'Désactiver' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Importer un plan' })).toBeTruthy();
 });
 
