@@ -19,3 +19,7 @@
 th { color: #5a6b7d; }
 .f3-atlas-index nav button > span { color: #4f6a58; }
 .f3-atlas-index nav button.selected > span { color: #4a6554; }
+
+/* Une case à cocher ou un bouton radio garde sa petite taille : les règles des champs de texte ne s'y appliquent pas */
+input[type="checkbox"],input[type="radio"],.field input[type="checkbox"],.field input[type="radio"]{width:16px;height:16px;min-height:0;flex:none;padding:0}
+.field.check-field:has(>input),.field.checkbox-field{flex-direction:row;align-items:center;gap:8px}

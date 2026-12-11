@@ -288,7 +288,7 @@ ui/IntakeExchange.tsx	51	0
 ui/IntakeLinkPicker.tsx	3	0
 ui/Intermediate.tsx	39	0
 ui/IssuedLogin.tsx	7	0
-ui/LegalHoldDialog.tsx	19	0
+ui/LegalHoldDialog.tsx	13	0
 ui/LotAdvanceDialog.tsx	10	0
 ui/LotCapture.tsx	40	0
 ui/MailMonitoring.tsx	5	0

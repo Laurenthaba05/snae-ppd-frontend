@@ -3,8 +3,10 @@ import { useSession } from '../auth/session';
 import { can } from '../core/policy';
 import { text, uuid } from '../core/validation';
 import { CommandDialog } from './CommandDialog';
-import { Field, Busy, ErrorNotice, useResource, Notice } from './components';
+import { Field, useResource, Notice } from './components';
 import { ReferencePicker } from './ReferencePicker';
+import { HoldSelection, HoldTargetList, type HoldTarget } from './HoldTargets';
+import { entryCancelled } from '../core/documentCorrection';
 type TargetKind = 'documents' | 'dossiers' | 'nodes';
 type Selected = { id: string; label: string; kind: TargetKind };
 export function LegalHoldDialog({ institutionId, departmentId: initialDepartment, documentId, onClose, onSuccess }: {
@@ -23,15 +25,23 @@ export function LegalHoldDialog({ institutionId, departmentId: initialDepartment
     const institutionPermission = can(me, 'LEGAL_HOLD_MANAGE', { institutionId });
     const scope = { institutionId, departmentId: departmentId || null };
     const q = useResource(async signal => {
-        if (!can(me, 'LEGAL_HOLD_MANAGE', scope)) return { items: [] as { id: string; label: string }[], hasMore: false };
+        if (!can(me, 'LEGAL_HOLD_MANAGE', scope)) return { items: [] as HoldTarget[], hasMore: false };
         if (kind === 'nodes') {
             const nodes = await classification!.nodes(institutionId, signal);
             const all = nodes.filter(n => (!n.institutionId || n.institutionId === institutionId) && (n.code + ' ' + n.libelle).toLocaleLowerCase().includes(filter.toLocaleLowerCase()));
-            return { items: all.slice(page * 20, (page + 1) * 20).map(n => ({ id: n.id, label: [n.code, n.libelle].filter(Boolean).join(' · ') })), hasMore: all.length > (page + 1) * 20 };
+            const items = all.slice(page * 20, (page + 1) * 20)
+                .map(n => ({ id: n.id, label: [n.code, n.libelle].filter(Boolean).join(' · '), name: n.libelle, code: n.code ?? '' }));
+            return { items, hasMore: all.length > (page + 1) * 20 };
         }
         const result = await records![kind]({ ...scope, page, size: 20, q: filter || undefined }, signal);
-        return { ...result, items: result.items.filter(x => !('destroyed' in x) || !x.destroyed).map(x => ({ id: x.id, label: x.reference + ' · ' + x.title })) };
+        const items = result.items.filter(x => !('destroyed' in x) || !x.destroyed)
+            .map(x => ({ id: x.id, label: x.reference + ' · ' + x.title, name: x.title, code: x.reference, cancelled: entryCancelled(x) }));
+        return { ...result, items };
     }, JSON.stringify(['hold-targets', scope, kind, page, filter]));
+    const toggle = (target: HoldTarget, chosen: boolean) => setSelected(old => {
+        const others = old.filter(t => !(t.id === target.id && t.kind === kind));
+        return chosen ? [...others, { id: target.id, label: target.label, kind }] : others;
+    });
     const switchKind = (value: TargetKind) => { setKind(value); setPage(0); setFilter(''); };
     const changeDepartment = (value: string) => { setDepartmentId(value); setSelected([]); switchKind('documents'); };
     const build = () => {
@@ -53,12 +63,16 @@ export function LegalHoldDialog({ institutionId, departmentId: initialDepartment
         <Field label="Type de cible"><select aria-label="Type de cible du gel" value={kind} onChange={e => switchKind(e.target.value as TargetKind)}>
             <option value="documents">Documents</option><option value="dossiers" disabled={!!departmentId || !institutionPermission}>Dossiers</option><option value="nodes" disabled={!!departmentId || !institutionPermission}>Branches du classement</option>
         </select></Field>
-        <div className="span2"><Notice>Le gel d’un dossier ou d’une branche couvre aussi les documents qui lui sont rattachés. Le serveur vérifie les cibles et vos droits.</Notice>
-            <input aria-label="Rechercher les cibles du gel" value={filter} onChange={e => { setFilter(e.target.value); setPage(0); }} placeholder="Titre, cote ou référence" />
-            {q.loading ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh} /> : <fieldset><legend>Cibles disponibles</legend>{q.data?.items.map(x => <label key={x.id} className="field check-field"><input type="checkbox" checked={selected.some(t => t.id === x.id && t.kind === kind)} onChange={e => setSelected(old => e.target.checked ? old.some(t => t.id === x.id && t.kind === kind) ? old : [...old, { ...x, kind }] : old.filter(t => !(t.id === x.id && t.kind === kind)))} disabled={selected.length >= 500 && !selected.some(t => t.id === x.id && t.kind === kind)} />{x.label}</label>)}
-                {!q.data?.items.length && <p>Aucune cible sur cette page.</p>}</fieldset>}
-            <div className="table-actions"><button type="button" disabled={!page} onClick={() => setPage(p => p - 1)}>Précédente</button><span>Page {page + 1}</span><button type="button" disabled={!q.data?.hasMore} onClick={() => setPage(p => p + 1)}>Suivante</button></div>
-            <strong>{selected.length} cible(s) sélectionnée(s)</strong><ul>{selected.map(t => <li key={t.kind + t.id}>{t.label} <button type="button" aria-label={'Retirer ' + t.label} onClick={() => setSelected(old => old.filter(x => !(x.id === t.id && x.kind === t.kind)))}>Retirer</button></li>)}</ul>
+        <div className="span2 hold-targets">
+            <Notice>Le gel d’un dossier ou d’une branche couvre aussi les documents qui lui sont rattachés. Le serveur vérifie les cibles et vos droits.</Notice>
+            <label className="field"><span>Rechercher dans la liste</span>
+                <input type="search" aria-label="Rechercher les cibles du gel" value={filter} placeholder="Titre, cote ou référence"
+                    onChange={e => { setFilter(e.target.value); setPage(0); }} /></label>
+            <HoldTargetList items={q.data?.items} loading={q.loading} error={q.error} onRetry={q.refresh} onToggle={toggle}
+                isChosen={id => selected.some(t => t.id === id && t.kind === kind)}
+                page={page} hasMore={!!q.data?.hasMore} onPage={setPage} />
+            <HoldSelection selected={selected}
+                onRemove={target => setSelected(old => old.filter(x => !(x.id === target.id && x.kind === target.kind)))} />
         </div>
     </CommandDialog>;
 }

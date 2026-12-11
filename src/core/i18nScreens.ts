@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 10185 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 10187 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -157,6 +157,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "· reçu": "· received",
     "· Remis le": "· Handed over on",
     "· Responsable :": "· Person in charge:",
+    "· Saisie annulée": "· Cancelled entry",
     "· Sans dossier de destination": "· No destination file",
     "· scellée": "· sealed",
     "· signée le": "· signed on",
@@ -8144,6 +8145,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Recherche sur toutes les pages, selon vos droits et la confidentialité des notices.": "Search across all pages, according to your rights and the confidentiality of the records.",
     "Recherche…": "Searching…",
     "Rechercher": "Search",
+    "Rechercher dans la liste": "Search the list",
     "Rechercher dans le catalogue": "Search the catalog",
     "Rechercher dans les": "Search in the",
     "Rechercher dans les archives": "Search the archives",

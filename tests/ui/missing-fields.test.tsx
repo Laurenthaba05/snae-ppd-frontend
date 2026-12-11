@@ -70,6 +70,19 @@ it('un gel réunit plusieurs types de cibles sans doublons et conserve sa descri
  await waitFor(() => expect(fixture.retention.command).toHaveBeenCalled());
  expect(fixture.retention.command.mock.calls[0][1]).toMatchObject({ description: 'Pièces utiles', authority: 'Archives', institutionId: INST, departmentId: null, documentIds: [DOC], dossierIds: [DOS], classificationNodeIds: [NODE] });
 });
+it('les cibles d’un gel montrent titre et référence, signalent une saisie annulée et se retirent', async () => {
+ fixture.records.documents.mockResolvedValue({ items: [{ id: DOC, reference: 'DOC-1', title: 'Document réel', businessStatus: 'ANNULE' }], hasMore: false });
+ render(<LegalHoldDialog institutionId={INST} onClose={vi.fn()} onSuccess={vi.fn()}/>);
+ const box = await screen.findByLabelText('DOC-1 · Document réel');
+ const row = box.closest('label')!;
+ expect(row.querySelector('strong')?.textContent).toBe('Document réel');
+ expect(row.querySelector('small')?.textContent).toBe('DOC-1 · Saisie annulée');
+ fireEvent.click(box);
+ expect(screen.getByText('1 cible(s) sélectionnée(s)')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button', { name: 'Retirer DOC-1 · Document réel' }));
+ expect(screen.getByText('0 cible(s) sélectionnée(s)')).toBeTruthy();
+});
+
 it('changer le département retire toutes les cibles de la portée précédente', async () => {
  render(<LegalHoldDialog institutionId={INST} onClose={vi.fn()} onSuccess={vi.fn()}/>);
  fireEvent.click(await screen.findByLabelText('DOC-1 · Document réel'));
