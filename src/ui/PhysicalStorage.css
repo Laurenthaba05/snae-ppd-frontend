@@ -1,0 +1,48 @@
+/* Les magasins : l'arbre des lieux à gauche, le contenu du lieu choisi à droite */
+.pa-storage{display:grid;grid-template-columns:minmax(220px,290px) minmax(0,1fr);gap:18px;align-items:start}
+.pa-storage>.panel{min-width:0}
+.pa-tree{padding:8px}
+.pa-tree ul{list-style:none;margin:0;padding:0}
+.pa-tree button{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border:0;border-radius:7px;background:none;
+    font:inherit;font-size:13.5px;color:#25344b;text-align:left;cursor:pointer}
+.pa-tree button:hover{background:#f4f8f5}
+.pa-tree button[aria-current]{background:#e4f0e9;color:#1b4d3a;font-weight:600}
+.pa-tree button:focus-visible{outline:2px solid #2e7047;outline-offset:-2px}
+.pa-tree-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.pa-tree-off{font-size:11.5px;color:#8a5a00}
+.pa-tree-count{min-width:22px;padding:0 6px;border-radius:999px;background:#eef2ef;font-size:12px;font-weight:600;color:#4c5f57;text-align:center}
+.pa-place{padding:18px 20px}
+.pa-path{margin:0 0 2px;font-size:12.5px;color:#65746f;overflow-wrap:anywhere}
+.pa-head-line{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.pa-head-line h3{margin:0;font-size:17px;min-width:0;overflow-wrap:anywhere}
+.pa-head-actions{margin-left:auto;align-items:center}
+.pa-meta{margin:4px 0 14px;font-size:13px;color:#65746f}
+.pa-inside{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px;font-size:13px;color:#65746f}
+.pa-units{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.pa-unit{border:1px solid #dde5df;border-radius:10px;padding:12px 14px;min-width:0}
+.pa-unit.open{border-color:#2e7047}
+.pa-unit-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.pa-unit-head .record-name{min-width:0;overflow-wrap:anywhere;text-align:left}
+.pa-unit-type{margin-left:auto;font-size:12.5px;color:#65746f}
+.pa-unit-facts{display:flex;flex-wrap:wrap;gap:4px 28px;margin:8px 0}
+.pa-unit-facts dt{font-size:11.5px;color:#65746f}
+.pa-unit-facts dd{margin:0;font-size:13px;color:#25344b}
+.pa-unit-actions{justify-content:flex-start}
+.pa-content{margin-top:12px;border-top:1px solid #eaefec;padding-top:4px}
+.pa-archives{list-style:none;margin:0;padding:0}
+.pa-archives li{display:flex;align-items:center;gap:12px;padding:10px 0}
+.pa-archives li+li{border-top:1px solid #eaefec}
+.pa-archives li>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.pa-archives strong{display:block;font-size:13.5px;font-weight:600;color:#25344b}
+.pa-archives small{display:block;font-size:12.5px;color:#65746f}
+.pa-archives small>span+span::before{content:" · "}
+.pa-content-actions{justify-content:flex-start;margin-top:10px}
+/* les onglets et ce qui attend quelqu'un */
+.pa-tabs .pa-count{display:inline-block;min-width:20px;padding:0 6px;border-radius:999px;background:#eef2ef;font-size:12px;color:#4c5f57}
+.pa-tabs .pa-count.due{background:#fbecc8;color:#7a4d00}
+@media(max-width:820px){.pa-storage{grid-template-columns:minmax(0,1fr)}}
+/* la recherche : une ligne en tête de page */
+.pa-finder{padding:6px 20px}
+.pa-finder .asset-filters{margin:10px 0}
+/* les autres onglets : leur texte et leurs filtres ne touchent pas le bord du panneau */
+#pa-tabpanel .panel>.wf-note,#pa-tabpanel .panel>.asset-filters,#pa-tabpanel .panel>nav.table-actions{margin-left:22px;margin-right:22px}

@@ -25,6 +25,7 @@ export function PhysicalArchiveFinder({ locations, onOpen }: { locations: readon
     const [applied, setApplied] = useState<ArchiveSearchCriteria>(emptyCriteria);
     const [page, setPage] = useState(0);
     const [refining, setRefining] = useState(false);
+    const [browsing, setBrowsing] = useState(false);
     const [scanError, setScanError] = useState<unknown>(null);
     const typed = useRef('');
     const problem = periodProblem(form);
@@ -39,7 +40,11 @@ export function PhysicalArchiveFinder({ locations, onOpen }: { locations: readon
         const byId = new Map(locations.map(l => [l.id, l] as const));
         return locations.map(l => ({ id: l.id, label: locationPath(l.id, byId).join(' › ') })).sort((a, b) => a.label.localeCompare(b.label, 'fr'));
     }, [locations]);
-    const q = useResource<PageResult<ArchiveFound>>(s => physicalArchives!.findArchives(applied, page, s), JSON.stringify(['archive-find', applied, page, epoch]));
+    // sans mot ni filtre, rien n'est chargé : la recherche reste une ligne, et la liste complète se demande
+    const asking = browsing || !isBlank(applied);
+    const q = useResource<PageResult<ArchiveFound>>(
+        s => asking ? physicalArchives!.findArchives(applied, page, s) : Promise.resolve({ items: [], page: 0, size: 20, hasMore: false }),
+        JSON.stringify(['archive-find', asking, applied, page, epoch]));
     const items = q.data?.items ?? [];
     const filters = filterCount(form);
     /** Une douchette tape le code du QR puis Entrée : le code d'une archive ouvre sa fiche ; tout autre texte est une recherche. */
@@ -56,14 +61,13 @@ export function PhysicalArchiveFinder({ locations, onOpen }: { locations: readon
         }
         if (!problem) { typed.current = form.q; setApplied(form); setPage(0); }
     };
-    const reset = () => { typed.current = ''; setForm(emptyCriteria()); setApplied(emptyCriteria()); setPage(0); };
-    return <div className="panel" role="search" aria-label="Retrouver une archive physique">
-        <div className="section-heading"><h3>Retrouver une archive</h3></div>
-        <p className="wf-note">Tapez ce que vous savez : un mot du titre, un bout de cote, le lieu (« salle 3 »), le service qui l’a produite. Les accents et les majuscules ne comptent pas, et chaque mot doit se retrouver quelque part.</p>
+    const reset = () => { typed.current = ''; setForm(emptyCriteria()); setApplied(emptyCriteria()); setPage(0); setBrowsing(false); };
+    return <div className="panel pa-finder" role="search" aria-label="Retrouver une archive physique">
         <form className="asset-filters" onSubmit={e => { e.preventDefault(); void submit(); }}>
-            <Field label="Rechercher"><input type="search" value={form.q} onChange={e => change({ q: e.target.value })} placeholder="Cote, titre, lieu, service producteur…" maxLength={300} /></Field>
+            <Field label="Retrouver une archive"><input type="search" value={form.q} onChange={e => change({ q: e.target.value })} placeholder="Cote, titre, lieu, service producteur…" maxLength={300} /></Field>
             <button type="button" className="btn small secondary" aria-expanded={refining} onClick={() => setRefining(r => !r)}>{refining ? 'Masquer les filtres' : filters ? 'Affiner (' + filters + ')' : 'Affiner'}</button>
-            {(filters > 0 || form.q.trim() !== '') && <button type="button" className="btn small secondary" onClick={reset}>Tout effacer</button>}
+            {(filters > 0 || form.q.trim() !== '' || browsing) && <button type="button" className="btn small secondary" onClick={reset}>Tout effacer</button>}
+            {!asking && <button type="button" className="btn small secondary" onClick={() => setBrowsing(true)}>Voir toutes les archives</button>}
         </form>
         {refining && <div className="form-grid finder-filters">
             <Field label="Lieu" hint="Tout ce que ce lieu contient, sous-lieux compris."><select value={form.locationId} onChange={e => change({ locationId: e.target.value })}><option value="">Partout</option>{places.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</select></Field>
@@ -77,7 +81,7 @@ export function PhysicalArchiveFinder({ locations, onOpen }: { locations: readon
             <label className="field checkbox-field"><input type="checkbox" checked={form.includeDestroyed} onChange={e => change({ includeDestroyed: e.target.checked })} /> <span>Inclure les archives détruites</span></label>
         </div>}
         {scanError ? <ErrorNotice error={scanError} /> : null}
-        {q.loading && !q.data ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh} /> : items.length ? <>
+        {!asking ? null : q.loading && !q.data ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh} /> : items.length ? <>
             <div className="table-scroll"><table><thead><tr><th>Cote et intitulé</th><th>Où la trouver</th><th>Dates</th><th>Origine</th></tr></thead>
                 <tbody>{items.map(a => {
                     const state = foundState(a);

@@ -1,0 +1,17 @@
+1	Activer le lieu
+2	Ajouter une unité
+3	Ce lieu contient :
+4	Choisissez un lieu
+5	Cliquez un lieu à gauche pour voir ses unités de rangement et leurs archives.
+6	Désactiver le lieu
+7	Écarts et alertes
+8	Étiquettes des unités ·
+9	Inactif
+10	Lieux de conservation
+11	Rangé
+12	Ranger une archive ici
+13	Retrouver une archive papier, parcourir les magasins, suivre les sorties de réserve.
+14	Risques et urgence
+15	Sections des archives physiques
+16	Unités de rangement
+17	Voir toutes les archives

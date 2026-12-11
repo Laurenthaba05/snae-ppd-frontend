@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { useSession } from '../auth/session';
 import { ApiError } from '../core/http';
 import { can } from '../core/policy';
+import { canSeeEliminations } from '../core/physicalPage';
 import { Badge, Busy, Empty, ErrorNotice, Field, Modal, Notice, Pagination, formatDate, useResource } from './components';
 import { ReasonPrompt, useAction } from './ReadingRoomParts';
 import {
@@ -26,7 +27,7 @@ export function PhysicalEliminationSection() {
     const [revision, setRevision] = useState(0);
     const [creating, setCreating] = useState(false);
     const [openId, setOpenId] = useState<string | null>(null);
-    const allowed = !demo && !!physicalArchives && (canPropose || canValidate || canExecute);
+    const allowed = !demo && !!physicalArchives && canSeeEliminations(me);
     const list = useResource<EliminationSummary[]>(s => allowed ? physicalArchives!.eliminations(null, s) : Promise.resolve([]), `physical-eliminations:${allowed}:${revision}:${epoch}`);
     if (!allowed) return null;
     const items = list.data ?? [];

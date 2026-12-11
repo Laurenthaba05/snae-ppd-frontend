@@ -1,0 +1,17 @@
+1	Activate the location
+2	Add a unit
+3	This location contains:
+4	Choose a location
+5	Click a location on the left to see its storage units and their records.
+6	Deactivate the location
+7	Discrepancies and alerts
+8	Unit labels ·
+9	Inactive
+10	Storage locations
+11	Stored
+12	Shelve a record here
+13	Find a paper record, browse the storage rooms, follow retrievals from storage.
+14	Risks and emergencies
+15	Physical records sections
+16	Storage units
+17	Show all records

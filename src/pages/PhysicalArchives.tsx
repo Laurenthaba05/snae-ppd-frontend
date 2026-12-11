@@ -15,13 +15,19 @@ import { navigate } from '../ui/navigation';
 import { PageHead, Busy, ErrorNotice, Empty, useResource, Modal, Field, Badge, formatDate } from '../ui/components';
 import { uuid } from '../core/validation';
 import type { Localisation, StorageUnit, PhysicalArchive, ArchiveMovement, RestorationIntervention, RestorationListItem, ArchivePlacement } from '../core/types';
-import { DocumentName, EntityName } from '../ui/names';
+import { DocumentName } from '../ui/names';
 import { InstitutionChoice } from '../ui/InstitutionChoice';
 import { CodeField } from '../ui/CodeField';
 import { PhysicalGapsSection } from '../ui/PhysicalGaps';
 import { LabelsButton } from '../ui/PhysicalLabels';
+import { ActionsMenu } from '../ui/ActionsMenu';
+import { PhysicalStorage } from '../ui/PhysicalStorage';
+import { PhysicalTabBar } from '../ui/PhysicalTabBar';
+import { UnitArchives } from '../ui/PhysicalUnits';
+import { physicalTabs } from '../core/physicalPage';
+import type { PhysicalTab } from '../core/physicalPage';
 import { PhysicalInventoryDialog } from '../ui/PhysicalInventory';
-import { ConditionAlertsSection, OccupationCell, ReadingsCell, ReadingsDialog, UnitSettingsDialog } from '../ui/PhysicalConditions';
+import { ConditionAlertsSection, ReadingsDialog, UnitSettingsDialog } from '../ui/PhysicalConditions';
 import { PhysicalOccupationSection } from '../ui/PhysicalOccupation';
 import { Suggestions } from '../ui/PhysicalSuggestions';
 import { ArchiveExits, ExitQueueSection } from '../ui/PhysicalExit';
@@ -367,29 +373,12 @@ function ArchiveDetailDialog({ archive, onClose, onChanged }: {
     </Modal>;
 }
 
-function LocationRow({ location, depth, children, canManage, onToggle, pending, onSelect }: {
-    location: Localisation;
-    depth: number;
-    children: React.ReactNode;
-    canManage: boolean;
-    onToggle: (location: Localisation) => void;
-    pending: boolean;
-    onSelect: (location: Localisation) => void;
-}) {
-    return <><tr>
-        <td style={{ paddingLeft: 12 + depth * 20 }}><button className="record-name" onClick={() => onSelect(location)}><strong>{location.libelle}</strong></button><ResourceDetailsButton resource="physicalLocation" id={location.id} title={location.libelle} /></td>
-        <td>{location.typeLocalisation}</td>
-        <td>{location.code ?? '—'}</td>
-        <td>{location.institutionId ? <EntityName kind="institutions" id={location.institutionId}/> : 'Dépôt national'}</td>
-        <td><Badge value={location.statut}/></td>
-        <td>{canManage && <button className="btn small secondary" disabled={pending} onClick={() => onToggle(location)}>{location.statut === 'ACTIVE' ? 'Désactiver' : 'Activer'}</button>}</td>
-    </tr>{children}</>;
-}
-
 export function PhysicalArchivesPage({ initialArchiveId }: {
     initialArchiveId?: string;
 } = {}) {
     const { me, physicalArchives, epoch } = useSession();
+    const [tab, setTab] = useState<PhysicalTab>('magasins');
+    const [countsRevision, setCountsRevision] = useState(0);
     const [creatingShelving, setCreatingShelving] = useState(false);
     const [creatingLocation, setCreatingLocation] = useState(false);
     const [creatingUnit, setCreatingUnit] = useState(false);
@@ -415,24 +404,17 @@ export function PhysicalArchivesPage({ initialArchiveId }: {
 
     const locationsQ = useResource(s => physicalArchives!.locations(s), 'physical-locations:' + epoch);
     const locations = useMemo(() => (locationsQ.data ?? []).slice().sort((a, b) => a.libelle.localeCompare(b.libelle)), [locationsQ.data]);
-    const byParent = useMemo(() => {
-        const map = new Map<string, Localisation[]>();
-        for (const l of locations) {
-            const key = l.parentId ?? '';
-            const list = map.get(key) ?? [];
-            list.push(l);
-            map.set(key, list);
-        }
-        return map;
-    }, [locations]);
-
-    const selectedLocation = locations.find(l => l.id === selectedLocationId) ?? null;
     const locationById = useMemo(() => new Map(locations.map(l => [l.id, l] as const)), [locations]);
     const placeOfUnit = (u: StorageUnit) => placeText({ cote: u.cote, localisation: locationPath(u.localisationId, locationById) });
-    const unitsQ = useResource(s => selectedLocationId ? physicalArchives!.storageUnitsByLocation(selectedLocationId, s) : Promise.resolve([]), 'physical-units:' + selectedLocationId + ':' + epoch);
-    const units = unitsQ.data ?? [];
     const allUnitsQ = useResource(s => physicalArchives!.storageUnits(s), 'physical-units-all:' + epoch);
     const allUnits = allUnitsQ.data ?? [];
+    // le lieu ouvert : celui qu'on a choisi, sinon celui de l'unité ouverte (lien profond vers une archive)
+    const placeId = selectedLocationId ?? allUnits.find(u => u.id === selectedUnitId)?.localisationId ?? null;
+    const unitsQ = useResource(s => placeId ? physicalArchives!.storageUnitsByLocation(placeId, s) : Promise.resolve([]), 'physical-units:' + placeId + ':' + epoch);
+    const units = unitsQ.data ?? [];
+    // un lieu qui n'a qu'une unité la montre ouverte, sans un clic de plus
+    const onlyUnit = units.length === 1 ? units[0]!.id : null;
+    useEffect(() => { if (onlyUnit && !selectedUnitId) setSelectedUnitId(onlyUnit); }, [onlyUnit, selectedUnitId]);
 
     const archivesQ = useResource(s => selectedUnitId ? physicalArchives!.archivesByStorageUnit(selectedUnitId, s) : Promise.resolve([]), 'physical-archives-list:' + selectedUnitId + ':' + epoch);
     const archives = archivesQ.data ?? [];
@@ -473,41 +455,45 @@ export function PhysicalArchivesPage({ initialArchiveId }: {
     /** Ouvre une archive trouvée : l'arbre se place sur son lieu (on voit ce qui l'entoure) et sa fiche s'ouvre. */
     const openFound = (found: { id: string; habituel: { unitId: string } }) => {
         const unit = allUnits.find(u => u.id === found.habituel.unitId);
-        if (unit) setSelectedLocationId(unit.localisationId);
+        setSelectedLocationId(unit?.localisationId ?? null);
         setSelectedUnitId(found.habituel.unitId);
         setSelectedArchiveId(found.id);
+        setTab('magasins');
     };
-    const renderChildren = (parentId: string, depth: number): React.ReactNode => {
-        const list = byParent.get(parentId) ?? [];
-        return list.map(l => <LocationRow key={l.id} location={l} depth={depth} canManage={managesPlace(l.institutionId)} onToggle={toggleLocation} pending={pendingLocation === l.id} onSelect={selectLocation}>{renderChildren(l.id, depth + 1)}</LocationRow>);
-    };
+    const changeTab = (next: PhysicalTab) => { setTab(next); setCountsRevision(r => r + 1); };
 
-    return <><PageHead eyebrow="ARCHIVES PHYSIQUES" title="Archives physiques" description="Gérer les emplacements, unités de stockage, cotes physiques et sorties de réserve (demandées, autorisées, remises, rendues).">
-        {canManage && <span className="table-actions"><button className="btn primary" onClick={() => setCreatingShelving(true)}>Créer un rangement détaillé</button><button className="btn secondary" onClick={() => setCreatingLocation(true)}>Créer un emplacement</button></span>}
+    return <><PageHead eyebrow="ARCHIVES PHYSIQUES" title="Archives physiques"
+        description="Retrouver une archive papier, parcourir les magasins, suivre les sorties de réserve.">
+        {canManage && <span className="table-actions">
+            <button className="btn primary" onClick={() => setCreatingShelving(true)}>Créer un rangement détaillé</button>
+            <ActionsMenu label="Plus">{close => <button type="button" className="btn secondary"
+                onClick={() => { close(); setCreatingLocation(true); }}>Créer un emplacement</button>}</ActionsMenu>
+        </span>}
     </PageHead>
         {Boolean(actionError) && <ErrorNotice error={actionError}/>}
         <PhysicalArchiveFinder locations={locations} onOpen={openFound}/>
-        <ExitQueueSection />
-        <PhysicalGapsSection />
-        <ConditionAlertsSection />
-        <PhysicalOccupationSection />
-        <div className="panel">
-            <div className="section-heading"><h3>Emplacements</h3></div>
-            {locationsQ.loading ? <Busy /> : locationsQ.error ? <div className="panel-padding"><ErrorNotice error={locationsQ.error} onRetry={locationsQ.refresh}/></div> : locations.length ? <div className="table-scroll"><table><thead><tr><th>Libellé</th><th>Type</th><th>Code</th><th>Propriétaire</th><th>Statut</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{renderChildren('', 0)}</tbody></table></div> : <Empty title="Aucun emplacement" description="Créez le premier emplacement de conservation."/>}
+        <PhysicalTabBar tabs={physicalTabs(me)} active={tab} revision={countsRevision} onChange={changeTab}/>
+        <div role="tabpanel" id="pa-tabpanel" aria-labelledby={'pa-tab-' + tab}>
+            {tab === 'magasins' && <PhysicalStorage places={locationsQ} allUnits={allUnits} selectedId={placeId} onSelect={selectLocation}
+                placeActions={{ manages: l => managesPlace(l.institutionId), pendingId: pendingLocation, onToggle: toggleLocation,
+                    onAddUnit: () => setCreatingUnit(true) }}
+                units={unitsQ} openUnitId={selectedUnitId} onOpenUnit={setSelectedUnitId}
+                unitActions={{ manages: u => managesPlace(u.institutionId), pendingId: pendingUnit, onToggle: toggleUnit,
+                    onReadings: setReadingsFor, onSettings: setSettingsFor }}>
+                <UnitArchives unit={selectedUnit} archives={archivesQ} canCreate={canManageArchives}
+                    canVerify={!!selectedUnit && can(me, 'PHYSICALARCHIVES_VERIFY', { institutionId: selectedUnit.institutionId ?? null })}
+                    onOpen={setSelectedArchiveId} onCreate={() => setCreatingArchive(true)} onInventory={() => setInventorying(true)}
+                    placeOfUnit={placeOfUnit}/>
+            </PhysicalStorage>}
+            {tab === 'sorties' && <ExitQueueSection />}
+            {tab === 'suivi' && <><PhysicalGapsSection /><ConditionAlertsSection /></>}
+            {tab === 'occupation' && <PhysicalOccupationSection />}
+            {tab === 'elimination' && <PhysicalEliminationSection />}
+            {tab === 'risques' && <PhysicalRiskSection />}
         </div>
-        {selectedLocationId && <div className="panel">
-            <div className="section-heading"><h3>Unités de stockage</h3><span className="table-actions"><LabelsButton label="Étiquettes des unités" title={'Étiquettes des unités' + (selectedLocation ? ' · ' + selectedLocation.libelle : '')} disabled={!units.length} build={() => units.map(u => ({ kind: 'UNIT' as const, id: u.id, cote: u.cote, title: display(u.typeUnite), place: locationPath(u.localisationId, locationById).join(' › ') }))}/>{selectedLocation && managesPlace(selectedLocation.institutionId) && <button className="btn small primary" onClick={() => setCreatingUnit(true)}>Créer une unité</button>}</span></div>
-            {unitsQ.loading ? <Busy /> : unitsQ.error ? <ErrorNotice error={unitsQ.error} onRetry={unitsQ.refresh}/> : units.length ? <div className="table-scroll"><table><thead><tr><th>Cote</th><th>Type</th><th>Capacité</th><th>Conditions</th><th>Statut</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{units.map(u => <tr key={u.id}><td><button className="record-name" onClick={() => setSelectedUnitId(u.id)}><strong>{u.cote}</strong></button><ResourceDetailsButton resource="storageUnit" id={u.id} title={u.cote} /></td><td>{display(u.typeUnite)}</td><td><OccupationCell unit={u}/></td><td><ReadingsCell unit={u}/></td><td><Badge value={u.statut}/></td><td><span className="table-actions"><button className="btn small secondary" onClick={() => setReadingsFor(u)}>Relevés</button>{managesPlace(u.institutionId) && <button className="btn small secondary" onClick={() => setSettingsFor(u)}>Réglages</button>}{managesPlace(u.institutionId) && <button className="btn small secondary" disabled={pendingUnit === u.id} onClick={() => toggleUnit(u)}>{u.statut === 'ACTIVE' ? 'Désactiver' : 'Activer'}</button>}</span></td></tr>)}</tbody></table></div> : <Empty title="Aucune unité de stockage" description="Créez la première unité de stockage pour cet emplacement."/>}
-        </div>}
-        {selectedUnitId && <div className="panel">
-            <div className="section-heading"><h3>Archives physiques</h3><span className="table-actions">{selectedUnit && can(me, 'PHYSICALARCHIVES_VERIFY', { institutionId: selectedUnit.institutionId ?? null }) && <button className="btn small secondary" disabled={!archives.length} onClick={() => setInventorying(true)}>Récolement par lecture</button>}<LabelsButton label="Étiquettes des archives" title={'Étiquettes des archives' + (selectedUnit ? ' · ' + selectedUnit.cote : '')} disabled={!archives.length || !selectedUnit} build={() => archives.map(a => ({ kind: 'ARCHIVE' as const, id: a.id, cote: a.cote, title: a.intitule || null, place: placeOfUnit(selectedUnit!) }))}/>{canManageArchives && <button className="btn small primary" onClick={() => setCreatingArchive(true)}>Créer une archive</button>}</span></div>
-            {archivesQ.loading ? <Busy /> : archivesQ.error ? <ErrorNotice error={archivesQ.error} onRetry={archivesQ.refresh}/> : archives.length ? <div className="table-scroll"><table><thead><tr><th>Cote</th><th>Support</th><th>État</th><th>Document</th><th>Origine</th></tr></thead><tbody>{archives.map(a => <tr key={a.id}><td><button className="record-name" onClick={() => setSelectedArchiveId(a.id)}><strong>{a.cote}</strong></button></td><td>{display(a.support)}</td><td>{display(a.etatPhysique)}</td><td>{a.documentId ? <DocumentName id={a.documentId}/> : '—'}</td><td><OriginText institutionId={a.institutionId} departmentId={a.departmentId}/></td></tr>)}</tbody></table></div> : <Empty title="Aucune archive physique" description="Créez la première archive pour cette unité de stockage."/>}
-        </div>}
-        <PhysicalEliminationSection />
-        <PhysicalRiskSection />
         {creatingShelving && <ShelvingDialog locations={locations} onClose={()=>setCreatingShelving(false)} onCreated={unit=>{locationsQ.refresh();allUnitsQ.refresh();setSelectedLocationId(unit.localisationId);setSelectedUnitId(unit.id);}}/>}
         {creatingLocation && <CreateLocationDialog locations={locations} onClose={() => setCreatingLocation(false)} onCreated={locationsQ.refresh}/>}
-        {creatingUnit && selectedLocationId && <CreateStorageUnitDialog locationId={selectedLocationId} onClose={() => setCreatingUnit(false)} onCreated={() => { unitsQ.refresh(); allUnitsQ.refresh(); }}/>}
+        {creatingUnit && placeId && <CreateStorageUnitDialog locationId={placeId} onClose={() => setCreatingUnit(false)} onCreated={() => { unitsQ.refresh(); allUnitsQ.refresh(); }}/>}
         {settingsFor && <UnitSettingsDialog unit={settingsFor} onClose={() => setSettingsFor(null)} onSaved={() => { unitsQ.refresh(); allUnitsQ.refresh(); }}/>}
         {readingsFor && <ReadingsDialog unit={readingsFor} canRecord={can(me, 'PHYSICALARCHIVES_VERIFY', { institutionId: readingsFor.institutionId ?? null })} onClose={() => setReadingsFor(null)} onChanged={() => { unitsQ.refresh(); allUnitsQ.refresh(); }}/>}
         {inventorying && selectedUnit && <PhysicalInventoryDialog unit={selectedUnit} place={placeOfUnit(selectedUnit)} archives={archives} onClose={() => setInventorying(false)} onDone={archivesQ.refresh}/>}

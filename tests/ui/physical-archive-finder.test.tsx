@@ -29,9 +29,26 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 const lastCall = () => fixture.physicalArchives.findArchives.mock.calls.at(-1) as [Record<string, unknown>, number];
+const showAll = () => fireEvent.click(screen.getByRole('button', { name: 'Voir toutes les archives' }));
+/** La liste complète ne se charge que si on la demande : la plupart des tests commencent par là. */
+const open = (onOpen: (found: unknown) => void) => {
+    const view = render(<PhysicalArchiveFinder locations={locations} onOpen={onOpen} />);
+    showAll();
+    return view;
+};
+
+it('sans mot ni filtre, rien n’est chargé : la recherche reste une ligne, et la liste complète se demande', async () => {
+    render(<PhysicalArchiveFinder locations={locations} onOpen={() => {}} />);
+    await new Promise(r => setTimeout(r, 50));
+    expect(fixture.physicalArchives.findArchives).not.toHaveBeenCalled();
+    expect(screen.queryByRole('table')).toBeNull();
+    fireEvent.change(screen.getByPlaceholderText(/Cote, titre, lieu/), { target: { value: 'camara' } });
+    expect(await screen.findByText('DP-2015-001', undefined, { timeout: 3000 })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Voir toutes les archives' })).toBeNull();
+});
 
 it('montre chaque archive avec son chemin complet, son titre, ses dates et ce qui cloche', async () => {
-    render(<PhysicalArchiveFinder locations={locations} onOpen={() => {}} />);
+    open(() => {});
     expect(await screen.findByText('DP-2015-001')).toBeTruthy();
     const row = screen.getByText('DP-2015-001').closest('tr') as HTMLElement;
     expect(within(row).getByText('Dossier personnel Camara')).toBeTruthy();
@@ -45,7 +62,7 @@ it('montre chaque archive avec son chemin complet, son titre, ses dates et ce qu
 });
 
 it('lance la recherche après une pause dans la saisie, pas à chaque touche', async () => {
-    render(<PhysicalArchiveFinder locations={locations} onOpen={() => {}} />);
+    open(() => {});
     await screen.findByText('DP-2015-001');
     const before = fixture.physicalArchives.findArchives.mock.calls.length;
     const input = screen.getByPlaceholderText(/Cote, titre, lieu/);
@@ -58,7 +75,7 @@ it('lance la recherche après une pause dans la saisie, pas à chaque touche', a
 });
 
 it('applique un filtre tout de suite et le garde visible sur le bouton', async () => {
-    render(<PhysicalArchiveFinder locations={locations} onOpen={() => {}} />);
+    open(() => {});
     await screen.findByText('DP-2015-001');
     fireEvent.click(screen.getByRole('button', { name: 'Affiner' }));
     fireEvent.change(screen.getByLabelText(/^Lieu/), { target: { value: 'l2' } });
@@ -73,7 +90,7 @@ it('applique un filtre tout de suite et le garde visible sur le bouton', async (
 });
 
 it('attend qu’une période inversée soit corrigée avant de chercher', async () => {
-    render(<PhysicalArchiveFinder locations={locations} onOpen={() => {}} />);
+    open(() => {});
     await screen.findByText('DP-2015-001');
     fireEvent.click(screen.getByRole('button', { name: 'Affiner' }));
     fireEvent.change(screen.getByLabelText('Dates extrêmes : à partir du'), { target: { value: '2019-01-01' } });
@@ -90,21 +107,24 @@ it('attend qu’une période inversée soit corrigée avant de chercher', async 
 it('ouvre l’archive choisie, tourne les pages et efface tout', async () => {
     fixture.physicalArchives.findArchives.mockResolvedValue({ items: [found()], page: 0, size: 20, hasMore: true });
     const onOpen = vi.fn();
-    render(<PhysicalArchiveFinder locations={locations} onOpen={onOpen} />);
+    open(onOpen);
     fireEvent.click(await screen.findByRole('button', { name: 'DP-2015-001' }));
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1', cote: 'DP-2015-001' }));
     fireEvent.click(screen.getByRole('button', { name: 'Suivante' }));
     await waitFor(() => expect(lastCall()[1]).toBe(1));
     fireEvent.change(screen.getByPlaceholderText(/Cote, titre, lieu/), { target: { value: 'camara' } });
     fireEvent.click(await screen.findByRole('button', { name: 'Tout effacer' }));
-    await waitFor(() => expect(lastCall()[0]).toMatchObject({ q: '', locationId: '' }));
-    expect(lastCall()[1]).toBe(0);
+    await waitFor(() => expect(screen.queryByText('DP-2015-001')).toBeNull());
     expect((screen.getByPlaceholderText(/Cote, titre, lieu/) as HTMLInputElement).value).toBe('');
+    showAll();
+    await screen.findByText('DP-2015-001');
+    expect(lastCall()[0]).toMatchObject({ q: '', locationId: '' });
+    expect(lastCall()[1]).toBe(0);
 });
 
 it('dit comment élargir quand rien n’est trouvé, et signale une erreur du serveur', async () => {
     fixture.physicalArchives.findArchives.mockResolvedValue({ items: [], page: 0, size: 20, hasMore: false });
-    render(<PhysicalArchiveFinder locations={locations} onOpen={() => {}} />);
+    open(() => {});
     expect(await screen.findByText('Aucune archive physique n’est encore enregistrée.')).toBeTruthy();
     fireEvent.change(screen.getByPlaceholderText(/Cote, titre, lieu/), { target: { value: 'introuvable' } });
     expect(await screen.findByText(/Essayez avec moins de mots/, undefined, { timeout: 3000 })).toBeTruthy();
@@ -114,7 +134,7 @@ it('dit comment élargir quand rien n’est trouvé, et signale une erreur du se
 });
 
 it('n’a aucune violation d’accessibilité, filtres ouverts', async () => {
-    const { container } = render(<PhysicalArchiveFinder locations={locations} onOpen={() => {}} />);
+    const { container } = open(() => {});
     await screen.findByText('DP-2015-001');
     fireEvent.click(screen.getByRole('button', { name: 'Affiner' }));
     const result = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
@@ -125,7 +145,7 @@ it('le code d’une étiquette lue par une douchette ouvre l’archive sans lanc
     const id = '8b1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
     fixture.physicalArchives.archive.mockResolvedValue({ id, uniteStockageId: 'u9', cote: 'DP-2015-001' });
     const onOpen = vi.fn();
-    render(<PhysicalArchiveFinder locations={locations} onOpen={onOpen} />);
+    open(onOpen);
     await screen.findByText('DP-2015-001');
     const searches = fixture.physicalArchives.findArchives.mock.calls.length;
     const input = screen.getByPlaceholderText(/Cote, titre, lieu/) as HTMLInputElement;
@@ -141,7 +161,7 @@ it('le code d’une étiquette lue par une douchette ouvre l’archive sans lanc
 it('un code d’archive inconnu du serveur est dit et n’ouvre rien', async () => {
     fixture.physicalArchives.archive.mockRejectedValue(new Error('Archive physique introuvable.'));
     const onOpen = vi.fn();
-    render(<PhysicalArchiveFinder locations={locations} onOpen={onOpen} />);
+    open(onOpen);
     await screen.findByText('DP-2015-001');
     const input = screen.getByPlaceholderText(/Cote, titre, lieu/) as HTMLInputElement;
     fireEvent.change(input, { target: { value: 'SNAE:A:8B1F2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D' } });

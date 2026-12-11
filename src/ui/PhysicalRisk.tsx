@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useSession } from '../auth/session';
 import { ApiError } from '../core/http';
 import { can } from '../core/policy';
+import { canSeeRisks } from '../core/physicalPage';
 import type { Localisation, StorageUnit } from '../core/types';
 import { Badge, Busy, Empty, ErrorNotice, Field, Modal, Notice, formatDate, useResource } from './components';
 import { ReasonPrompt, useAction } from './ReadingRoomParts';
@@ -42,7 +43,7 @@ export function PhysicalRiskSection() {
     const { me, physicalArchives, epoch, demo } = useSession();
     const canManage = can(me, 'PHYSICALARCHIVES_RISK_MANAGE', {});
     const canApprove = can(me, 'PHYSICALARCHIVES_RISK_APPROVE', {});
-    const allowed = !demo && !!physicalArchives && (canManage || canApprove || can(me, 'PHYSICALARCHIVES_READ', {}));
+    const allowed = !demo && !!physicalArchives && canSeeRisks(me);
     const [revision, setRevision] = useState(0);
     const [openSite, setOpenSite] = useState<{ id: string; label: string } | null>(null);
     const [choosing, setChoosing] = useState(false);

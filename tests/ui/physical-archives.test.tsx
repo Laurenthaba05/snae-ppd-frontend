@@ -2,12 +2,13 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
-// Les archives physiques : l'arbre des emplacements, puis leurs unités, puis les archives d'une unité ; les actions de gestion ne se proposent qu'avec l'habilitation, activer ou
+// Les archives physiques : des onglets ; dans « Magasins », l'arbre des lieux, puis les unités du lieu choisi et les archives de l'unité ouverte ; les actions de gestion ne se proposent qu'avec l'habilitation, activer ou
 // désactiver passe par une commande avec sa clé, et un refus du serveur est dit à l'écran (jamais avalé en silence).
 const fixture = vi.hoisted(() => ({
     physicalArchives: {
         locations: vi.fn(), storageUnits: vi.fn(), storageUnitsByLocation: vi.fn(), archivesByStorageUnit: vi.fn(), archive: vi.fn(), command: vi.fn(), restorations: vi.fn(),
-        movementsByArchive: vi.fn(), restorationsByArchive: vi.fn(), placement: vi.fn(), findArchives: vi.fn(), vocabulary: vi.fn(), readings: vi.fn(), conditionAlerts: vi.fn(), exitRequestsByArchive: vi.fn()
+        movementsByArchive: vi.fn(), restorationsByArchive: vi.fn(), placement: vi.fn(), findArchives: vi.fn(), vocabulary: vi.fn(), readings: vi.fn(), conditionAlerts: vi.fn(), exitRequestsByArchive: vi.fn(),
+        exitRequests: vi.fn(), placementGaps: vi.fn()
     },
     me: { user: { id: 'u1' } } as unknown, epoch: 1, allowed: new Set<string>(), navigate: vi.fn(), print: vi.fn()
 }));
@@ -73,28 +74,73 @@ beforeEach(() => {
     api.conditionAlerts.mockReset().mockResolvedValue({ items: [], page: 0, size: 20, hasMore: false });
     api.exitRequestsByArchive.mockReset().mockResolvedValue([]);
     api.movementsByArchive.mockReset().mockResolvedValue([]); api.restorationsByArchive.mockReset().mockResolvedValue([]);
+    api.exitRequests.mockReset().mockResolvedValue({ items: [], page: 0, size: 20, hasMore: false });
+    api.placementGaps.mockReset().mockResolvedValue({ items: [], page: 0, size: 1, total: 0, hasMore: false });
 });
 
-it('les emplacements s’affichent en arbre : le parent d’abord, ses enfants en retrait, le reste trié par libellé', async () => {
+const tree = () => screen.findByRole('navigation', { name: 'Lieux de conservation' });
+const choose = async (name: string | RegExp) => fireEvent.click(await screen.findByRole('button', { name }));
+const menu = () => fireEvent.click(screen.getByRole('button', { name: 'Autres actions' }));
+const openTab = (name: RegExp) => fireEvent.click(screen.getByRole('tab', { name }));
+const card = async (cote: string) => (await screen.findByRole('button', { name: cote })).closest('li') as HTMLElement;
+const createLocation = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Plus' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Créer un emplacement' }));
+    return await screen.findByRole('dialog', { name: 'Créer un emplacement' });
+};
+
+it('les lieux s’affichent en arbre : le parent d’abord, ses enfants en retrait, le reste trié par libellé', async () => {
     render(<PhysicalArchivesPage />);
-    expect(await screen.findByText('Magasin central')).toBeTruthy();
-    const names = screen.getAllByRole('row').slice(1).map(r => within(r).getAllByRole('cell')[0]!.textContent);
-    expect(names).toEqual(['Annexe', 'Magasin central', 'Rayonnage B']);
-    const child = screen.getByText('Rayonnage B').closest('td')!;
-    const parent = screen.getByText('Magasin central').closest('td')!;
-    expect(parseInt(child.style.paddingLeft)).toBeGreaterThan(parseInt(parent.style.paddingLeft));
+    const nav = await tree();
+    await within(nav).findByText('Magasin central');
+    const buttons = within(nav).getAllByRole('button');
+    expect(buttons.map(item => item.querySelector('.pa-tree-name')!.textContent)).toEqual(['Annexe', 'Magasin central', 'Rayonnage B']);
+    expect(parseInt(buttons[2]!.style.paddingLeft)).toBeGreaterThan(parseInt(buttons[1]!.style.paddingLeft));
+    expect(screen.getByText('Choisissez un lieu')).toBeTruthy();
+    await choose('Rayonnage B');
     expect(screen.getByText('R-B')).toBeTruthy();
-    expect(screen.getByTestId('elimination')).toBeTruthy();
-    expect(screen.getByTestId('risk')).toBeTruthy();
+});
+
+it('une seule chose à la fois : chaque travail a son onglet, avec ce qui attend quelqu’un', async () => {
+    fixture.allowed = new Set(['DISPOSITION_PROPOSE', 'PHYSICALARCHIVES_READ']);
+    fixture.physicalArchives.exitRequests.mockResolvedValue({ items: [{ id: 'r1' }, { id: 'r2' }], page: 0, size: 20, hasMore: false });
+    fixture.physicalArchives.placementGaps.mockResolvedValue({ items: [], page: 0, size: 1, total: 3, hasMore: false });
+    fixture.physicalArchives.conditionAlerts.mockResolvedValue({ items: [], page: 0, size: 20, hasMore: false });
+    render(<PhysicalArchivesPage />);
+    expect(await screen.findByRole('tab', { name: /^Sorties 2$/ })).toBeTruthy();
+    expect(await screen.findByRole('tab', { name: /^Écarts et alertes 3$/ })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Magasins' }).getAttribute('aria-selected')).toBe('true');
+    for (const id of ['exit-queue', 'gaps', 'occupation', 'elimination', 'risk']) expect(screen.queryByTestId(id)).toBeNull();
+    openTab(/^Sorties/);
+    expect(screen.getByTestId('exit-queue')).toBeTruthy();
+    expect(screen.queryByRole('navigation', { name: 'Lieux de conservation' })).toBeNull();
+    openTab(/^Écarts/);
+    expect(screen.getByTestId('gaps')).toBeTruthy();
+    openTab(/^Occupation/);
     expect(screen.getByTestId('occupation')).toBeTruthy();
+    openTab(/^Élimination/);
+    expect(screen.getByTestId('elimination')).toBeTruthy();
+    openTab(/^Risques/);
+    expect(screen.getByTestId('risk')).toBeTruthy();
+});
+
+it('un onglet réservé n’est pas proposé à qui n’en a pas le droit', async () => {
+    render(<PhysicalArchivesPage />);
+    await tree();
+    expect(screen.queryByRole('tab', { name: /^Élimination/ })).toBeNull();
+    expect(screen.queryByRole('tab', { name: /^Risques/ })).toBeNull();
+    expect(screen.getAllByRole('tab')).toHaveLength(4);
 });
 
 it('sans habilitation, aucune action de gestion n’est proposée', async () => {
     render(<PhysicalArchivesPage />);
-    await screen.findByText('Magasin central');
-    expect(screen.queryByRole('button', { name: 'Créer un emplacement' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Désactiver' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Activer' })).toBeNull();
+    await choose('Magasin central');
+    await screen.findByText('BOITE-001');
+    menu();
+    expect(screen.queryByRole('button', { name: 'Plus' })).toBeNull();
+    for (const name of ['Créer un emplacement', 'Ajouter une unité', 'Désactiver le lieu', 'Désactiver', 'Activer']) {
+        expect(screen.queryByRole('button', { name })).toBeNull();
+    }
 });
 
 it('aucun emplacement, ou une erreur du serveur : l’écran le dit sans confondre les deux', async () => {
@@ -147,14 +193,17 @@ it('une unité sans archive, et un emplacement sans unité, le disent', async ()
     expect(await screen.findByText('Aucune archive physique')).toBeTruthy();
 });
 
-it('désactiver un emplacement actif envoie la commande avec une clé, puis relit la liste ; activer un inactif envoie l’autre', async () => {
+it('désactiver un lieu actif envoie la commande avec une clé, puis relit la liste ; activer un inactif envoie l’autre', async () => {
     fixture.allowed = new Set(['PHYSICALARCHIVES_LOCATION_MANAGE']);
     render(<PhysicalArchivesPage />);
-    const row = (await screen.findByText('Magasin central')).closest('tr')!;
-    fireEvent.click(within(row).getByRole('button', { name: 'Désactiver' }));
+    await choose('Magasin central');
+    menu();
+    fireEvent.click(screen.getByRole('button', { name: 'Désactiver le lieu' }));
     await waitFor(() => expect(fixture.physicalArchives.command).toHaveBeenCalledWith('/locations/l1/deactivate', {}, expect.stringMatching(/^[0-9a-f-]{36}$/), 'POST'));
     await waitFor(() => expect(fixture.physicalArchives.locations).toHaveBeenCalledTimes(2));
-    fireEvent.click(within(screen.getByText('Annexe').closest('tr')!).getByRole('button', { name: 'Activer' }));
+    await choose(/^Annexe/);
+    menu();
+    fireEvent.click(screen.getByRole('button', { name: 'Activer le lieu' }));
     await waitFor(() => expect(fixture.physicalArchives.command).toHaveBeenCalledWith('/locations/l3/activate', {}, expect.any(String), 'POST'));
 });
 
@@ -162,10 +211,12 @@ it('un refus du serveur à la désactivation est dit à l’écran et ne laisse 
     fixture.allowed = new Set(['PHYSICALARCHIVES_LOCATION_MANAGE']);
     fixture.physicalArchives.command.mockRejectedValue(new Error('Cet emplacement contient des unités actives'));
     render(<PhysicalArchivesPage />);
-    const row = (await screen.findByText('Magasin central')).closest('tr')!;
-    fireEvent.click(within(row).getByRole('button', { name: 'Désactiver' }));
+    await choose('Magasin central');
+    menu();
+    fireEvent.click(screen.getByRole('button', { name: 'Désactiver le lieu' }));
     expect(await screen.findByText('Cet emplacement contient des unités actives')).toBeTruthy();
-    expect((within(row).getByRole('button', { name: 'Désactiver' }) as HTMLButtonElement).disabled).toBe(false);
+    menu();
+    expect((screen.getByRole('button', { name: 'Désactiver le lieu' }) as HTMLButtonElement).disabled).toBe(false);
     expect(fixture.physicalArchives.locations).toHaveBeenCalledTimes(1);
 });
 
@@ -173,9 +224,8 @@ it('un refus à la désactivation d’une unité est dit de la même façon', as
     fixture.allowed = new Set(['PHYSICALARCHIVES_LOCATION_MANAGE']);
     fixture.physicalArchives.command.mockRejectedValue(new Error('Cette unité contient des archives'));
     render(<PhysicalArchivesPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Magasin central' }));
-    const row = (await screen.findByText('BOITE-001')).closest('tr')!;
-    fireEvent.click(within(row).getByRole('button', { name: 'Désactiver' }));
+    await choose('Magasin central');
+    fireEvent.click(within(await card('BOITE-001')).getByRole('button', { name: 'Désactiver' }));
     expect(await screen.findByText('Cette unité contient des archives')).toBeTruthy();
     expect(fixture.physicalArchives.command).toHaveBeenCalledWith('/storage-units/u1/deactivate', {}, expect.any(String), 'POST');
 });
@@ -183,8 +233,7 @@ it('un refus à la désactivation d’une unité est dit de la même façon', as
 it('créer un emplacement envoie les champs nettoyés, le parent choisi et une clé, puis recharge la liste', async () => {
     fixture.allowed = new Set(['PHYSICALARCHIVES_LOCATION_MANAGE']);
     render(<PhysicalArchivesPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Créer un emplacement' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Créer un emplacement' });
+    const dialog = await createLocation();
     fireEvent.change(within(dialog).getByLabelText(/^Libellé/), { target: { value: '  Salle des plans  ' } });
     fireEvent.change(within(dialog).getByLabelText(/^Type/), { target: { value: ' SALLE ' } });
     fireEvent.change(within(dialog).getByLabelText(/^Emplacement parent/), { target: { value: 'l1' } });
@@ -217,7 +266,7 @@ it('ouvrir une archive trouvée place l’arbre sur son lieu et ouvre sa fiche, 
     render(<PhysicalArchivesPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Archive trouvée' }));
     const dialog = await screen.findByRole('dialog', { name: /Archive ARCH-1950-001/ });
-    expect(fixture.physicalArchives.storageUnitsByLocation).toHaveBeenCalledWith('l1', expect.anything());
+    await waitFor(() => expect(fixture.physicalArchives.storageUnitsByLocation).toHaveBeenCalledWith('l1', expect.anything()));
     expect(fixture.physicalArchives.archivesByStorageUnit).toHaveBeenCalledWith('u1', expect.anything());
     expect(await within(dialog).findByTestId('placement-card')).toBeTruthy();
     expect(within(dialog).getByText('Où la trouver')).toBeTruthy();
@@ -261,45 +310,49 @@ it('un refus de la correction (archive modifiée entre-temps) est dit et laisse 
 // Les droits suivent le propriétaire : une institution gère ses lieux, ses unités et ses archives sans toucher à ceux des autres ni au dépôt national.
 const owned = (id: string, libelle: string, institutionId: string | null, over: Record<string, unknown> = {}) => ({ ...location(id, libelle), institutionId, ...over });
 
+const placePanel = (name: string) => screen.getByRole('region', { name: 'Lieu ' + name });
+
 it('le propriétaire de chaque lieu est dit, et chaque lieu ne se gère que par ceux qui couvrent son propriétaire', async () => {
     fixture.allowed = new Set(['PHYSICALARCHIVES_READ', 'PHYSICALARCHIVES_LOCATION_MANAGE@inst-a']);
     fixture.physicalArchives.locations.mockResolvedValue([owned('l1', 'Salle de A', 'inst-a'), owned('l2', 'Dépôt central', null), owned('l3', 'Salle de B', 'inst-b')]);
     render(<PhysicalArchivesPage />);
-    const mine = (await screen.findByText('Salle de A')).closest('tr')!;
-    const depot = screen.getByText('Dépôt central').closest('tr')!;
-    const theirs = screen.getByText('Salle de B').closest('tr')!;
-    expect(within(mine).getByText('Institution inst-a')).toBeTruthy();
-    expect(within(depot).getByText('Dépôt national')).toBeTruthy();
-    expect(within(mine).getByRole('button', { name: 'Désactiver' })).toBeTruthy();
-    expect(within(depot).queryByRole('button', { name: 'Désactiver' })).toBeNull();
-    expect(within(theirs).queryByRole('button', { name: 'Désactiver' })).toBeNull();
+    for (const [name, owner, managed] of [['Salle de A', 'Institution inst-a', true], ['Dépôt central', 'Dépôt national', false], ['Salle de B', 'Institution inst-b', false]] as const) {
+        await choose(name);
+        const panel = placePanel(name);
+        expect(within(panel).getByText(owner)).toBeTruthy();
+        fireEvent.click(within(panel).getByRole('button', { name: 'Autres actions' }));
+        expect(!!within(panel).queryByRole('button', { name: 'Désactiver le lieu' })).toBe(managed);
+        expect(!!within(panel).queryByRole('button', { name: 'Ajouter une unité' })).toBe(managed);
+    }
     // créer un emplacement est proposé à qui gère des lieux quelque part
-    expect(screen.getByRole('button', { name: 'Créer un emplacement' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Plus' })).toBeTruthy();
 });
 
 it('un rôle national gère tous les lieux, le dépôt national compris', async () => {
     fixture.allowed = new Set(['PHYSICALARCHIVES_LOCATION_MANAGE', 'PHYSICALARCHIVES_LOCATION_MANAGE@*']);
     fixture.physicalArchives.locations.mockResolvedValue([owned('l1', 'Salle de A', 'inst-a'), owned('l2', 'Dépôt central', null)]);
     render(<PhysicalArchivesPage />);
-    await screen.findByText('Salle de A');
-    expect(screen.getAllByRole('button', { name: 'Désactiver' })).toHaveLength(2);
+    for (const name of ['Salle de A', 'Dépôt central']) {
+        await choose(name);
+        menu();
+        expect(screen.getByRole('button', { name: 'Désactiver le lieu' })).toBeTruthy();
+    }
 });
 
 it('sans droit de gestion nulle part, rien ne se crée ni ne se désactive', async () => {
     fixture.allowed = new Set(['PHYSICALARCHIVES_READ']);
     fixture.physicalArchives.locations.mockResolvedValue([owned('l1', 'Salle de A', 'inst-a')]);
     render(<PhysicalArchivesPage />);
-    await screen.findByText('Salle de A');
-    expect(screen.queryByRole('button', { name: 'Créer un emplacement' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Désactiver' })).toBeNull();
+    await choose('Salle de A');
+    menu();
+    for (const name of ['Plus', 'Désactiver le lieu', 'Ajouter une unité']) expect(screen.queryByRole('button', { name })).toBeNull();
 });
 
 it('créer un emplacement envoie le propriétaire choisi ; un sous-emplacement prend celui de son parent', async () => {
     fixture.allowed = new Set(['PHYSICALARCHIVES_LOCATION_MANAGE', 'PHYSICALARCHIVES_LOCATION_MANAGE@*']);
     fixture.physicalArchives.locations.mockResolvedValue([owned('l1', 'Salle de A', 'inst-a')]);
     render(<PhysicalArchivesPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Créer un emplacement' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Créer un emplacement' });
+    const dialog = await createLocation();
     fireEvent.change(within(dialog).getByLabelText(/^Libellé/), { target: { value: 'Rayonnage A1' } });
     fireEvent.change(within(dialog).getByLabelText(/^Type/), { target: { value: 'RAYONNAGE' } });
     fireEvent.change(within(dialog).getByLabelText('Institution propriétaire'), { target: { value: 'inst-a' } });
@@ -307,8 +360,7 @@ it('créer un emplacement envoie le propriétaire choisi ; un sous-emplacement p
     await waitFor(() => expect(fixture.physicalArchives.command).toHaveBeenCalledWith('/locations', expect.objectContaining({ institutionId: 'inst-a', parentId: null, libelle: 'Rayonnage A1' }), expect.any(String), 'POST'));
     // avec un parent, le propriétaire n'est plus demandé : le serveur reprend celui du parent
     fixture.physicalArchives.command.mockClear();
-    fireEvent.click(await screen.findByRole('button', { name: 'Créer un emplacement' }));
-    const second = await screen.findByRole('dialog', { name: 'Créer un emplacement' });
+    const second = await createLocation();
     fireEvent.change(within(second).getByLabelText(/^Libellé/), { target: { value: 'Travée 1' } });
     fireEvent.change(within(second).getByLabelText(/^Type/), { target: { value: 'TRAVEE' } });
     fireEvent.change(within(second).getByLabelText(/^Emplacement parent/), { target: { value: 'l1' } });
@@ -337,6 +389,7 @@ it('la file des demandes de sortie est sur la page, et la fiche d’une archive 
     fixture.physicalArchives.archivesByStorageUnit.mockResolvedValue([archive('a1', 'ARCH-1950-001', { institutionId: 'inst-b' })]);
     fixture.allowed = new Set(['PHYSICALARCHIVES_EXIT_REQUEST@inst-a']);
     const first = render(<PhysicalArchivesPage />);
+    openTab(/^Sorties/);
     expect(await screen.findByTestId('exit-queue')).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: 'Archive trouvée' }));
     await screen.findByRole('dialog', { name: /Archive ARCH-1950-001/ });
@@ -374,8 +427,9 @@ it('imprime les étiquettes des unités du lieu et des archives de l’unité, a
     fixture.physicalArchives.storageUnits.mockResolvedValue([unit(UNIT_ID, 'BOITE-001', { localisationId: 'l2' })]);
     fixture.physicalArchives.archivesByStorageUnit.mockResolvedValue([archive(ARCHIVE_ID, 'ARCH-1950-001', { uniteStockageId: UNIT_ID, intitule: 'Registre des naissances 1950' })]);
     render(<PhysicalArchivesPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Rayonnage B' }));
+    await choose('Rayonnage B');
     await screen.findByText('BOITE-001');
+    menu();
     fireEvent.click(screen.getByRole('button', { name: 'Étiquettes des unités' }));
     expect(fixture.print).toHaveBeenCalledTimes(1);
     const unitsDoc = fixture.print.mock.calls[0]![0] as string;
@@ -409,8 +463,9 @@ it('un identifiant invalide ne produit aucune impression et le dit', async () =>
     fixture.print.mockReset();
     fixture.physicalArchives.storageUnitsByLocation.mockResolvedValue([unit('pas-un-uuid', 'BOITE-001')]);
     render(<PhysicalArchivesPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Magasin central' }));
+    await choose('Magasin central');
     await screen.findByText('BOITE-001');
+    menu();
     fireEvent.click(screen.getByRole('button', { name: 'Étiquettes des unités' }));
     expect(fixture.print).not.toHaveBeenCalled();
     expect((await screen.findByRole('alert')).textContent).toMatch(/UUID/);
@@ -442,7 +497,7 @@ it('montre la capacité comparée à ce qui est rangé et le dernier relevé de 
         occupation: { utilise: 9, unite: 'boîtes', taux: 0.9, nonCompte: 0 }, releves: [{ mesure: 'TEMPERATURE', valeur: '24.50', releveLe: '2026-10-22T08:00:00Z', etat: 'TROP_HAUT' }] })]);
     render(<PhysicalArchivesPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Magasin central' }));
-    const row = (await screen.findByText('BOITE-001')).closest('tr') as HTMLElement;
+    const row = await card('BOITE-001');
     expect(within(row).getByText(/9 \/ 10 boîtes \(90 %\)/)).toBeTruthy();
     expect(within(row).getByText('Presque pleine')).toBeTruthy();
     expect(within(row).getByText(/Température : 24,5 °C/)).toBeTruthy();
@@ -456,8 +511,8 @@ it('les réglages d’une unité ne sont proposés qu’à qui gère son propri�
     fixture.physicalArchives.storageUnitsByLocation.mockResolvedValue([unit('u1', 'BOITE-A', { institutionId: 'inst-a' }), unit('u2', 'BOITE-B', { institutionId: 'inst-b' })]);
     render(<PhysicalArchivesPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Magasin central' }));
-    const mine = (await screen.findByText('BOITE-A')).closest('tr') as HTMLElement;
-    const theirs = screen.getByText('BOITE-B').closest('tr') as HTMLElement;
+    const mine = await card('BOITE-A');
+    const theirs = await card('BOITE-B');
     expect(within(theirs).queryByRole('button', { name: 'Réglages' })).toBeNull();
     fireEvent.click(within(mine).getByRole('button', { name: 'Réglages' }));
     expect(await screen.findByRole('dialog', { name: 'Capacité et conditions de conservation' })).toBeTruthy();
