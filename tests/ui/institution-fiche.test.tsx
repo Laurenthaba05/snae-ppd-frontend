@@ -8,7 +8,9 @@ const fixture = vi.hoisted(() => ({ epoch: 1, me: null as unknown, allowed: new 
 vi.mock('../../src/auth/session', () => ({ useSession: () => fixture }));
 vi.mock('../../src/core/policy', () => ({ can: (_me: unknown, code: string) => fixture.allowed.has(code) }));
 vi.mock('../../src/ui/ReferencePicker', () => ({ ReferencePicker: ({ label, onChange, value }: { label: string; onChange: (id: string) => void; value: string }) => <button type="button" onClick={() => onChange('33333333-3333-4333-8333-333333333333')}>{value ? 'Tutelle choisie' : label}</button> }));
-import { InstitutionFichePanel } from '../../src/ui/InstitutionFiche';
+import { InstitutionFichePanel, useInstitutionFiche } from '../../src/ui/InstitutionFiche';
+
+function Panel() { const fiche = useInstitutionFiche(INST); return <InstitutionFichePanel institutionId={INST} fiche={fiche} />; }
 
 const empty = { input: { institutionId: INST, adresse: null, telephone: null, courriel: null, siteWeb: null, horaires: null, accessibilite: null, services: null, histoire: null, mandat: null, politiqueAcquisition: null, tutelleInstitutionId: null, version: 0 },
     code: 'AN', nom: 'Archives nationales', sigle: 'AN', tutelleNom: null, version: 0, updatedAt: null };
@@ -18,16 +20,20 @@ beforeEach(() => { fixture.epoch += 1; fixture.allowed = new Set(['ARCHIVAL_DESC
 
 it('une fiche vide le dit, et le droit de décrire permet de la renseigner', async () => {
     request.mockResolvedValue(empty);
-    render(<InstitutionFichePanel institutionId={INST} />);
-    expect(await screen.findByText('Aucune zone renseignée.')).toBeTruthy();
+    render(<Panel />);
+    expect(await screen.findByText('Fiche pas encore commencée.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Renseigner la fiche' })).toBeTruthy();
     expect(request).toHaveBeenCalledWith(`/archives/institutions/${INST}/fiche`, expect.anything());
-    expect(screen.getAllByText('Non renseigné').length).toBeGreaterThan(5);
+    // les cinq rubriques restent repliées sur une ligne ; le pays que le serveur propose n'est pas une zone saisie
+    expect(screen.getByText('rien de renseigné · 5 zones')).toBeTruthy();
+    expect(screen.getAllByText(/^rien de renseigné/)).toHaveLength(5);
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.getByText('Pour valider la fiche, il manque 3 informations')).toBeTruthy();
 });
 
 it('affiche les zones renseignées, la tutelle par son nom et la date de mise à jour', async () => {
     request.mockResolvedValue(filled);
-    render(<InstitutionFichePanel institutionId={INST} />);
+    render(<Panel />);
     expect(await screen.findByText('Présidence de la République')).toBeTruthy();
     expect(screen.getByText(/4 zones renseignées sur 30/)).toBeTruthy();
     expect(screen.getByText(/Dernière mise à jour le/)).toBeTruthy();
@@ -36,10 +42,26 @@ it('affiche les zones renseignées, la tutelle par son nom et la date de mise à
     expect(document.body.textContent).not.toContain(TUTELLE);
 });
 
+it('dit ce qu’il manque pour valider la fiche, et cesse quand elle est validée', async () => {
+    request.mockResolvedValue(filled);
+    const { unmount } = render(<Panel />);
+    expect(await screen.findByText('Pour valider la fiche, il manque 2 informations')).toBeTruthy();
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('4');
+    unmount();
+    request.mockResolvedValue({ ...filled, input: { ...filled.input, identifiantService: 'GN-ANG', horaires: '8 h – 16 h' } });
+    const ready = render(<Panel />);
+    expect(await screen.findByText(/Les informations exigées pour valider la fiche sont là/)).toBeTruthy();
+    ready.unmount();
+    request.mockResolvedValue({ ...filled, input: { ...filled.input, statut: 'VALIDEE' } });
+    render(<Panel />);
+    await screen.findByText('Présidence de la République');
+    expect(screen.queryByText(/valider la fiche/)).toBeNull();
+});
+
 it('sans droit de décrire ni d’administrer l’institution, la fiche se lit sans bouton de modification', async () => {
     fixture.allowed = new Set();
     request.mockResolvedValue(filled);
-    render(<InstitutionFichePanel institutionId={INST} />);
+    render(<Panel />);
     await screen.findByText('Présidence de la République');
     expect(screen.queryByRole('button', { name: 'Modifier la fiche' })).toBeNull();
 });
@@ -47,13 +69,13 @@ it('sans droit de décrire ni d’administrer l’institution, la fiche se lit s
 it('l’administration de l’institution suffit aussi pour la renseigner', async () => {
     fixture.allowed = new Set(['IAM_INSTITUTION_MANAGE']);
     request.mockResolvedValue(empty);
-    render(<InstitutionFichePanel institutionId={INST} />);
+    render(<Panel />);
     expect(await screen.findByRole('button', { name: 'Renseigner la fiche' })).toBeTruthy();
 });
 
 it('l’identifiant du service (ISIL) et le pays se saisissent, se contrôlent et partent à la forme normale', async () => {
     request.mockImplementation(async (_path: string, options: { method?: string }) => options?.method === 'PUT' ? { ...filled, version: 1 } : empty);
-    render(<InstitutionFichePanel institutionId={INST} />);
+    render(<Panel />);
     fireEvent.click(await screen.findByRole('button', { name: 'Renseigner la fiche' }));
     const dialog = await screen.findByRole('dialog');
     const save = () => within(dialog).getByRole('button', { name: 'Enregistrer' }) as HTMLButtonElement;
@@ -72,7 +94,7 @@ it('l’identifiant du service (ISIL) et le pays se saisissent, se contrôlent e
 
 it('les zones ISDIAH de description, d’accès et de contrôle se saisissent et partent avec leur état de rédaction', async () => {
     request.mockImplementation(async (_path: string, options: { method?: string }) => options?.method === 'PUT' ? { ...filled, version: 1 } : empty);
-    render(<InstitutionFichePanel institutionId={INST} />);
+    render(<Panel />);
     fireEvent.click(await screen.findByRole('button', { name: 'Renseigner la fiche' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getAllByRole('heading', { level: 4 }).map(h => h.textContent)).toEqual(['Identification', 'Contact', 'Description du service', 'Accès et services', 'Contrôle de la fiche']);
@@ -100,7 +122,7 @@ it('les zones ISDIAH de description, d’accès et de contrôle se saisissent et
 
 it('montre l’état de rédaction en toutes lettres et les dates de première saisie et de mise à jour', async () => {
     request.mockResolvedValue({ ...filled, createdAt: '2026-09-01T09:00:00Z', input: { ...filled.input, statut: 'A_RELIRE', niveauDetail: 'COMPLET' } });
-    render(<InstitutionFichePanel institutionId={INST} />);
+    render(<Panel />);
     await screen.findByText('Présidence de la République');
     expect(screen.getByText('À relire')).toBeTruthy(); expect(screen.getByText('Complet')).toBeTruthy();
     expect(screen.getByText(/Première saisie le/)).toBeTruthy(); expect(screen.getByText(/Dernière mise à jour le/)).toBeTruthy();
@@ -108,7 +130,7 @@ it('montre l’état de rédaction en toutes lettres et les dates de première s
 
 it('enregistre la fiche avec sa version, les zones vides absentes et la tutelle choisie, puis relit la fiche', async () => {
     request.mockImplementation(async (_path: string, options: { method?: string }) => options?.method === 'PUT' ? { ...filled, version: 1 } : empty);
-    render(<InstitutionFichePanel institutionId={INST} />);
+    render(<Panel />);
     fireEvent.click(await screen.findByRole('button', { name: 'Renseigner la fiche' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText(/^Adresse/), { target: { value: 'Conakry, Kaloum' } });
@@ -129,7 +151,7 @@ it('enregistre la fiche avec sa version, les zones vides absentes et la tutelle 
 
 it('un courriel ou un site mal formé bloque l’enregistrement avec le motif', async () => {
     request.mockResolvedValue(empty);
-    render(<InstitutionFichePanel institutionId={INST} />);
+    render(<Panel />);
     fireEvent.click(await screen.findByRole('button', { name: 'Renseigner la fiche' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText(/^Courriel/), { target: { value: 'pas-un-courriel' } });
@@ -144,7 +166,7 @@ it('un refus du serveur (fiche modifiée entre-temps) s’affiche et la fenêtre
         if (options?.method === 'PUT') throw new ApiError(409, 'ARCHIVAL_CONFLICT', 'La fiche a été modifiée. Rechargez-la avant de l’enregistrer.');
         return filled;
     });
-    render(<InstitutionFichePanel institutionId={INST} />);
+    render(<Panel />);
     fireEvent.click(await screen.findByRole('button', { name: 'Modifier la fiche' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
@@ -154,6 +176,6 @@ it('un refus du serveur (fiche modifiée entre-temps) s’affiche et la fenêtre
 
 it('une lecture refusée est expliquée avec la possibilité de réessayer', async () => {
     request.mockRejectedValue(new ApiError(403, 'ACCESS_DENIED', 'Accès refusé.'));
-    render(<InstitutionFichePanel institutionId={INST} />);
+    render(<Panel />);
     expect(await screen.findByText('Accès refusé.')).toBeTruthy();
 });

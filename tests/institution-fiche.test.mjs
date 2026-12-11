@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FICHE_GROUPS, FICHE_STATUS_LABELS, emptyFicheForm, ficheBody, ficheCompleteness, ficheDisplay, ficheFormOf, ficheMaxLength, ficheProblems } from '../.test-build/institutionFiche.js';
+import { FICHE_GROUPS, FICHE_STATUS_LABELS, emptyFicheForm, ficheBody, ficheCompleteness, ficheDisplay, ficheFormOf, ficheGroupRows, ficheMaxLength, ficheProblems, ficheProgress, ficheStarted, ficheValidationChecks } from '../.test-build/institutionFiche.js';
 
 const view = (extra = {}) => ({ input: { institutionId: 'i1', adresse: 'Conakry', telephone: null, courriel: 'archives@exemple.gn', siteWeb: null, horaires: null, accessibilite: null, services: null, histoire: null, mandat: null, politiqueAcquisition: null, tutelleInstitutionId: null, version: 2, ...extra }, code: 'AN', nom: 'Archives nationales', sigle: 'AN', tutelleNom: null, version: 2, updatedAt: '2026-10-09T00:00:00Z' });
 
@@ -70,4 +70,33 @@ test('Le pays et l’identifiant du service sont contrôlés et envoyés à la f
     assert.equal(ficheProblems({ ...emptyFicheForm(), codePays: 'GIN' }).length, 1);
     assert.equal(ficheProblems({ ...emptyFicheForm(), identifiantService: 'ANG' }).length, 1);
     assert.match(ficheProblems({ ...emptyFicheForm(), codePays: 'GN', identifiantService: 'FR-ANG' }).join(' '), /ne correspond pas au pays/);
+});
+
+test('Une fiche jamais enregistrée n’est pas commencée : le pays proposé par le serveur ne compte pas', () => {
+    const fresh = { ...view(), updatedAt: null, input: { ...view().input, adresse: null, courriel: null, codePays: 'GN' } };
+    assert.equal(ficheStarted(fresh), false);
+    assert.deepEqual(ficheProgress(fresh), { done: 0, total: 30 });
+    assert.ok(ficheGroupRows(fresh).every(group => group.filled.length === 0));
+    const saved = { ...view(), updatedAt: '2026-12-11T09:00:00Z' };
+    assert.equal(ficheStarted(saved), true);
+    assert.equal(ficheProgress(saved).done, ficheCompleteness(saved).done);
+});
+
+test('Les rubriques disent ce qui est renseigné et ce qui reste à renseigner, la tutelle ouvrant l’identification', () => {
+    const saved = { ...view(), tutelleNom: 'Présidence', input: { ...view().input, tutelleInstitutionId: 't1', statut: 'A_RELIRE' } };
+    const groups = ficheGroupRows(saved);
+    assert.deepEqual(groups.map(g => g.title), FICHE_GROUPS.map(g => g.title));
+    assert.deepEqual(groups[0].filled, [{ label: 'Tutelle', text: 'Présidence' }]);
+    assert.equal(groups[0].empty.length, 4);
+    assert.deepEqual(groups[1].filled.map(row => row.label), ['Adresse', 'Courriel']);
+    assert.deepEqual(groups[1].empty, ['Téléphone', 'Site web']);
+    assert.deepEqual(groups[4].filled, [{ label: 'État de rédaction', text: 'À relire' }]);
+    assert.equal(groups.reduce((n, g) => n + g.filled.length + g.empty.length, 0), 30);
+});
+
+test('Les trois informations exigées pour valider la fiche se cochent une à une', () => {
+    assert.deepEqual(ficheValidationChecks(emptyFicheForm()).map(check => check.done), [false, false, false]);
+    const form = { ...emptyFicheForm(), adresse: 'Conakry', horaires: '  ' };
+    assert.deepEqual(ficheValidationChecks(form), [
+        { label: 'Identifiant du service (ISIL)', done: false }, { label: 'Adresse', done: true }, { label: 'Horaires d’ouverture', done: false }]);
 });

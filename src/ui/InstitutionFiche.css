@@ -1,0 +1,23 @@
+/* La fiche du service d'archives : un avancement, ce qui manque pour la valider, puis cinq rubriques */
+.institution-fiche .section-heading{align-items:flex-start;padding:18px 22px 12px}
+.institution-fiche .fiche-progress{margin:4px 0 0;font-size:13px;color:#5d7176}
+.fiche-bar{height:6px;margin:0 22px 14px;border-radius:999px;background:#e8eeea;overflow:hidden}
+.fiche-bar span{display:block;height:100%;border-radius:999px;background:#2f7a55}
+.institution-fiche>.notice{margin:0 22px 14px}
+.fiche-todo{margin:0 22px 16px;padding:13px 16px;border-radius:10px;background:#fff3dc;color:#6b4a0a}
+.fiche-todo.ready{background:#e7f3ec;color:#1f5a3c}
+.fiche-todo p{margin:0 0 6px;font-size:13.5px;font-weight:600}
+.fiche-todo ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.fiche-todo li{display:flex;align-items:center;gap:8px;font-size:13.5px}
+.fiche-todo li svg,.fiche-todo li i{flex:none;width:16px;height:16px}
+.fiche-todo li i{border:1.6px solid currentColor;border-radius:50%;opacity:.55}
+.institution-fiche .fold{margin:0}
+.institution-fiche .fold>summary{border:0;border-top:1px solid var(--line);border-radius:0;padding:13px 22px;font-size:14px}
+.institution-fiche .fold-body{padding:0 22px 14px}
+.fiche-list{display:grid;gap:10px;margin:0}
+.fiche-list>div{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:12px;align-items:start}
+.fiche-list dt{font-size:13px;font-weight:600;color:#33494d}
+.fiche-list dd{margin:0;font-size:13.5px}
+.fiche-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.fiche-empty{margin:10px 0 0;font-size:13px;color:#65746f}
+@media (max-width:640px){.fiche-list>div{grid-template-columns:1fr;gap:2px}}

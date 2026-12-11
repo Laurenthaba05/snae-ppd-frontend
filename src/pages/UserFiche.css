@@ -1,15 +1,5 @@
 /* La fiche d'un compte */
-.user-head{justify-content:flex-start;flex-wrap:wrap;gap:14px 18px;margin-bottom:18px}
-.user-avatar{display:grid;place-items:center;flex:none;width:58px;height:58px;border-radius:50%;background:#e5f0e9;
-    color:#245d45;font-size:18px;font-weight:600}
-.user-identity{flex:1;min-width:260px}
-.user-title{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:6px}
-.user-title h1{margin:0}
-.user-own{margin:0 0 18px;padding:11px 16px;border-radius:9px;background:#eef2f0;font-size:13.5px;color:#52635a}
-.user-info{padding:8px 22px 16px}
-.detail-card.user-info dl>div{min-height:0;margin:0;padding:9px 0}
-.detail-card.user-info dt,.detail-card.user-info dd{margin-top:0;margin-bottom:0}
-.user-info .access-mail{padding:12px 0}
-.user-info .access-mail .btn.full{width:auto}
+.fiche-info .access-mail{padding:12px 0}
+.fiche-info .access-mail .btn.full{width:auto}
 .actions-menu-panel .access-mail{max-width:300px;margin:4px 0;padding:8px 4px;border-top:1px solid var(--line);font-size:13px}
 .actions-menu-panel .access-mail h4{margin:0 0 4px}

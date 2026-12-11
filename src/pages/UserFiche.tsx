@@ -8,6 +8,7 @@ import { Badge, CopyId, Notice, formatDate } from '../ui/components';
 import { ConservationSelfAssignmentDialog, conservationSelfOption } from '../ui/ConservationSelfAssignment';
 import { ExtractionReviewSelfAssignmentDialog, extractionReviewSelfOption } from '../ui/ExtractionReviewSelfAssignment';
 import { ExtractionSelfAssignmentDialog, extractionSelfOption } from '../ui/ExtractionSelfAssignment';
+import { FicheHead } from '../ui/FicheHead';
 import { Fold } from '../ui/Fold';
 import { UserScopeDialog } from '../ui/IdentityScopeActions';
 import { EntityName } from '../ui/names';
@@ -35,7 +36,7 @@ function AccountInfo({ user, children }: { user: User; children?: React.ReactNod
     ];
     if (user.authNotBefore) rows.push(['Accès coupés le', formatDate(user.authNotBefore)]);
     return <Fold title="Informations du compte" hint="type, rattachement, identifiants">
-        <div className="panel detail-card user-info">
+        <div className="panel detail-card fiche-info">
             <dl>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || '—'}</dd></div>)}</dl>
             {children}
             <details className="detail-technical"><summary>Identifiant technique</summary><CopyId value={user.id} /></details>
@@ -61,18 +62,14 @@ export function UserFiche({ user, onChanged }: { user: User; onChanged: () => vo
     const mail = person && <AccessMailPanel userId={user.id} email={user.email} canSend={editable} />;
     const choose = (next: Open, closeMenu: () => void) => () => { closeMenu(); setOpen(next); };
     return <>
-        <button type="button" className="back-link" onClick={() => navigate('/app/users')}>← Retour aux utilisateurs</button>
-        <div className="page-head user-head">
-            <span className="user-avatar" aria-hidden="true">{initials(name)}</span>
-            <div className="user-identity">
-                <div className="user-title"><h1>{name}</h1><Badge value={user.status} /><Badge value={user.scope} /></div>
-                <p>
-                    {user.email ?? 'Adresse non renseignée'}
-                    {user.institutionId && <> · <EntityName kind="institutions" id={user.institutionId} /></>}
-                    {user.departmentId && <> / <EntityName kind="departments" id={user.departmentId} /></>}
-                </p>
-            </div>
-            <div className="page-actions">
+        <FicheHead back={{ label: '← Retour aux utilisateurs', to: '/app/users' }} round mark={initials(name)} title={name}
+            badges={<><Badge value={user.status} /><Badge value={user.scope} /></>}
+            subline={<>
+                {user.email ?? 'Adresse non renseignée'}
+                {user.institutionId && <> · <EntityName kind="institutions" id={user.institutionId} /></>}
+                {user.departmentId && <> / <EntityName kind="departments" id={user.departmentId} /></>}
+            </>}
+            actions={<>
                 <button type="button" className="btn secondary" onClick={() => navigate('/app/profile?user=' + user.id)}>
                     Voir ce que ce compte peut faire
                 </button>
@@ -87,9 +84,10 @@ export function UserFiche({ user, onChanged }: { user: User; onChanged: () => vo
                     </button>
                     {mail}
                 </>}</ActionsMenu>}
-            </div>
-        </div>
-        {own && <p className="user-own">C’est votre compte : seul un autre administrateur peut modifier son identité ou son statut.</p>}
+            </>} />
+        {own && <p className="fiche-note">
+            C’est votre compte : seul un autre administrateur peut modifier son identité ou son statut.
+        </p>}
         {!own && !editable && <Notice>Modification indisponible pour votre compte, cette ressource ou son état.</Notice>}
         <AccountRoles user={user} actions={<>
             {mayAssign && <button type="button" className="btn small primary" onClick={() => setOpen('assign')}>

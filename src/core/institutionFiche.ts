@@ -112,3 +112,35 @@ export function ficheCompleteness(view: Pick<InstitutionFicheView, 'input'> | nu
 export function ficheDisplay(field: FicheField, value: string): string {
     return field.kind === 'status' ? FICHE_STATUS_LABELS[value] ?? value : field.kind === 'detail' ? FICHE_DETAIL_LABELS[value] ?? value : value;
 }
+
+/** Une fiche jamais enregistrée n'a que le pays du système, proposé par défaut : ce n'est pas une zone saisie. */
+export const ficheStarted = (view: Pick<InstitutionFicheView, 'updatedAt'>): boolean => view.updatedAt !== null;
+
+/** L'avancement affiché : zéro tant que la fiche n'a jamais été enregistrée. */
+export function ficheProgress(view: Pick<InstitutionFicheView, 'input' | 'updatedAt'>): { done: number; total: number } {
+    const { done, total } = ficheCompleteness(view);
+    return { done: ficheStarted(view) ? done : 0, total };
+}
+
+/** Les trois informations que la fiche exige pour passer à « Validée », et lesquelles sont déjà là. */
+export function ficheValidationChecks(form: FicheForm): Array<{ label: string; done: boolean }> {
+    const required: Array<[string, string]> = [
+        ['Identifiant du service (ISIL)', form.identifiantService], ['Adresse', form.adresse], ['Horaires d’ouverture', form.horaires]
+    ];
+    return required.map(([label, value]) => ({ label, done: value.trim() !== '' }));
+}
+
+/** Une rubrique de la fiche : ses zones renseignées (avec leur texte) et le nom de celles qui restent à renseigner. */
+export interface FicheGroupRows { title: string; filled: Array<{ label: string; text: string }>; empty: string[] }
+
+/** Les rubriques dans l'ordre de la norme ; la tutelle ouvre l'identification. */
+export function ficheGroupRows(view: InstitutionFicheView): FicheGroupRows[] {
+    const form = ficheFormOf(view), started = ficheStarted(view);
+    return FICHE_GROUPS.map((group, index) => {
+        const rows = [
+            ...(index === 0 ? [{ label: 'Tutelle', text: view.tutelleNom ?? '' }] : []),
+            ...group.fields.map(field => ({ label: field.label, text: started ? ficheDisplay(field, form[field.key]).trim() : '' }))
+        ];
+        return { title: group.title, filled: rows.filter(row => row.text), empty: rows.filter(row => !row.text).map(row => row.label) };
+    });
+}

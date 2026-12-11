@@ -22,13 +22,7 @@
 .relation-form-actions{display:flex;justify-content:flex-end;gap:8px}
 .relation-problems{margin:0;padding:8px 12px 8px 28px;border-radius:8px;background:#fde3e0;color:#7a1f16;font-size:13px}
 
-.institution-fiche .fiche-progress{margin:0 0 10px;font-size:13px;color:#5d7176}
-.fiche-list{display:grid;gap:10px;margin:0}
-.fiche-list>div{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:12px;align-items:start}
-.fiche-list dt{font-size:13px;font-weight:600;color:#33494d}
-.fiche-list dd{margin:0;font-size:13.5px}
-.fiche-text{white-space:pre-wrap;overflow-wrap:anywhere}
-@media (max-width:640px){.fiche-list>div{grid-template-columns:1fr;gap:2px}}
+/* La fiche du service d'archives : voir ui/InstitutionFiche.css */
 
 /* Repeated descriptive metadata and preservation evidence. */
 .archive-enrichment,.archive-enrichment fieldset{min-inline-size:0;max-width:100%;border:1px solid #dfe7e4;border-radius:8px;padding:14px;margin:0}

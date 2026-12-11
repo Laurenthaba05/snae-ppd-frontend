@@ -1,0 +1,18 @@
+1	· Rattaché à
+2	← Retour aux départements
+3	← Retour aux institutions
+4	← Retour aux rôles
+5	Avancement de la fiche
+6	Fiche pas encore commencée.
+7	Informations techniques
+8	Les informations exigées pour valider la fiche sont là. Choisissez l’état « Validée » dans la fiche.
+9	Modification indisponible : droits insuffisants ou institution archivée.
+10	Modification indisponible : droits insuffisants, ressource archivée ou protégée.
+11	Non renseignées
+12	Pour valider la fiche, il manque {n} informations
+13	Pour valider la fiche, il manque une information
+14	rien de renseigné · {n} zones
+15	Tutelle :
+16	Tutelle non renseignée
+17	version, identifiant
+18	Zones à renseigner

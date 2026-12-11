@@ -162,7 +162,6 @@ pages/Classification.tsx	9	0
 pages/Consultations.tsx	34	0
 pages/Dashboard.tsx	54	0
 pages/DesignPreview.tsx	28	0
-pages/Detail.tsx	9	1
 pages/Digitization.tsx	65	0
 pages/EntityForm.tsx	14	1
 pages/Governance.tsx	7	0
@@ -280,7 +279,7 @@ ui/IiifViewer.tsx	14	0
 ui/IngestionHistory.tsx	16	0
 ui/Institutional.tsx	1	0
 ui/InstitutionChoice.tsx	6	0
-ui/InstitutionFiche.tsx	15	0
+ui/InstitutionFiche.tsx	14	0
 ui/InstitutionImport.tsx	23	0
 ui/IntakeExchange.tsx	51	0
 ui/IntakeLinkPicker.tsx	3	0

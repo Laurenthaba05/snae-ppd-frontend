@@ -1,0 +1,18 @@
+1	· Attached to
+2	← Back to departments
+3	← Back to institutions
+4	← Back to roles
+5	Record progress
+6	Record not started yet.
+7	Technical information
+8	The information required to validate the record is there. Choose the state “Validated” in the record.
+9	Editing unavailable: insufficient rights or institution archived.
+10	Editing unavailable: insufficient rights, resource archived or protected.
+11	Not filled in
+12	To validate the record, {1} items are missing
+13	To validate the record, one item is missing
+14	nothing filled in · {1} areas
+15	Supervision:
+16	Supervision not filled in
+17	version, identifier
+18	Areas to fill in
