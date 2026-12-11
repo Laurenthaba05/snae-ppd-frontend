@@ -1,0 +1,145 @@
+1	a accepté le classement proposé
+2	a ajouté le fichier « {n} »
+3	a ajouté un fichier
+4	a ajouté un lien avec un autre document
+5	a ajouté un texte dans une autre langue
+6	a ajouté une personne ou un organisme lié
+7	a ajouté une zone noircie
+8	a annulé l’envoi d’un fichier
+9	a annulé l’envoi du fichier « {n} »
+10	a annulé l’événement « {n} »
+11	a annulé la lecture d’un texte
+12	a annulé la lecture du texte de « {n} »
+13	a annulé la proposition de décision
+14	a annulé la saisie du document
+15	a annulé le circuit « {n} »
+16	a annulé un circuit
+17	a annulé un événement
+18	a appliqué un délai de communicabilité
+19	a approuvé l’accès public au document
+20	a associé un événement historique
+21	a associé un lieu
+22	a associé un sujet
+23	a classé le document
+24	a clos le document
+25	a clos le dossier
+26	a commencé l’envoi d’un fichier
+27	a commencé l’envoi du fichier « {n} »
+28	a consulté l’échéance de conservation
+29	a consulté la déclaration PDF/A d’un fichier
+30	a consulté la déclaration PDF/A du fichier « {n} »
+31	a consulté le contrôle d’un fichier
+32	a consulté le contrôle du fichier « {n} »
+33	a consulté le gel légal « {n} »
+34	a consulté les conditions d’exécution
+35	a consulté les envois de fichiers
+36	a consulté un envoi de fichier
+37	a consulté un gel légal
+38	a contrôlé la conformité PDF/A d’un fichier
+39	a contrôlé la conformité PDF/A du fichier « {n} »
+40	a corrigé la saisie
+41	a créé le document
+42	a créé le document à partir d’un lot de numérisation
+43	a créé le dossier
+44	a déclaré l’événement « {n} »
+45	a déclaré un événement
+46	a déclaré une signature
+47	a délivré au public le fichier « {n} »
+48	a délivré un fichier au public
+49	a demandé la lecture du texte d’un fichier
+50	a demandé la lecture du texte de « {n} »
+51	a demandé le téléchargement d’un fichier
+52	a demandé le téléchargement du fichier « {n} »
+53	a demandé un nouvel examen
+54	a détruit le contenu du document
+55	a écarté le texte reconnu de « {n} »
+56	a écarté un texte reconnu
+57	a effectué l’action {n}
+58	a enregistré le texte reconnu de « {n} »
+59	a enregistré un statut juridique
+60	a enregistré un texte reconnu
+61	a exécuté la décision de fin de conservation
+62	a exporté la description technique (PREMIS)
+63	a exporté le paquet de préservation
+64	a fait avancer le circuit « {n} »
+65	a fait avancer un circuit
+66	a fait passer le document aux archives intermédiaires
+67	a horodaté la version {n}
+68	a horodaté une version
+69	a identifié le format d’un fichier
+70	a identifié le format du fichier « {n} »
+71	a indiqué la forme du document
+72	a lancé le circuit « {n} »
+73	a lancé un circuit
+74	a levé le gel légal « {n} »
+75	a levé un gel légal
+76	a levé une restriction d’accès
+77	a mis à jour automatiquement l’échéance de conservation
+78	a mis à jour l’échéance de conservation
+79	a modifié la description
+80	a modifié les informations de la fiche
+81	a modifié les métadonnées
+82	a modifié un lien avec un autre document
+83	a modifié une personne ou un organisme lié
+84	a ouvert la version {n}
+85	a ouvert une version
+86	a placé le document en conservation définitive
+87	a planifié automatiquement l’échéance de conservation
+88	a planifié l’échéance de conservation
+89	a planifié les échéances à partir de l’événement « {n} »
+90	a planifié les échéances d’un événement
+91	a posé le gel légal « {n} »
+92	a posé un gel légal
+93	a posé une restriction d’accès
+94	a pris en charge l’étape « {n} »
+95	a pris en charge une étape
+96	a proposé la décision de fin de conservation
+97	a publié le document
+98	a redemandé l’annulation d’un envoi
+99	a redemandé la validation d’un fichier
+100	a redemandé un scellement déjà fait
+101	a refusé la décision proposée
+102	a relevé les caractéristiques d’une image
+103	a relevé les caractéristiques de l’image « {n} »
+104	a relu le texte lu dans « {n} »
+105	a relu un texte lu dans un fichier
+106	a remplacé le fichier « {n} »
+107	a remplacé un fichier
+108	a répondu à la proposition de type de document
+109	a repris l’envoi d’un fichier
+110	a rétabli le texte reconnu de « {n} »
+111	a rétabli un texte reconnu
+112	a retiré la publication
+113	a retiré le délai de communicabilité
+114	a retiré un lien avec un autre document
+115	a retiré une échéance de conservation
+116	a retiré une personne ou un organisme lié
+117	a retiré une signature
+118	a retiré une zone noircie
+119	a scellé la version {n}
+120	a scellé une version
+121	a suspendu ou repris l’échéance à cause d’un gel légal
+122	a terminé l’étape « {n} »
+123	a terminé le circuit « {n} »
+124	a terminé un circuit
+125	a terminé une étape
+126	a transféré le document aux archives
+127	a validé la concordance entre le papier et le numérique
+128	a validé la décision de fin de conservation
+129	a validé le fichier « {n} »
+130	a validé le texte reconnu de « {n} »
+131	a validé un fichier
+132	a validé un texte reconnu
+133	a vérifié les signatures
+134	Accès et diffusion
+135	Le système
+136	Montrer aussi les consultations et les étapes techniques
+137	Rubriques de l’historique
+138	Un agent
+139	Voir les actions plus anciennes
+140	Aujourd’hui
+141	Hier
+142	Tout
+143	Fiche
+144	Fait en partie
+145	Rubrique « {n} »

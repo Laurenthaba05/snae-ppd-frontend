@@ -1,0 +1,27 @@
+/* L'onglet « Historique » : des rubriques, puis les actions en phrases, jour par jour */
+.history{padding:16px 20px}
+.history-themes{display:flex;flex-wrap:wrap;gap:6px}
+.history-themes button{border:1px solid #cad7cd;border-radius:999px;background:#fff;padding:5px 14px;font:inherit;font-size:13px;color:#31465d;cursor:pointer}
+.history-themes button:hover{background:#edf3ee}
+.history-themes button[aria-pressed="true"]{background:#1d6b4a;border-color:#1d6b4a;color:#fff}
+.history-routine{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:#65746f}
+.history-routine input{width:auto;margin:0}
+.history h4{margin:18px 0 4px;font-size:13px;font-weight:600;color:#31465d}
+.history ul{list-style:none;margin:0;padding:0}
+.history li{display:grid;grid-template-columns:44px 18px minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 0;border-top:1px solid #eaefec;font-size:14px;line-height:1.5}
+.history li time{font-size:12.5px;color:#65746f;padding-top:1px}
+.history li>svg{margin-top:2px;color:#65746f}
+.history li.refused>svg,.history-outcome{color:#b3261e}
+.history-what{overflow-wrap:anywhere;color:#25344b}
+.history-what small{display:block;font-size:12.5px;color:#65746f}
+.history-detail{border:0;background:none;padding:0 2px;font:inherit;font-size:12.5px;color:#1f5f99;cursor:pointer}
+.history-detail:hover{text-decoration:underline}
+.history-more{display:flex;justify-content:center;margin-top:12px}
+.history>.empty,.history>.busy{margin-top:12px}
+/* Sur un téléphone, la phrase prend la largeur : « Détail » passe dessous et l'icône s'efface */
+@media (max-width:560px){
+    .history{padding:12px 14px}
+    .history li{grid-template-columns:40px minmax(0,1fr);gap:2px 10px}
+    .history li>svg{display:none}
+    .history-detail{grid-column:2;justify-self:start}
+}

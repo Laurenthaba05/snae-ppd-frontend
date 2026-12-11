@@ -1009,7 +1009,8 @@ export const journeys: Journey[] = [
     "support": "existant",
     "api": [
       "GET /api/v1/audit/events",
-      "GET /api/v1/audit/objects/{objectType}/{objectId}/events"
+      "GET /api/v1/audit/objects/{objectType}/{objectId}/events",
+      "GET /api/v1/audit/records/{recordType}/{recordId}/history"
     ],
     "source": "pages/Audit.tsx · AuditController.kt",
     "result": "Lecture auditée ; l’audit statique ne prouve pas une inaltérabilité certifiée."

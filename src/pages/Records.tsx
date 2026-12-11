@@ -17,11 +17,11 @@ import { Icon } from '../ui/icons';
 import { KeywordsPanel } from '../ui/Vocabularies';
 import { RecordForm } from './RecordForm';
 import { AddDocumentDialog } from '../ui/AddDocumentDialog';
-import { AuditEventsTable, AuditDetailDialog } from './Audit';
+import { RecordHistory } from '../ui/RecordHistory';
 import { DocumentAccess } from '../ui/DocumentAccess';
 import { WorkflowPanel } from '../ui/DocumentWorkflow';
 import { can } from '../core/policy';
-import type { RecordCatalog, RecordDocument, Dossier, Page, AuditEvent } from '../core/types';
+import type { RecordCatalog, RecordDocument, Dossier, Page } from '../core/types';
 import { ReclassifyDialog, classificationEditable } from '../ui/DocumentClassification';
 import { ClassificationSuggestionsPanel } from '../ui/ClassificationSuggestions';
 import { DocumentTypeName, ClassificationName, DossierLink } from '../ui/RecordInfo';
@@ -86,26 +86,6 @@ export function RecordCatalogPage({ kind }: {
             ? <AddDocumentDialog onClose={closeCreate} onChanged={q.refresh} paper={paper ? {} : undefined}/>
             : <RecordForm onClose={closeCreate} onCreated={() => { q.refresh(); closeCreate(); }}/>)}</>;
 }
-
-function AuditPanel({ objectType, objectId }: {
-    objectType: string;
-    objectId: string;
-}) {
-    const { me, audit, epoch } = useSession();
-    const [page, setPage] = useState(0);
-    const [selected, setSelected] = useState<AuditEvent | null>(null);
-    const size = 20;
-    const canRead = can(me, 'AUDIT_READ', {});
-    const q = useResource(s => audit!.objectEvents(objectType, objectId, page, size, s), 'object-audit:' + objectType + objectId + page + epoch);
-    if (!canRead)
-        return null;
-    const rows = q.data?.items ?? [];
-    return <section className="panel"><div className="section-heading"><h3>Journal</h3></div>
-        {q.loading ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh}/> : rows.length ? <><AuditEventsTable rows={rows} onSelect={setSelected}/><Pagination page={page} hasMore={q.data!.hasMore} count={rows.length} onChange={setPage}/></> : <Empty title="Aucun événement journalisé" icon="clock"/>}
-        {selected && <AuditDetailDialog event={selected} onClose={() => setSelected(null)}/>}
-    </section>;
-}
-
 
 export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;}) {
     const { me, records, epoch } = useSession();
@@ -187,7 +167,7 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
               ark:allowed('DISSEMINATION_READ')||allowed('DISSEMINATION_MANAGE'), arkManage:allowed('DISSEMINATION_MANAGE'),
               premis:allowed('PRESERVATION_EVENT_READ'), premisManage:allowed('PRESERVATION_EVENT_MANAGE'),
               packages:allowed('PRESERVATION_PACKAGE_EXPORT')}}/>}
-      {current==='history'&&allowed('AUDIT_READ',true)&&<AuditPanel objectType={isDocument?'DOCUMENT':'DOSSIER'} objectId={id}/>}
+      {current==='history'&&allowed('AUDIT_READ',true)&&<RecordHistory key={id} recordType={isDocument?'DOCUMENT':'DOSSIER'} recordId={id}/>}
       </section>
       {creatingChild&&<RecordForm parent={e as Dossier} onClose={()=>setCreatingChild(false)} onCreated={data=>{setCreatingChild(false);navigate('/app/dossiers/'+data.id);}}/>}
       {reclassifying&&<ReclassifyDialog documentId={id} institutionId={e.institutionId} currentNodeId={isDocument?(e as RecordDocument).classificationNodeId:null} onClose={()=>setReclassifying(false)} onSuccess={q.refresh}/>}

@@ -527,6 +527,16 @@ export interface AuditEvent {
     previousHash: string | null;
     eventHash: string;
 }
+/** Les rubriques de l'historique d'une fiche : les mêmes mots que ses onglets. */
+export type HistoryTheme = 'RECORD' | 'FILES' | 'PROCESSING' | 'ACCESS' | 'RETENTION';
+export type HistoryRecordType = 'DOCUMENT' | 'DOSSIER';
+/** Un événement du journal, avec de quoi l'écrire en clair : l'auteur et ce qui est concerné (fichier, étape, gel…). */
+export interface RecordHistoryEntry {
+    event: AuditEvent;
+    theme: HistoryTheme;
+    actorName: string | null;
+    subject: string | null;
+}
 export interface QualifiedTimestamp {
     id: string;
     versionId: string;
