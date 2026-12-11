@@ -1407,6 +1407,9 @@ export interface WorkflowTask {
     stepLabel?: string | null;
     roleName?: string | null;
     assignedUserName?: string | null;
+    /** Étape qui attend : puis-je la prendre, et quelqu'un tient-il le rôle ? (absents d'un serveur plus ancien) */
+    claimable?: boolean | null;
+    roleHasHolder?: boolean | null;
 }
 /** Ce que la personne qui traite une tâche peut faire ensuite (indicatif : le serveur revérifie à la fin). */
 export interface WorkflowActionOption { transitionCode: string; label: string; enabled: boolean; blockedReason: string | null }

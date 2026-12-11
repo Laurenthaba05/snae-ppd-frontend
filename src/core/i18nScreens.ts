@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 10187 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 10192 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -1372,6 +1372,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Aucun coché : tout format d’image est accepté.": "None ticked: any image format is accepted.",
     "Aucun coché : tout mode est accepté.": "None ticked: any mode is accepted.",
     "Aucun code de transition inventé par le frontend": "No transition code invented by the frontend",
+    "Aucun compte actif n’a ce rôle : l’étape ne peut pas avancer. Demandez à un administrateur de l’attribuer.": "No active account holds this role: the step cannot move forward. Ask an administrator to assign it.",
     "Aucun compte ne sera créé tant qu’il reste une erreur. Corrigez le fichier, puis déposez-le de nouveau.": "No account will be created while an error remains. Correct the file, then drop it again.",
     "Aucun constat ni mouvement enregistré.": "No finding or movement recorded.",
     "Aucun contact.": "No contact.",
@@ -4107,6 +4108,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "elle attend d’être prise en charge": "it is waiting to be taken over",
     "Elle attend la validation d’une personne habilitée.": "It is waiting for validation by an authorised person.",
     "Elle attend son exécution par une personne habilitée.": "It is waiting to be carried out by an authorised person.",
+    "Elle demande un rôle que vous n’avez pas, ou elle a changé entre-temps : actualisez la page.": "It requires a role you do not hold, or it has changed in the meantime: refresh the page.",
     "Elle est choisie ici et ne vient jamais du fichier ; vous pourrez la modifier notice par notice.": "It is chosen here and never comes from the file; you can change it record by record.",
     "Elle reçoit ses propres fichiers ; les versions précédentes restent consultables.": "It gets its own files; previous versions remain available.",
     "Elle s’applique aux créations. Les notices existantes conservent leur confidentialité, qui ne vient jamais du fichier.": "It applies to creations. Existing records keep their confidentiality, which never comes from the file.",
@@ -10129,6 +10131,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "votre compte": "your account",
     "Votre compte est rattaché à cette institution : l’origine ne peut être qu’elle.": "Your account is attached to this institution: the origin can only be this one.",
     "Votre compte ne dispose pas d’une habilitation de traitement des tâches.": "Your account does not have a task processing permission.",
+    "Votre compte ne peut pas prendre cette étape en charge.": "Your account cannot take on this step.",
     "Votre compte ne possède pas l’habilitation d’extraction dans ce périmètre. Le dépôt du PDF reste disponible.": "Your account does not have the extraction permission in this scope. The PDF upload remains available.",
     "Votre demande d’abonnement attend le paiement au guichet.": "Your subscription request is awaiting payment at the counter.",
     "Votre demande est déposée. L’institution qui conserve ce document vous répondra par courriel ; vous suivez l’avancement dans": "Your request is filed. The institution that keeps this document will reply by e-mail; you can follow progress in",
@@ -10161,8 +10164,10 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Vous n’avez pas l’habilitation de corriger la saisie de ce document.": "You do not have permission to correct the entry of this record.",
     "Vous n’avez pas l’habilitation pour ce périmètre. Aucun titre ni extrait n’est affiché.": "You do not have the permission for this scope. No title or excerpt is displayed.",
     "Vous n’avez pas le droit de faire passer ce document (revue de la conservation et proposition de décision).": "You do not have the right to move this document on (preservation review and proposal of a decision).",
+    "Vous n’avez pas le rôle ou le droit nécessaire pour la prendre en charge.": "You do not have the role or the right needed to take it on.",
     "Vous ne pouvez pas créer de projet dans ce périmètre.": "You cannot create a project in this scope.",
     "Vous ne voyez que les documents que vos droits permettent de consulter.": "You only see the documents your rights allow you to consult.",
+    "Vous pouvez aussi annuler le circuit (bouton « Plus »).": "You can also cancel the workflow (“More” button).",
     "Vous pouvez continuer. Il faudra le classer par « Corriger la saisie » avant l’archivage définitif.": "You can continue. It will have to be classified through “Correct the entry” before permanent archiving.",
     "Vous pouvez lire cette proposition ; la décision revient à une personne habilitée à corriger la fiche.": "You can read this suggestion; the decision rests with a person authorised to correct the record.",
     "Vous pouvez lire les documents communicables.": "You can read the communicable documents.",

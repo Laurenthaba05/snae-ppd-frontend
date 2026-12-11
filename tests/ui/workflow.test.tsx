@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { ApiError } from '../../src/core/http';
 import type { WorkflowInstance } from '../../src/core/types';
@@ -71,6 +71,32 @@ it('une prise en charge refusée s’affiche aussi', async () => {
     expect(await screen.findByText('La tâche n’est plus disponible.')).toBeTruthy();
     await new Promise(resolve => setTimeout(resolve, 20));
     expect(unhandled).toEqual([]);
+});
+
+it('une étape qu’on ne peut pas prendre le dit au lieu de proposer un bouton voué au refus', async () => {
+    const waiting = instance().tasks[0]!;
+    fixture.allowed.add('WORKFLOW_CANCEL');
+    fixture.workflow.documentWorkflows.mockResolvedValue([instance({ tasks: [{ ...waiting, claimable: false, roleHasHolder: false }] })]);
+    render(<WorkflowPanel documentId={DOC} />);
+    expect(await screen.findByText(/Aucun compte actif n’a ce rôle/)).toBeTruthy();
+    expect(screen.getByText(/Vous pouvez aussi annuler le circuit/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Prendre en charge' })).toBeNull();
+    cleanup();
+
+    fixture.workflow.documentWorkflows.mockResolvedValue([instance({ tasks: [{ ...waiting, claimable: false, roleHasHolder: true }] })]);
+    render(<WorkflowPanel documentId={DOC} />);
+    expect(await screen.findByText(/Vous n’avez pas le rôle ou le droit nécessaire/)).toBeTruthy();
+    expect(screen.queryByText(/Aucun compte actif/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Prendre en charge' })).toBeNull();
+});
+
+it('un refus masqué en « tâche introuvable » est expliqué en clair', async () => {
+    fixture.workflow.documentWorkflows.mockResolvedValue([instance()]);
+    fixture.workflow.command.mockRejectedValue(new ApiError(404, 'WORKFLOW_TASK_NOT_FOUND', 'Tâche introuvable.'));
+    render(<WorkflowPanel documentId={DOC} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Prendre en charge' }));
+    expect(await screen.findByText('Votre compte ne peut pas prendre cette étape en charge.')).toBeTruthy();
+    expect(screen.queryByText('Tâche introuvable.')).toBeNull();
 });
 
 it('les étapes se lisent par leur nom, avec le rôle responsable ou la personne qui a pris la tâche, jamais par un identifiant', async () => {

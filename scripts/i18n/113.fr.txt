@@ -1,0 +1,5 @@
+1	Aucun compte actif n’a ce rôle : l’étape ne peut pas avancer. Demandez à un administrateur de l’attribuer.
+2	Elle demande un rôle que vous n’avez pas, ou elle a changé entre-temps : actualisez la page.
+3	Votre compte ne peut pas prendre cette étape en charge.
+4	Vous n’avez pas le rôle ou le droit nécessaire pour la prendre en charge.
+5	Vous pouvez aussi annuler le circuit (bouton « Plus »).

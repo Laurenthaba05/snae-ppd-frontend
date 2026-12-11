@@ -1,0 +1,5 @@
+1	No active account holds this role: the step cannot move forward. Ask an administrator to assign it.
+2	It requires a role you do not hold, or it has changed in the meantime: refresh the page.
+3	Your account cannot take on this step.
+4	You do not have the role or the right needed to take it on.
+5	You can also cancel the workflow (“More” button).

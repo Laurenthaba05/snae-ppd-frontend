@@ -32,18 +32,22 @@ function summary(instances: WorkflowInstance[]) {
 interface TaskToDoProps {
     task: WorkflowTask;
     busy: boolean;
+    canCancel: boolean;
     onClaim: () => void;
     onComplete: () => void;
 }
 
 /** L'étape qui attend quelqu'un : qui peut agir, avant quand, et le seul bouton utile. */
-function TaskToDo({ task, busy, onClaim, onComplete }: TaskToDoProps) {
+function TaskToDo({ task, busy, canCancel, onClaim, onComplete }: TaskToDoProps) {
     const { me } = useSession();
     const { scope } = useWorkspace();
     const open = task.status === 'OUVERTE';
     // une étape prise (ou attribuée) n'est faisable que par cette personne : le serveur refuse les autres
     const mine = !task.assignedUserId || task.assignedUserId === me?.user.id;
-    const allowed = mine && can(me, open ? 'WORKFLOW_TASK_CLAIM' : 'WORKFLOW_TASK_COMPLETE', scope);
+    // le serveur dit si cette personne peut prendre l'étape : sinon le bouton ne mènerait qu'à un refus
+    const refused = open && mine && task.claimable === false;
+    const orphan = refused && task.roleHasHolder === false;
+    const allowed = mine && !refused && can(me, open ? 'WORKFLOW_TASK_CLAIM' : 'WORKFLOW_TASK_COMPLETE', scope);
     const late = !!task.dueAt && Date.parse(task.dueAt) < Date.now();
     const due = task.dueAt ? formatDate(task.dueAt) : '';
     return <div className={'circuit-todo' + (late ? ' late' : '')}>
@@ -58,6 +62,10 @@ function TaskToDo({ task, busy, onClaim, onComplete }: TaskToDoProps) {
                     : <span>Prise en charge par <WorkflowPerson task={task}/>. Seule cette personne peut terminer l’étape.</span>)}
                 {open && task.roleName && <> <span>Rôle attendu : <span translate="no">{task.roleName}</span></span></>}
             </p>
+            {refused && <p><strong>{orphan
+                ? 'Aucun compte actif n’a ce rôle : l’étape ne peut pas avancer. Demandez à un administrateur de l’attribuer.'
+                : 'Vous n’avez pas le rôle ou le droit nécessaire pour la prendre en charge.'}</strong>
+                {orphan && canCancel && <> <span>Vous pouvez aussi annuler le circuit (bouton « Plus »).</span></>}</p>}
             {due && <p>{late ? `En retard : à traiter avant le ${due}` : `À traiter avant le ${due}`}</p>}
         </div>
         {allowed && open && <button type="button" className="btn primary" disabled={busy} onClick={onClaim}>Prendre en charge</button>}
@@ -158,6 +166,8 @@ export function WorkflowPanel({ documentId }: { documentId: string }) {
         }
     };
     const missing = actionError instanceof ApiError && actionError.code === 'WORKFLOW_DEFINITION_MISSING';
+    // le serveur masque un refus de droit en « tâche introuvable » : ici, l'étape est sous les yeux
+    const claimRefused = actionError instanceof ApiError && actionError.code === 'WORKFLOW_TASK_NOT_FOUND';
     const startedOn = shown ? formatDay(shown.startedAt) : '';
     const endedOn = shown?.completedAt ? formatDay(shown.completedAt) : '';
     const nothing = !instances.length && !canStart;
@@ -178,11 +188,13 @@ export function WorkflowPanel({ documentId }: { documentId: string }) {
                 ? <Notice tone="warning"><strong>Aucun circuit ne s’applique à ce type de document.</strong> Un circuit actif doit
                     être lié au type du document (page « Circuits de validation », fiche du circuit, rubrique « Types de documents
                     liés »).</Notice>
-                : <ErrorNotice error={actionError}/>)}
+                : claimRefused ? <Notice tone="warning"><strong>Votre compte ne peut pas prendre cette étape en charge.</strong>
+                    {' '}Elle demande un rôle que vous n’avez pas, ou elle a changé entre-temps : actualisez la page.</Notice>
+                    : <ErrorNotice error={actionError}/>)}
             {instancesQ.loading ? <Busy /> : instancesQ.error ? <ErrorNotice error={instancesQ.error} onRetry={instancesQ.refresh}/> : <>
                 {active?.status === 'SUSPENDU' && <Notice tone="warning">Le circuit est suspendu : aucune action pour le moment.</Notice>}
                 {active?.status === 'EN_COURS' && active.tasks.filter(waiting).map(task => <TaskToDo key={task.taskId} task={task}
-                    busy={busy === task.taskId} onClaim={() => claim(task)} onComplete={() => setCompleting(task)}/>)}
+                    busy={busy === task.taskId} canCancel={canCancel} onClaim={() => claim(task)} onComplete={() => setCompleting(task)}/>)}
                 {shown?.status === 'TERMINE' && <p className="circuit-done">
                     {endedOn ? `Circuit terminé le ${endedOn}` : 'Circuit terminé'}</p>}
                 {shown && <><h4>Parcours</h4><WorkflowPath tasks={shown.tasks}/></>}
