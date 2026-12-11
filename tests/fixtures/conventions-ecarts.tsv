@@ -94,7 +94,7 @@ core/mail.ts	9	0
 core/metadataEditor.ts	3	0
 core/metadataTemplates.ts	6	0
 core/movements.ts	20	0
-core/notifications.ts	9	0
+core/notifications.ts	8	0
 core/ocrIndexing.ts	8	0
 core/ocrJobs.ts	1	0
 core/ocrSearch.ts	2	0
@@ -291,7 +291,6 @@ ui/MetadataTemplates.tsx	9	0
 ui/ModuleFinder.tsx	8	0
 ui/names.tsx	7	0
 ui/navigation.ts	1	0
-ui/Notifications.tsx	28	0
 ui/NotificationTarget.tsx	3	0
 ui/OcrIndexingPolicyPanel.tsx	11	0
 ui/OcrJobsPanel.tsx	6	0

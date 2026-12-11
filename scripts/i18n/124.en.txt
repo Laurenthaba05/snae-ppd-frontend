@@ -1,0 +1,17 @@
+1	What you want to receive, in the application and by e-mail.
+2	What awaits your action: tasks, intakes to check, decisions.
+3	This week
+4	Consultation and reading room
+5	In the application
+6	It uses the address of your profile and needs a configured mail server.
+7	The e-mail contains a generic notice, with no document content.
+8	The decisions and tasks themselves remain available in their own screens.
+9	unread
+10	Unread
+11	unread
+12	By e-mail
+13	Older
+14	A declined category no longer puts anything in your inbox.
+15	Intakes and transfers
+16	Other notifications
+17	Unknown date

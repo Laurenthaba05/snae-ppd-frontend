@@ -1,0 +1,17 @@
+1	Ce que vous souhaitez recevoir, dans l’application et par courriel.
+2	Ce qui attend votre action : tâches, versements à contrôler, décisions.
+3	Cette semaine
+4	Consultation et salle de lecture
+5	Dans l’application
+6	Il utilise l’adresse de votre profil et nécessite un serveur de courrier configuré.
+7	Le courriel contient un avis générique, sans contenu documentaire.
+8	Les décisions et les tâches elles-mêmes restent consultables dans leurs écrans.
+9	non lue
+10	Non lue
+11	non lues
+12	Par courriel
+13	Plus ancien
+14	Une catégorie refusée ne dépose plus rien dans votre boîte.
+15	Versements et transferts
+16	Autres notifications
+17	Date inconnue

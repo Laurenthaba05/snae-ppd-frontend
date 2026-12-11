@@ -65,6 +65,63 @@ export const CATEGORY_HINTS: Record<string, string> = {
 };
 export const categoryLabel = (category: string): string => CATEGORY_LABELS[category] ?? 'Notification';
 
+/** Un domaine regroupe des catégories : il donne leur repère (icône, teinte) dans la boîte et leur place dans les préférences. */
+export interface NotificationDomain { key: string; label: string; icon: string; categories: readonly string[] }
+
+export const NOTIFICATION_DOMAINS: readonly NotificationDomain[] = [
+    { key: 'intake', label: 'Versements et transferts', icon: 'inbox',
+        categories: ['INTAKE_SUBMITTED', 'INTAKE_DECISION', 'TRANSFER_SUBMITTED', 'TRANSFER_RECEIVED', 'TRANSFER_TO_EXECUTE'] },
+    { key: 'workflow', label: 'Validation', icon: 'check', categories: ['WORKFLOW_TASK'] },
+    { key: 'elimination', label: 'Élimination', icon: 'trash',
+        categories: ['ELIMINATION_SUBMITTED', 'ELIMINATION_DECIDED', 'ELIMINATION_TO_EXECUTE'] },
+    { key: 'retention', label: 'Conservation', icon: 'hourglass', categories: ['DEADLINE_APPROACHING', 'RISK_FOLLOW_UP'] },
+    { key: 'consultation', label: 'Consultation et salle de lecture', icon: 'book',
+        categories: ['ACCESS_REQUESTED', 'READING_ROOM_RESERVATION', 'READING_ROOM_SLIP', 'READING_ROOM_REPRODUCTION'] },
+    { key: 'physical', label: 'Archives physiques', icon: 'box',
+        categories: ['PHYSICAL_EXIT_TO_AUTHORIZE', 'PHYSICAL_EXIT_DECIDED', 'PHYSICAL_EXIT_TO_HANDLE', 'PHYSICAL_EXIT_OVERDUE'] },
+    { key: 'heritage', label: 'Patrimoine', icon: 'landmark', categories: ['EXIT_TO_EXAMINE', 'EXIT_TO_DECIDE', 'EXIT_TO_EXECUTE'] },
+    { key: 'system', label: 'Système', icon: 'mail', categories: ['MAIL_DELIVERY_FAILED'] }
+];
+const OTHER_DOMAIN: NotificationDomain = { key: 'other', label: 'Autres notifications', icon: 'bell', categories: [] };
+
+/** Le domaine d'une catégorie ; une catégorie que l'on ne connaît pas va dans « Autres notifications ». */
+export const domainOf = (category: string): NotificationDomain =>
+    NOTIFICATION_DOMAINS.find(domain => domain.categories.includes(category)) ?? OTHER_DOMAIN;
+
+export interface PreferenceGroup { domain: NotificationDomain; items: NotificationPreference[] }
+
+/** Les préférences rangées par domaine, dans l'ordre des domaines ; seules les catégories que le serveur propose y figurent. */
+export function groupPreferences(preferences: readonly NotificationPreference[]): PreferenceGroup[] {
+    const groups: PreferenceGroup[] = [];
+    for (const domain of [...NOTIFICATION_DOMAINS, OTHER_DOMAIN]) {
+        const items = preferences.filter(preference => domainOf(preference.category) === domain);
+        if (items.length) groups.push({ domain, items });
+    }
+    return groups;
+}
+
+/** Le jour d'une notification : « Aujourd'hui », « Hier », « Cette semaine » (moins de sept jours), « Plus ancien ». */
+export function dayLabel(iso: string, now: number = Date.now()): string {
+    const at = new Date(iso);
+    if (Number.isNaN(at.getTime())) return 'Date inconnue';
+    const startOf = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+    const days = Math.round((startOf(new Date(now)) - startOf(at)) / 86_400_000);
+    return days <= 0 ? 'Aujourd’hui' : days === 1 ? 'Hier' : days < 7 ? 'Cette semaine' : 'Plus ancien';
+}
+
+export interface DayGroup<T> { label: string; items: T[] }
+
+/** Les notifications rangées par jour, sans changer leur ordre : deux notifications voisines du même jour vont ensemble. */
+export function groupByDay<T extends { createdAt: string }>(items: readonly T[], now: number = Date.now()): Array<DayGroup<T>> {
+    const groups: Array<DayGroup<T>> = [];
+    for (const item of items) {
+        const label = dayLabel(item.createdAt, now);
+        const last = groups[groups.length - 1];
+        if (last?.label === label) last.items.push(item); else groups.push({ label, items: [item] });
+    }
+    return groups;
+}
+
 /** La page où se traite la notification ; `null` quand on ne sait pas où elle mène (elle reste lisible). */
 export function notificationPath(objectType: string | null, objectId: string | null): string | null {
     if (!objectType || !objectId) return null;
@@ -75,7 +132,8 @@ export function notificationPath(objectType: string | null, objectId: string | n
     if (objectType === 'DOCUMENT') return `/app/documents/${objectId}`;
     if (objectType === 'DOSSIER') return `/app/dossiers/${objectId}`;
     if (objectType === 'ENTREE_ARCHIVISTIQUE') return `/app/versements?entree=${encodeURIComponent(objectId)}`;
-    // les bordereaux d'élimination et de versement se traitent sur la page des éliminations ; les demandes d'accès dans les consultations
+    // les bordereaux d'élimination et de versement se traitent sur la page des éliminations ;
+    // les demandes d'accès, dans les consultations
     if (objectType === 'BORDEREAU_ELIMINATION') return `/app/eliminations?bordereau=${encodeURIComponent(objectId)}`;
     if (objectType === 'TRANSFERT_ARCHIVES') return `/app/eliminations?transfert=${encodeURIComponent(objectId)}`;
     if (objectType === 'DEMANDE_ACCES_PORTAIL') return `/app/consultations?tab=portail&demande=${encodeURIComponent(objectId)}`;
@@ -86,7 +144,10 @@ export function notificationPath(objectType: string | null, objectId: string | n
     return null;
 }
 
-/** « il y a 5 min », « il y a 3 h », « hier », « il y a 4 j », puis la date. Une date future ou illisible s'écrit « à l’instant » ou « date inconnue ». */
+/**
+ * « il y a 5 min », « il y a 3 h », « hier », « il y a 4 j », puis la date.
+ * Une date future ou illisible s'écrit « à l’instant » ou « date inconnue ».
+ */
 export function relativeTime(iso: string, now: number = Date.now()): string {
     const at = Date.parse(iso);
     if (Number.isNaN(at)) return 'date inconnue';

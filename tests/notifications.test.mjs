@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CATEGORY_LABELS, bellLabel, categoryLabel, notificationPath, relativeTime, unreadBadge } from '../.test-build/notifications.js';
+import {
+    CATEGORY_LABELS, NOTIFICATION_DOMAINS, bellLabel, categoryLabel, dayLabel, domainOf, groupByDay, groupPreferences, notificationPath, relativeTime,
+    unreadBadge
+} from '../.test-build/notifications.js';
 
 const NOW = Date.parse('2026-10-10T12:00:00Z');
 const ago = seconds => new Date(NOW - seconds * 1000).toISOString();
@@ -62,4 +65,49 @@ test('Les nouveaux avis de salle et de courrier ouvrent leur cible précise', ()
     const id='00000000-0000-4000-8000-000000000001';
     for(const [kind,parameter] of [['READING_ROOM_RESERVATION','reservation'],['COMMUNICATION_SLIP','bulletin'],['REPRODUCTION_ORDER','reproduction'],['MAIL_DELIVERY','courrier']])
         assert.equal(notificationPath(kind,id), `/app/notifications?${parameter}=${id}`);
+});
+
+// 10 octobre 2026, midi, heure locale : « il y a N jours » se compte en jours civils, pas en heures
+const MIDI = new Date(2026, 9, 10, 12, 0, 0).getTime();
+const jour = (daysAgo, hour = 9) => new Date(2026, 9, 10 - daysAgo, hour, 0, 0).toISOString();
+
+test('Le jour d’une notification se dit en jours civils : aujourd’hui, hier, cette semaine, plus ancien', () => {
+    assert.equal(dayLabel(jour(0, 8), MIDI), 'Aujourd’hui');
+    assert.equal(dayLabel(jour(0, 23), MIDI), 'Aujourd’hui');
+    assert.equal(dayLabel(jour(1, 23), MIDI), 'Hier');
+    assert.equal(dayLabel(jour(2), MIDI), 'Cette semaine');
+    assert.equal(dayLabel(jour(6), MIDI), 'Cette semaine');
+    assert.equal(dayLabel(jour(7), MIDI), 'Plus ancien');
+    assert.equal(dayLabel(jour(60), MIDI), 'Plus ancien');
+    assert.equal(dayLabel('pas une date', MIDI), 'Date inconnue');
+});
+
+test('Les notifications se rangent par jour sans changer leur ordre', () => {
+    const items = [{ id: 'a', createdAt: jour(0) }, { id: 'b', createdAt: jour(0, 8) }, { id: 'c', createdAt: jour(3) }, { id: 'd', createdAt: jour(3, 7) },
+        { id: 'e', createdAt: jour(30) }];
+    const groups = groupByDay(items, MIDI);
+    assert.deepEqual(groups.map(g => [g.label, g.items.map(i => i.id)]),
+        [['Aujourd’hui', ['a', 'b']], ['Cette semaine', ['c', 'd']], ['Plus ancien', ['e']]]);
+    assert.deepEqual(groupByDay([], MIDI), []);
+});
+
+test('Chaque catégorie connue appartient à un seul domaine, une inconnue va dans « Autres notifications »', () => {
+    const seen = new Set();
+    for (const domain of NOTIFICATION_DOMAINS) for (const code of domain.categories) {
+        assert.ok(!seen.has(code), 'catégorie en double : ' + code);
+        seen.add(code);
+        assert.ok(CATEGORY_LABELS[code], 'sans libellé : ' + code);
+    }
+    for (const code of Object.keys(CATEGORY_LABELS)) assert.ok(seen.has(code), 'sans domaine : ' + code);
+    assert.equal(domainOf('TRANSFER_SUBMITTED').key, 'intake');
+    assert.equal(domainOf('WORKFLOW_TASK').key, 'workflow');
+    assert.equal(domainOf('NOUVELLE').key, 'other');
+});
+
+test('Les préférences se rangent par domaine, dans l’ordre des domaines, sans domaine vide', () => {
+    const groups = groupPreferences([{ category: 'DEADLINE_APPROACHING', enabled: true }, { category: 'TRANSFER_RECEIVED', enabled: false },
+        { category: 'NOUVELLE', enabled: true }, { category: 'INTAKE_SUBMITTED', enabled: true }]);
+    assert.deepEqual(groups.map(g => [g.domain.key, g.items.map(i => i.category)]),
+        [['intake', ['TRANSFER_RECEIVED', 'INTAKE_SUBMITTED']], ['retention', ['DEADLINE_APPROACHING']], ['other', ['NOUVELLE']]]);
+    assert.deepEqual(groupPreferences([]), []);
 });

@@ -20,7 +20,8 @@ const fixture = vi.hoisted(() => {
 vi.mock('../../src/auth/session', () => ({ SessionProvider: ({ children }: { children: React.ReactNode }) => children, useSession: () => fixture.value, useStaffIdentity: () => fixture.value.me }));
 vi.mock('../../src/core/policy', () => ({ can: () => true, canAnywhere: () => true, platform: () => true, subjectTarget: () => ({}), activeGrant: () => true }));
 vi.mock('../../src/ui/StaffAssistant', () => ({ StaffAssistant: () => null }));
-vi.mock('../../src/ui/Notifications', () => ({ NotificationBell: () => null, NotificationsPage: () => null }));
+vi.mock('../../src/ui/Notifications', () => ({ NotificationBell: () => null }));
+vi.mock('../../src/pages/Notifications', () => ({ NotificationsPage: () => null }));
 vi.mock('../../src/ui/ArchiveRecordPicker', () => ({ ArchiveRecordPicker: () => null }));
 vi.mock('../../src/ui/ReferencePicker', () => ({ ReferencePicker: () => null }));
 vi.mock('../../src/ui/InstitutionChoice', () => ({ InstitutionChoice: () => null }));

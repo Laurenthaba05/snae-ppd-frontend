@@ -1,0 +1,54 @@
+/* La page « Mes notifications » : la boîte rangée par jour, une ligne par notification, les préférences par domaine */
+.nx-tabs b{display:inline-block;min-width:20px;margin-left:7px;padding:1px 7px;border-radius:999px;background:#2f5d46;color:#fff;font-size:12px;font-weight:600;text-align:center}
+.nx-day{margin:0;padding:8px 20px;background:#f1f4f2;border-top:1px solid var(--line);font-size:12px;font-weight:600;letter-spacing:.02em;color:#65746f}
+.nx-day-group:first-child .nx-day{border-top:0}
+.nx-rows{margin:0;padding:0;list-style:none}
+.nx-row{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:11px 20px;border-top:1px solid var(--line)}
+.nx-row:hover{background:#fafcfb}
+.nx-row.unread{background:#f4f9f6}
+.nx-row.unread:hover{background:#eef5f1}
+.nx-mark{flex:none;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:#eceff1;color:#44525c}
+.nx-text{flex:1;min-width:220px;display:grid;gap:1px}
+.nx-text p{margin:0;font-size:13px;color:#65746f}
+.nx-title{display:flex;align-items:center;gap:8px}
+.nx-dot{flex:none;width:8px;height:8px;border-radius:50%;background:#2e7047}
+.nx-open{padding:0;border:0;background:none;font:inherit;font-size:14.5px;color:#31465d;text-align:left;cursor:pointer}
+.nx-row.unread .nx-open{font-weight:600;color:#1f3a2c}
+.nx-open::after{content:"";position:absolute;inset:0}
+.nx-open:focus-visible{outline:2px solid #2e7047;outline-offset:2px}
+.nx-actions{position:relative;z-index:1;display:flex;gap:2px;flex:none}
+.nx-act{display:flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:#52635a;cursor:pointer}
+.nx-act:hover{background:#e4ebe7;color:#243b30}
+.nx-meta{flex:none;min-width:150px;text-align:right;font-size:12px;line-height:1.5;color:#7a8984}
+.nx-meta b{display:block;font-weight:400;color:#52635a}
+/* les gestes n'apparaissent qu'au survol ou au clavier ; sans souris, ils restent visibles */
+@media(hover:hover){
+    .nx-actions{opacity:0;transition:opacity .12s}
+    .nx-row:hover .nx-actions,.nx-row:focus-within .nx-actions{opacity:1}
+}
+.nx-mark.tone-intake{background:#e3f1ea;color:#1b4d3a}
+.nx-mark.tone-workflow{background:#ece9fb;color:#3f3590}
+.nx-mark.tone-elimination{background:#fbe9e4;color:#8a3a1d}
+.nx-mark.tone-retention{background:#fff0d6;color:#8a5a00}
+.nx-mark.tone-consultation{background:#e5eef8;color:#1f4f82}
+.nx-mark.tone-physical{background:#efeae0;color:#5a4a22}
+.nx-mark.tone-heritage{background:#f6e6ef;color:#7a2d52}
+/* préférences : un tableau à deux cases par catégorie, rangé par domaine */
+.nx-prefs{display:block}
+.nx-pref-head,.nx-pref-row{display:grid;grid-template-columns:minmax(0,1fr) 110px 110px;gap:10px;align-items:center;padding:9px 20px}
+.nx-pref-head{font-size:12px;font-weight:600;color:#65746f}
+.nx-pref-head span+span{text-align:center}
+.nx-pref-domain{display:flex;align-items:center;gap:8px;margin:0;padding:8px 20px;background:#f1f4f2;border-top:1px solid var(--line);font-size:12.5px;font-weight:600;color:#52635a}
+.nx-pref-row{border-top:1px solid var(--line)}
+.nx-pref-text{display:grid;gap:1px}
+.nx-pref-text strong{font-size:14px;font-weight:600;color:#31465d}
+.nx-pref-text small{font-size:12.5px;color:#65746f}
+.nx-pref-cell{display:flex;justify-content:center}
+.nx-pref-cell input{width:17px;height:17px;accent-color:#2e7047}
+.nx-pref-note{display:grid;gap:2px;margin:0;padding:10px 20px;border-top:1px solid var(--line);font-size:12.5px;color:#65746f}
+@media(max-width:720px){
+    .nx-text{min-width:0;flex-basis:calc(100% - 50px)}
+    .nx-meta{order:3;flex:1;min-width:0;padding-left:50px;text-align:left}
+    .nx-actions{order:4;margin-left:auto}
+    .nx-pref-head,.nx-pref-row{grid-template-columns:minmax(0,1fr) 64px 64px;padding-left:16px;padding-right:16px}
+}
