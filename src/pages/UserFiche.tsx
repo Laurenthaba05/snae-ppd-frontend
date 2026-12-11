@@ -8,7 +8,7 @@ import { Badge, CopyId, Notice, formatDate } from '../ui/components';
 import { ConservationSelfAssignmentDialog, conservationSelfOption } from '../ui/ConservationSelfAssignment';
 import { ExtractionReviewSelfAssignmentDialog, extractionReviewSelfOption } from '../ui/ExtractionReviewSelfAssignment';
 import { ExtractionSelfAssignmentDialog, extractionSelfOption } from '../ui/ExtractionSelfAssignment';
-import { FicheHead } from '../ui/FicheHead';
+import { FicheHead, initials } from '../ui/FicheHead';
 import { Fold } from '../ui/Fold';
 import { UserScopeDialog } from '../ui/IdentityScopeActions';
 import { EntityName } from '../ui/names';
@@ -21,8 +21,6 @@ import { EntityForm } from './EntityForm';
 import './UserFiche.css';
 
 type Open = '' | 'edit' | 'status' | 'tokens' | 'scope' | 'assign' | 'self-conservation' | 'self-extraction' | 'self-review';
-
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word.charAt(0).toUpperCase()).join('');
 
 /** Les renseignements du compte, repliés : on les cherche rarement. */
 function AccountInfo({ user, children }: { user: User; children?: React.ReactNode }) {

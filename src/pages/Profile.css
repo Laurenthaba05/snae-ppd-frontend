@@ -1,0 +1,16 @@
+/* Mon profil : les droits par domaine et la fermeture de session */
+.profile-domains .section-heading p{margin:4px 0 0}
+.domain-list{display:flex;flex-wrap:wrap;gap:8px;padding:2px 22px 18px}
+.domain-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border:1px solid var(--line);border-radius:9px;
+    font-size:13.5px;color:#31465d;background:#fff}
+.domain-chip b{font-size:12.5px;font-weight:600;color:#5d6e7e}
+.domain-more{border-style:dashed;cursor:pointer;color:#52635a}
+.domain-more:hover{background:#fafcfb}
+.profile-technical{padding:16px 22px 18px}
+.profile-technical .stat-grid{margin-bottom:14px}
+.profile-id{margin:0 0 14px;font-size:13.5px;color:#5d6e7e}
+.profile-session{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin-top:14px;
+    padding:14px 20px;border-radius:11px;background:#eef2f0}
+.profile-session>div{flex:1;min-width:260px}
+.profile-session strong{display:block;margin-bottom:3px;font-size:14px;color:#31465d}
+.profile-session p{margin:0;font-size:13px;color:#52635a}

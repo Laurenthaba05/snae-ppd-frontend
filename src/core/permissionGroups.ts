@@ -62,3 +62,20 @@ export const onlyUnassigned = (items: readonly PermissionAttribution[]): Permiss
 
 /** « 3 rôles », « 1 rôle », « aucun rôle » : le texte de l'attribution d'une permission. */
 export const attributionText = (roles: readonly unknown[]): string => roles.length === 0 ? 'Aucun rôle' : roles.length === 1 ? '1 rôle' : `${roles.length} rôles`;
+
+/** Un domaine et le nombre de droits distincts que la personne y détient. */
+export interface DomainCount { domain: string; label: string; count: number }
+
+/** Les droits distincts d'une personne par domaine, le plus fourni d'abord ; un droit hors catalogue va en dernier (« Autres droits »). */
+export function domainCounts(codes: Iterable<string>, catalog: ReadonlyArray<Pick<Permission, 'code' | 'domain'>>): DomainCount[] {
+    const domainOf = new Map(catalog.map(permission => [permission.code, permission.domain]));
+    const held = new Map<string, Set<string>>();
+    for (const code of codes) {
+        const domain = domainOf.get(code) ?? 'AUTRE';
+        held.set(domain, (held.get(domain) ?? new Set<string>()).add(code));
+    }
+    const last = (domain: string) => domain === 'AUTRE' ? 1 : 0;
+    const label = (domain: string) => domain === 'AUTRE' ? 'Autres droits' : domainLabel(domain);
+    return [...held].map(([domain, set]) => ({ domain, label: label(domain), count: set.size }))
+        .sort((a, b) => last(a.domain) - last(b.domain) || b.count - a.count || byFrench(a.label, b.label));
+}

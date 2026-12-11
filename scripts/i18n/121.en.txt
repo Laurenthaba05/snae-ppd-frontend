@@ -1,0 +1,10 @@
+1	← Back to the account record
+2	other domains
+3	server counters, one right per line with its code
+4	in
+5	Technical details
+6	Account identifier:
+7	My rights by domain
+8	My roles
+9	Recheck my rights
+10	Show less

@@ -65,7 +65,7 @@ const roleName = (id: string | null) => id
  * Ce qu'un compte peut faire : ses rôles en cours en premier ; ce qui est retiré ou terminé, et les délégations, restent repliés.
  * `actions` : les gestes d'attribution proposés par la fiche qui affiche la liste.
  */
-export function AccountRoles({ user, actions }: { user: User; actions?: React.ReactNode }) {
+export function AccountRoles({ user, title = 'Rôles', actions }: { user: User; title?: string; actions?: React.ReactNode }) {
     const { api, me, epoch } = useSession();
     const [delegating, setDelegating] = useState<Assignment | null>(null);
     const [revoking, setRevoking] = useState<Revocation | null>(null);
@@ -82,7 +82,7 @@ export function AccountRoles({ user, actions }: { user: User; actions?: React.Re
         onClick={() => setRevoking({ path, version })}>Révoquer</button>;
     return <section className="panel account-roles">
         <div className="section-heading">
-            <h2>Rôles {roles.data && <span className="account-count">{current.length} en cours</span>}</h2>
+            <h2>{title} {roles.data && <span className="account-count">{current.length} en cours</span>}</h2>
             <div className="account-heading-actions">{actions}</div>
         </div>
         {roles.loading ? <Busy /> : roles.error ? <LoadError error={roles.error} retry={roles.refresh} />

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DOMAIN_LABELS, attributionText, catalogSummary, domainLabel, groupByDomain, onlyUnassigned } from '../.test-build/permissionGroups.js';
+import { DOMAIN_LABELS, attributionText, catalogSummary, domainLabel, groupByDomain, onlyUnassigned, domainCounts } from '../.test-build/permissionGroups.js';
 
 // Le catalogue des permissions se range par domaine ; chaque permission dit quels rôles la détiennent.
 const role = (code, name = code, status = 'ACTIF') => ({ id: 'r-' + code, code, name, scope: 'NATIONAL', status });
@@ -55,4 +55,16 @@ test('le rangement ne modifie pas ce qu’il reçoit', () => {
     const copy = JSON.stringify(items);
     groupByDomain(items);
     assert.equal(JSON.stringify(items), copy);
+});
+
+test('Les droits d’une personne se rangent par domaine : le plus fourni d’abord, les droits hors catalogue en dernier, chaque droit compté une fois', () => {
+    const catalog = [{ code: 'DOCUMENT_READ', domain: 'RECORDS' }, { code: 'DOCUMENT_WRITE', domain: 'RECORDS' }, { code: 'AUDIT_READ', domain: 'AUDIT' },
+        { code: 'IAM_ROLE_READ', domain: 'IAM' }];
+    const held = ['DOCUMENT_READ', 'DOCUMENT_READ', 'DOCUMENT_WRITE', 'AUDIT_READ', 'IAM_ROLE_READ', 'INCONNU_X'];
+    assert.deepEqual(domainCounts(held, catalog), [
+        { domain: 'RECORDS', label: 'Documents et dossiers', count: 2 },
+        { domain: 'IAM', label: 'Identité et habilitations', count: 1 },
+        { domain: 'AUDIT', label: 'Journal d’audit', count: 1 },
+        { domain: 'AUTRE', label: 'Autres droits', count: 1 }]);
+    assert.deepEqual(domainCounts([], catalog), []);
 });

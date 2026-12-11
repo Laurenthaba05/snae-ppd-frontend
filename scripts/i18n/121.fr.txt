@@ -1,0 +1,10 @@
+1	← Retour à la fiche du compte
+2	autres domaines
+3	compteurs du serveur, un droit par ligne avec son code
+4	dans
+5	Détails techniques
+6	Identifiant du compte :
+7	Mes droits par domaine
+8	Mes rôles
+9	Revérifier mes droits
+10	Voir moins
