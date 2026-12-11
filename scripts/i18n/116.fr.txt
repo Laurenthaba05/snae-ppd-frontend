@@ -1,0 +1,13 @@
+1	, vérifiée le
+2	à partir du
+3	À sa place
+4	Aucune sortie en cours
+5	Copie numérique
+6	Dernier constat :
+7	Diagnostic le
+8	Dossier relié
+9	Présence jamais vérifiée
+10	Sa place
+11	Sorties et mouvements
+12	Unité inactive
+13	Vue dans

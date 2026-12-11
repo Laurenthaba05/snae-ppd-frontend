@@ -174,7 +174,7 @@ pages/Metadata.tsx	88	0
 pages/NationalDashboard.tsx	36	0
 pages/OcrIndexing.tsx	27	0
 pages/Permissions.tsx	16	0
-pages/PhysicalArchives.tsx	70	0
+pages/PhysicalArchives.tsx	42	0
 pages/PortalAdmin.tsx	4	0
 pages/ReadingRoom.tsx	7	0
 pages/Records.tsx	21	0
@@ -312,7 +312,7 @@ ui/PhysicalArchiveFinder.tsx	21	0
 ui/PhysicalConditions.tsx	28	0
 ui/PhysicalDossierLink.tsx	24	0
 ui/PhysicalElimination.tsx	60	0
-ui/PhysicalExit.tsx	65	0
+ui/PhysicalExit.tsx	64	0
 ui/PhysicalGaps.tsx	12	0
 ui/PhysicalInventory.tsx	19	0
 ui/PhysicalLabels.tsx	2	0

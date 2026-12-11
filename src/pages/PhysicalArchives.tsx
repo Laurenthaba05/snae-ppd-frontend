@@ -1,4 +1,3 @@
-import { AddDocumentDialog } from '../ui/AddDocumentDialog';
 import { ArchiveRecordPicker } from '../ui/ArchiveRecordPicker';
 import { ShelvingDialog } from '../ui/ShelvingDialog';
 import { ResourceDetailsButton } from '../ui/ResourceDetails';
@@ -6,21 +5,17 @@ import { OptionalFields, useOptionalFields } from '../ui/OptionalFields';
 import { PhysicalEliminationSection } from '../ui/PhysicalElimination';
 import { PhysicalRiskSection } from '../ui/PhysicalRisk';
 import { PhysicalArchiveFinder } from '../ui/PhysicalArchiveFinder';
-import { DescribeArchiveDialog } from '../ui/PhysicalArchiveDescribe';
-import { PlacementCard } from '../ui/HeritagePlacement';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSession } from '../auth/session';
 import { can, canAnywhere } from '../core/policy';
 import { navigate } from '../ui/navigation';
 import { PageHead, Busy, ErrorNotice, Empty, useResource, Modal, Field, Badge, formatDate } from '../ui/components';
-import { uuid } from '../core/validation';
-import type { Localisation, StorageUnit, PhysicalArchive, ArchiveMovement, RestorationIntervention, RestorationListItem, ArchivePlacement } from '../core/types';
-import { DocumentName } from '../ui/names';
+import type { Localisation, StorageUnit, RestorationListItem } from '../core/types';
 import { InstitutionChoice } from '../ui/InstitutionChoice';
 import { CodeField } from '../ui/CodeField';
 import { PhysicalGapsSection } from '../ui/PhysicalGaps';
-import { LabelsButton } from '../ui/PhysicalLabels';
 import { ActionsMenu } from '../ui/ActionsMenu';
+import { ArchiveFiche } from '../ui/ArchiveFiche';
 import { PhysicalStorage } from '../ui/PhysicalStorage';
 import { PhysicalTabBar } from '../ui/PhysicalTabBar';
 import { UnitArchives } from '../ui/PhysicalUnits';
@@ -30,12 +25,9 @@ import { PhysicalInventoryDialog } from '../ui/PhysicalInventory';
 import { ConditionAlertsSection, ReadingsDialog, UnitSettingsDialog } from '../ui/PhysicalConditions';
 import { PhysicalOccupationSection } from '../ui/PhysicalOccupation';
 import { Suggestions } from '../ui/PhysicalSuggestions';
-import { ArchiveExits, ExitQueueSection } from '../ui/PhysicalExit';
-import { ArchiveDossierField } from '../ui/PhysicalDossierLink';
-import { EXIT_REQUEST } from '../core/physicalExit';
+import { ExitQueueSection } from '../ui/PhysicalExit';
 import { locationPath, placeText } from '../core/placement';
-import { display } from '../core/format';
-import { OriginDialog, OriginFields, OriginText, originPayload } from '../ui/Origin';
+import { OriginFields, originPayload } from '../ui/Origin';
 
 function CreateLocationDialog({ locations, onClose, onCreated }: {
     locations: Localisation[];
@@ -185,194 +177,6 @@ export function CreateArchiveDialog({ unitId, unitInstitution = null, onClose, o
     </Modal>;
 }
 
-function AttachDocumentDialog({ archiveId, institutionId, departmentId, onClose, onAttached }: {
-    archiveId: string;
-    /** L'origine de l'archive : seuls ses documents peuvent lui être rattachés. */
-    institutionId: string | null;
-    departmentId: string | null;
-    onClose: () => void;
-    onAttached: () => void;
-}) {
-    const { physicalArchives } = useSession();
-    const [documentId, setDocumentId] = useState('');
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<unknown>(null);
-    const submit = async (event: React.FormEvent) => {
-        event.preventDefault();
-        setBusy(true);
-        setError(null);
-        try {
-            await physicalArchives!.command(`/archives/${archiveId}/document/${uuid(documentId.trim())}`, {}, crypto.randomUUID(), 'POST');
-            onAttached();
-            onClose();
-        }
-        catch (e) {
-            setError(e);
-        }
-        finally {
-            setBusy(false);
-        }
-    };
-    return <Modal title="Rattacher un document" onClose={onClose} locked={busy}>
-        <form onSubmit={submit}>
-            <div className="form-grid">
-                <ArchiveRecordPicker kind="documents" required institution={institutionId ?? ''} department={departmentId}
-                    value={documentId || null} onChange={id => setDocumentId(id ?? '')} disabled={busy}/>
-            </div>
-            {error ? <ErrorNotice error={error}/> : null}
-            <footer className="modal-footer"><button type="button" className="btn secondary" onClick={onClose} disabled={busy}>Annuler</button>
-                <button type="submit" className="btn primary" disabled={busy || !documentId}>Rattacher</button></footer>
-        </form>
-    </Modal>;
-}
-
-function CreateRestorationDialog({ archiveId, onClose, onCreated }: {
-    archiveId: string;
-    onClose: () => void;
-    onCreated: () => void;
-}) {
-    const { physicalArchives } = useSession();
-    const [intitule, setIntitule] = useState('');
-    const [constat, setConstat] = useState('');
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<unknown>(null);
-    const submit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (busy) return;
-        setBusy(true); setError(null);
-        try {
-            await physicalArchives!.command(`/archives/${archiveId}/restorations`, { intitule, constat }, crypto.randomUUID(), 'POST');
-            onCreated(); onClose();
-        } catch (err) { setError(err); } finally { setBusy(false); }
-    };
-    return <Modal title="Déclarer une intervention de restauration" onClose={onClose} locked={busy}>
-        <form onSubmit={submit}><div className="form-grid">
-            <Field label="Intervention *" wide><input value={intitule} onChange={e => setIntitule(e.target.value)} required maxLength={500}/></Field>
-            <Field label="Constat et intervention envisagée *" wide><textarea value={constat} onChange={e => setConstat(e.target.value)} required maxLength={4000}/></Field>
-        </div>{Boolean(error) && <ErrorNotice error={error}/>}
-        <footer className="modal-footer"><button type="button" className="btn secondary" disabled={busy} onClick={onClose}>Annuler</button><button type="submit" className="btn primary" disabled={busy}>{busy ? <span className="spinner"/> : null} Déclarer</button></footer></form>
-    </Modal>;
-}
-function CompleteRestorationDialog({ restorationId, onClose, onDone }: {
-    restorationId: string;
-    onClose: () => void;
-    onDone: () => void;
-}) {
-    const { physicalArchives } = useSession();
-    const [compteRendu, setCompteRendu] = useState('');
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<unknown>(null);
-    const submit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (busy) return;
-        setBusy(true); setError(null);
-        try {
-            await physicalArchives!.command(`/restorations/${restorationId}/advance`, { compteRendu }, crypto.randomUUID(), 'POST');
-            onDone(); onClose();
-        } catch (err) { setError(err); } finally { setBusy(false); }
-    };
-    return <Modal title="Clore l’intervention" onClose={onClose} locked={busy}>
-        <form onSubmit={submit}><div className="form-grid">
-            <Field label="Compte rendu *" wide hint="Requis pour clore l’intervention."><textarea value={compteRendu} onChange={e => setCompteRendu(e.target.value)} required maxLength={4000}/></Field>
-        </div>{Boolean(error) && <ErrorNotice error={error}/>}
-        <footer className="modal-footer"><button type="button" className="btn secondary" disabled={busy} onClick={onClose}>Annuler</button><button type="submit" className="btn primary" disabled={busy}>{busy ? <span className="spinner"/> : null} Clore</button></footer></form>
-    </Modal>;
-}
-function ArchiveDetailDialog({ archive, onClose, onChanged }: {
-    archive: PhysicalArchive;
-    onClose: () => void;
-    onChanged: () => void;
-}) {
-    const { me, physicalArchives, epoch } = useSession();
-    const [attachingDocument, setAttachingDocument] = useState(false);
-    // « Numériser cet original » : la copie numérique de ce papier, rangée dans une nouvelle fiche
-    const [scanning, setScanning] = useState(false);
-    const [creatingRestoration, setCreatingRestoration] = useState(false);
-    const [editingOrigin, setEditingOrigin] = useState(false);
-    const [describing, setDescribing] = useState(false);
-    const [placementRevision, setPlacementRevision] = useState(0);
-    const placementQ = useResource<ArchivePlacement>(s => physicalArchives!.placement(archive.id, s), JSON.stringify(['archive-placement', archive.id, placementRevision, epoch]));
-    const [completingRestoration, setCompletingRestoration] = useState<string | null>(null);
-    const [pending, setPending] = useState<string | null>(null);
-    // les droits sont ceux du propriétaire de l'archive (son institution et son unité) ; sans propriétaire, seul le niveau national
-    const target = { institutionId: archive.institutionId ?? null, departmentId: archive.departmentId ?? null };
-    const canManage = can(me, 'PHYSICALARCHIVES_MANAGE', target);
-    const canScan = canManage && can(me, 'DOCUMENT_CREATE', target) && can(me, 'FILE_INGEST', target);
-    const canRequestExit = can(me, EXIT_REQUEST, target);
-    const canReadRestoration = can(me, 'RESTORATION_READ', target);
-    const canManageRestoration = can(me, 'RESTORATION_MANAGE', target);
-    const q = useResource(s => physicalArchives!.movementsByArchive(archive.id, s), JSON.stringify(['archive-movements', archive.id, epoch]));
-    const movements = q.data ?? [];
-    const exitsQ = useResource(s => physicalArchives!.exitRequestsByArchive(archive.id, s), JSON.stringify(['archive-exit-requests', archive.id, epoch]));
-    const exits = exitsQ.data ?? [];
-    // une sortie née d'une demande se rend par la demande : c'est elle qui dit si l'archive revient dans l'état où elle est partie
-    const viaRequest = new Set(exits.filter(e => e.statut === 'REMISE').map(e => e.mouvementId));
-    const restorationsQ = useResource<RestorationIntervention[]>(s => canReadRestoration ? physicalArchives!.restorationsByArchive(archive.id, s) : Promise.resolve([]), JSON.stringify(['archive-restorations', archive.id, epoch]));
-    const restorations = restorationsQ.data ?? [];
-    const checkin = async (movement: ArchiveMovement) => {
-        setPending(movement.id);
-        try {
-            await physicalArchives!.command(`/movements/${movement.id}/checkin`, {}, crypto.randomUUID(), 'POST');
-            q.refresh();
-            onChanged();
-        }
-        finally {
-            setPending(null);
-        }
-    };
-    const advanceRestoration = async (restoration: RestorationIntervention) => {
-        if (restoration.statut === 'EN_COURS') { setCompletingRestoration(restoration.id); return; }
-        setPending(restoration.id);
-        try {
-            await physicalArchives!.command(`/restorations/${restoration.id}/advance`, {}, crypto.randomUUID(), 'POST');
-            restorationsQ.refresh();
-        }
-        finally {
-            setPending(null);
-        }
-    };
-    return <Modal title={'Archive ' + archive.cote} subtitle={archive.intitule || archive.support || undefined} onClose={onClose} wide>
-        <div className="form-grid">
-            <div className="span2">
-                {placementQ.loading && !placementQ.data ? <Busy /> : placementQ.error ? <ErrorNotice error={placementQ.error} onRetry={placementQ.refresh}/> : placementQ.data &&
-                    <PlacementCard placement={placementQ.data} canVerify={can(me, 'PHYSICALARCHIVES_VERIFY', target)} canRelocate={canManage} titre="Où la trouver" onChanged={() => { setPlacementRevision(r => r + 1); onChanged(); }}/>}
-            </div>
-            <dl className="detail-card">
-                <div><dt>Étiquette</dt><dd><LabelsButton label="Imprimer l’étiquette" title={'Étiquette ' + archive.cote} disabled={!placementQ.data} build={() => [{ kind: 'ARCHIVE', id: archive.id, cote: archive.cote, title: archive.intitule || null, place: placeText(placementQ.data!.habituel) }]}/></dd></div>
-                <div><dt>Intitulé</dt><dd><span className="table-actions"><span>{archive.intitule || '—'}</span>{canManage && <button className="btn small secondary" onClick={() => setDescribing(true)}>Décrire</button>}</span></dd></div>
-                <div><dt>État physique</dt><dd>{display(archive.etatPhysique)}</dd></div>
-                <div><dt>Document lié</dt><dd>{archive.documentId ? <DocumentName id={archive.documentId}/> : <span className="table-actions"><span>—</span>{canManage && <button className="btn small secondary" onClick={() => setAttachingDocument(true)}>Rattacher un document</button>}{canScan && placementQ.data && <button className="btn small primary" onClick={() => setScanning(true)}>Numériser cet original</button>}</span>}</dd></div>
-                <div><dt>Dossier numérique</dt><dd><ArchiveDossierField archive={archive} canManage={canManage} onChanged={onChanged}/></dd></div>
-                <div><dt>Origine</dt><dd><span className="table-actions"><OriginText institutionId={archive.institutionId} departmentId={archive.departmentId}/>{canManage && !archive.documentId && !archive.dossierId && <button className="btn small secondary" onClick={() => setEditingOrigin(true)}>Modifier</button>}</span></dd></div>
-                <div><dt>Dates extrêmes</dt><dd>{archive.dateExtremeDebut ?? '—'} → {archive.dateExtremeFin ?? '—'}</dd></div>
-                <div><dt>Quantité</dt><dd>{archive.quantite ? archive.quantite + (archive.uniteQuantite ? ' ' + archive.uniteQuantite : '') : '—'}</dd></div>
-                <div><dt>Description</dt><dd>{archive.description ?? '—'}</dd></div>
-            </dl>
-            <ArchiveExits archive={archive} requests={exits} loading={exitsQ.loading} error={exitsQ.error} onRetry={exitsQ.refresh} canRequest={canRequestExit} onChanged={() => { exitsQ.refresh(); q.refresh(); onChanged(); }}/>
-            <div>
-                <div className="section-heading"><h3>Mouvements</h3></div>
-                {q.loading ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh}/> : movements.length ? <div className="table-scroll"><table><thead><tr><th>Type</th><th>Motif</th><th>Statut</th><th>Sortie</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{movements.map(m => <tr key={m.id}><td>{display(m.typeMouvement)}<ResourceDetailsButton resource="physicalMovement" id={m.id} /></td><td>{m.motif}</td><td><Badge value={m.statut}/></td><td>{formatDate(m.dateSortie)}</td><td>{canManage && m.statut === 'EN_COURS' && !viaRequest.has(m.id) && <button className="btn small secondary" disabled={pending === m.id} onClick={() => checkin(m)}>Réintégrer</button>}{viaRequest.has(m.id) && <small>Se rend par la demande de sortie</small>}</td></tr>)}</tbody></table></div> : <Empty title="Aucun mouvement" description="Cette archive n’a jamais quitté son unité de stockage."/>}
-            </div>
-            {canReadRestoration && <div>
-                <div className="section-heading"><h3>Restauration</h3>{canManageRestoration && <button className="btn small primary" onClick={() => setCreatingRestoration(true)}>Déclarer une intervention</button>}</div>
-                {restorationsQ.loading ? <Busy /> : restorationsQ.error ? <ErrorNotice error={restorationsQ.error} onRetry={restorationsQ.refresh}/> : restorations.length ? <div className="table-scroll"><table><thead><tr><th>Intervention</th><th>Statut</th><th>Diagnostic</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{restorations.map(r => <tr key={r.id}><td>{r.intitule}<ResourceDetailsButton resource="restoration" id={r.id} title={r.intitule} /></td><td><Badge value={r.statut}/></td><td>{formatDate(r.dateDiagnostic)}</td><td>{canManageRestoration && r.statut !== 'TERMINEE' && <button className="btn small secondary" disabled={pending === r.id} onClick={() => advanceRestoration(r)}>{r.statut === 'EN_COURS' ? 'Clore' : 'Étape suivante'}</button>}</td></tr>)}</tbody></table></div> : <Empty title="Aucune intervention" description="Aucune intervention de restauration déclarée pour cette archive."/>}
-            </div>}
-        </div>
-        <footer className="modal-footer"><button type="button" className="btn secondary" onClick={onClose}>Fermer</button></footer>
-        {attachingDocument && <AttachDocumentDialog archiveId={archive.id} institutionId={archive.institutionId ?? null}
-            departmentId={archive.departmentId ?? null} onClose={() => setAttachingDocument(false)} onAttached={onChanged}/>}
-        {scanning && placementQ.data && <AddDocumentDialog onClose={() => setScanning(false)} onChanged={onChanged} paper={{ original: {
-            id: archive.id, cote: archive.cote, intitule: archive.intitule ?? null, description: archive.description,
-            institutionId: archive.institutionId ?? null, departmentId: archive.departmentId ?? null, place: placeText(placementQ.data.habituel),
-        } }}/>}
-        {describing && <DescribeArchiveDialog archive={archive} onClose={() => setDescribing(false)} onSaved={onChanged}/>}
-        {editingOrigin && <OriginDialog title="Origine de l’archive" subject={archive.cote} institutionId={archive.institutionId ?? null} departmentId={archive.departmentId ?? null}
-            onSave={async (institutionId, departmentId) => { await physicalArchives!.command(`/archives/${archive.id}/origin`, { institutionId, departmentId }, crypto.randomUUID(), 'POST'); onChanged(); }} onClose={() => setEditingOrigin(false)}/>}
-        {creatingRestoration && <CreateRestorationDialog archiveId={archive.id} onClose={() => setCreatingRestoration(false)} onCreated={restorationsQ.refresh}/>}
-        {completingRestoration && <CompleteRestorationDialog restorationId={completingRestoration} onClose={() => setCompletingRestoration(null)} onDone={restorationsQ.refresh}/>}
-    </Modal>;
-}
-
 export function PhysicalArchivesPage({ initialArchiveId }: {
     initialArchiveId?: string;
 } = {}) {
@@ -498,7 +302,7 @@ export function PhysicalArchivesPage({ initialArchiveId }: {
         {readingsFor && <ReadingsDialog unit={readingsFor} canRecord={can(me, 'PHYSICALARCHIVES_VERIFY', { institutionId: readingsFor.institutionId ?? null })} onClose={() => setReadingsFor(null)} onChanged={() => { unitsQ.refresh(); allUnitsQ.refresh(); }}/>}
         {inventorying && selectedUnit && <PhysicalInventoryDialog unit={selectedUnit} place={placeOfUnit(selectedUnit)} archives={archives} onClose={() => setInventorying(false)} onDone={archivesQ.refresh}/>}
         {creatingArchive && selectedUnitId && <CreateArchiveDialog unitId={selectedUnitId} unitInstitution={selectedUnit?.institutionId ?? null} onClose={() => setCreatingArchive(false)} onCreated={archivesQ.refresh}/>}
-        {selectedArchive && <ArchiveDetailDialog archive={selectedArchive} onClose={() => setSelectedArchiveId(null)} onChanged={archivesQ.refresh}/>}
+        {selectedArchive && <ArchiveFiche archive={selectedArchive} onClose={() => setSelectedArchiveId(null)} onChanged={archivesQ.refresh}/>}
         </>;
 }
 

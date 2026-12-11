@@ -1,0 +1,39 @@
+/* La fiche d'une archive : où elle est d'abord, le reste en rubriques */
+.fiche{padding:4px 28px 0;min-width:0}
+.fiche-where{border:1px solid #dce5dc;border-radius:11px;padding:14px 16px;margin:0 0 14px;background:#fff}
+.fiche-where.ok{background:#f2f8f4;border-color:#cfe3d6}
+.fiche-where.wait{background:#fafcfb}
+.fiche-where.warn{background:#fdf3da;border-color:#eed9a0}
+.fiche-where.bad{background:#fdeeea;border-color:#efc3b8}
+.fiche-where h4{margin:0;font-size:16px}
+.fiche-where.ok h4{color:#1b4d3a}
+.fiche-where.warn h4{color:#7a4d00}
+.fiche-where.bad h4{color:#8f2f1d}
+.fiche-sentence{margin:4px 0 10px;font-size:13.5px;overflow-wrap:anywhere}
+.fiche-places{display:flex;flex-wrap:wrap;gap:10px 28px;margin:8px 0 0}
+.fiche-places>div{flex:1 1 220px;min-width:0}
+.fiche-places dt,.fiche-facts dt{font-size:11.5px;color:#65746f}
+.fiche-places dd{margin:0;font-size:13.5px;overflow-wrap:anywhere}
+.fiche-places dd>span,.fiche-places code,.fiche-places small{display:block}
+.fiche-places code{font-size:12.5px}
+.fiche-steps{margin:10px 0 0;padding-left:18px;font-size:13.5px}
+.fiche-check{margin:10px 0 0;font-size:12.5px;color:#65746f;overflow-wrap:anywhere}
+.fiche-actions{justify-content:flex-start;margin-top:10px}
+.fiche .fold>summary{padding:11px 14px;font-size:14px}
+.fiche .fold-body{padding:10px 15px 4px}
+.fiche-row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px}
+.fiche-row>.fold{flex:1 1 320px;min-width:0}
+.fiche-row>.btn{margin-top:7px}
+.fiche-facts{display:flex;flex-wrap:wrap;gap:10px 28px;margin:0}
+.fiche-facts>div{flex:1 1 150px;min-width:0}
+.fiche-facts>div.wide{flex-basis:100%}
+.fiche-facts dd{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;font-size:13.5px;overflow-wrap:anywhere}
+.fiche-block{margin-top:12px}
+.fiche-block h4{margin:0 0 4px;font-size:13.5px}
+.fiche-list{list-style:none;margin:0;padding:0}
+.fiche-list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 0}
+.fiche-list li+li{border-top:1px solid #eaefec}
+.fiche-list li>div{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}
+.fiche-list small{display:block;font-size:12.5px;color:#65746f}
+.fiche-none{margin:0;font-size:13.5px;color:#65746f}
+@media(max-width:720px){.fiche{padding:4px 20px 0}}

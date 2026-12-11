@@ -31,12 +31,17 @@ vi.mock('../../src/ui/PhysicalInventory', () => ({ PhysicalInventoryDialog: ({ u
 vi.mock('../../src/ui/PhysicalGaps', () => ({ PhysicalGapsSection: () => <div data-testid="gaps" /> }));
 vi.mock('../../src/ui/PhysicalOccupation', () => ({ PhysicalOccupationSection: () => <div data-testid="occupation" /> }));
 // La file et les demandes de sortie ont leurs propres tests (physical-exit) : ici, on vérifie seulement la place qu'elles prennent dans la page et dans la fiche.
-vi.mock('../../src/ui/PhysicalExit', () => ({ ExitQueueSection: () => <div data-testid="exit-queue" />, ArchiveExits: ({ canRequest }: { canRequest: boolean }) => <div data-testid="archive-exits">{canRequest ? 'Demander la sortie' : 'Lecture seule'}</div> }));
+vi.mock('../../src/ui/PhysicalExit', () => ({
+    ExitQueueSection: () => <div data-testid="exit-queue" />,
+    ArchiveExits: ({ canRequest, request }: { canRequest: boolean; request?: { open: boolean } }) =>
+        <div data-testid="archive-exits">{canRequest ? 'Droit de demander' : 'Lecture seule'}{request?.open ? ' · demande ouverte' : ''}</div>
+}));
 // La recherche et la fiche d'emplacement ont leurs propres tests : ici, on vérifie seulement comment la page les accueille.
 vi.mock('../../src/ui/PhysicalArchiveFinder', () => ({
     PhysicalArchiveFinder: ({ onOpen }: { onOpen: (found: unknown) => void }) => <button type="button" onClick={() => onOpen({ id: 'a1', cote: 'ARCH-1950-001', habituel: { unitId: 'u1' } })}>Archive trouvée</button>
 }));
-vi.mock('../../src/ui/HeritagePlacement', () => ({ PlacementCard: ({ titre }: { titre?: string }) => <div data-testid="placement-card">{titre}</div> }));
+vi.mock('../../src/ui/ArchiveWhere', () => ({ ArchiveWhere: () => <div data-testid="where" /> }));
+vi.mock('../../src/ui/HeritagePlacement', () => ({ PlacementHistory: () => <div data-testid="history" /> }));
 vi.mock('../../src/ui/names', () => ({
     DocumentName: ({ id }: { id: string }) => <span>{id === 'doc-1' ? 'Registre des naissances' : 'Document'}</span>,
     EntityName: ({ id }: { id: string }) => <span>{'Institution ' + id}</span>
@@ -268,8 +273,7 @@ it('ouvrir une archive trouvée place l’arbre sur son lieu et ouvre sa fiche, 
     const dialog = await screen.findByRole('dialog', { name: /Archive ARCH-1950-001/ });
     await waitFor(() => expect(fixture.physicalArchives.storageUnitsByLocation).toHaveBeenCalledWith('l1', expect.anything()));
     expect(fixture.physicalArchives.archivesByStorageUnit).toHaveBeenCalledWith('u1', expect.anything());
-    expect(await within(dialog).findByTestId('placement-card')).toBeTruthy();
-    expect(within(dialog).getByText('Où la trouver')).toBeTruthy();
+    expect(await within(dialog).findByTestId('where')).toBeTruthy();
     expect(fixture.physicalArchives.placement).toHaveBeenCalledWith('a1', expect.anything());
 });
 
@@ -394,12 +398,17 @@ it('la file des demandes de sortie est sur la page, et la fiche d’une archive 
     fireEvent.click(await screen.findByRole('button', { name: 'Archive trouvée' }));
     await screen.findByRole('dialog', { name: /Archive ARCH-1950-001/ });
     expect(screen.getByTestId('archive-exits').textContent).toBe('Lecture seule');
+    expect(screen.queryByRole('button', { name: 'Demander la sortie' })).toBeNull();
     first.unmount();
     fixture.epoch += 1;
     fixture.allowed = new Set(['PHYSICALARCHIVES_EXIT_REQUEST@inst-b']);
     render(<PhysicalArchivesPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Archive trouvée' }));
-    await waitFor(() => expect(screen.getByTestId('archive-exits').textContent).toBe('Demander la sortie'));
+    await waitFor(() => expect(screen.getByTestId('archive-exits').textContent).toBe('Droit de demander'));
+    // le bouton est sur la rubrique repliée : un clic l'ouvre avec la demande
+    fireEvent.click(await screen.findByRole('button', { name: 'Demander la sortie' }));
+    await waitFor(() => expect(screen.getByTestId('archive-exits').textContent).toBe('Droit de demander · demande ouverte'));
+    expect(screen.getByTestId('archive-exits').closest('details')!.open).toBe(true);
     expect(fixture.physicalArchives.exitRequestsByArchive).toHaveBeenCalledWith('a1', expect.anything());
 });
 

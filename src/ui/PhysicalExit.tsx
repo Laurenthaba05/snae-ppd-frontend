@@ -171,16 +171,20 @@ export function ExitDialog({ id, onClose, onChanged }: { id: string; onClose: ()
 
 // ---------- fiche d'une archive : ses demandes de sortie
 
-export function ArchiveExits({ archive, requests, loading, error, onRetry, canRequest, onChanged }: {
+export function ArchiveExits({ archive, requests, loading, error, onRetry, canRequest, onChanged, request }: {
     archive: { id: string; cote: string }; requests: ExitRequest[]; loading: boolean; error: unknown; onRetry: () => void; canRequest: boolean; onChanged: () => void;
+    /** Quand le bouton « Demander la sortie » vit ailleurs : c'est l'écran qui dit quand ouvrir la demande. */
+    request?: { open: boolean; close: () => void };
 }) {
     const [opened, setOpened] = useState<string | null>(null);
-    const [asking, setAsking] = useState(false);
+    const [askingHere, setAsking] = useState(false);
+    const asking = request ? request.open : askingHere;
     const open = requests.find(r => isOpen(r.statut));
     const closed = requests.filter(r => !isOpen(r.statut));
     const today = todayIso();
     return <div>
-        <div className="section-heading"><h3>Demandes de sortie</h3>{canRequest && !open && <button className="btn small primary" onClick={() => setAsking(true)}>Demander la sortie</button>}</div>
+        <div className="section-heading"><h3>Demandes de sortie</h3>{canRequest && !open && !request
+            && <button className="btn small primary" onClick={() => setAsking(true)}>Demander la sortie</button>}</div>
         {loading && !requests.length ? <Busy /> : error ? <ErrorNotice error={error} onRetry={onRetry} /> : <>
             {open
                 ? <p className="placement-summary"><strong>{open.numero}</strong> <ExitBadge status={open.statut} late={open.enRetard} /> — {display(open.objet)} vers {open.destination} ({open.destinataire}), retour prévu le {dayText(open.retourPrevu)}{open.enRetard && ' · ' + lateText(open, today)}. {NEXT_STEPS[open.statut]}
@@ -190,7 +194,8 @@ export function ArchiveExits({ archive, requests, loading, error, onRetry, canRe
                 <span><strong>{r.numero}</strong> — {display(r.objet)} vers {r.destination} <ExitBadge status={r.statut} /><small> · demandée le {dayText(r.demandeLe)}{r.demandePar && ' par ' + r.demandePar}</small></span>
                 <button type="button" className="btn small secondary" onClick={() => setOpened(r.id)}>Ouvrir</button></li>)}</ul></section>}
         </>}
-        {asking && <ExitRequestDialog archive={archive} onClose={() => setAsking(false)} onDone={id => { onChanged(); setOpened(id); }} />}
+        {asking && <ExitRequestDialog archive={archive} onClose={request ? request.close : () => setAsking(false)}
+            onDone={id => { onChanged(); setOpened(id); }} />}
         {opened && <ExitDialog id={opened} onClose={() => setOpened(null)} onChanged={onChanged} />}
     </div>;
 }

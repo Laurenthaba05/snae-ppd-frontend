@@ -69,14 +69,14 @@ export function PresenceDialog({ target, submit, unitSource = useUnitChoices, on
     </Modal>;
 }
 
-function VerifyDialog({ placement, onClose, onDone }: { placement: ArchivePlacement; onClose: () => void; onDone: () => void }) {
+export function VerifyDialog({ placement, onClose, onDone }: { placement: ArchivePlacement; onClose: () => void; onDone: () => void }) {
     const { physicalArchives } = useSession();
     return <PresenceDialog target={placement} onClose={onClose} onDone={onDone} submit={(body, key) => physicalArchives!.command('/archives/' + placement.archiveId + '/verifications', body, key, 'POST')} />;
 }
 
 // ---------- rangement
 
-function RelocateDialog({ placement, canVerify, onClose, onDone }: { placement: ArchivePlacement; canVerify: boolean; onClose: () => void; onDone: () => void }) {
+export function RelocateDialog({ placement, canVerify, onClose, onDone }: { placement: ArchivePlacement; canVerify: boolean; onClose: () => void; onDone: () => void }) {
     const { physicalArchives } = useSession();
     const key = useRef(crypto.randomUUID());
     // Une archive trouvée ailleurs : le plus probable est de régulariser en faisant de cet emplacement son emplacement habituel.
@@ -112,7 +112,7 @@ function RelocateDialog({ placement, canVerify, onClose, onDone }: { placement: 
 
 // ---------- historique
 
-function History({ archiveId, stamp }: { archiveId: string; stamp: string }) {
+export function PlacementHistory({ archiveId, stamp }: { archiveId: string; stamp: string }) {
     const { physicalArchives, epoch } = useSession();
     const q = useResource<PlacementEvent[]>(s => physicalArchives!.placementHistory(archiveId, s), 'placement-history:' + archiveId + ':' + stamp + ':' + epoch);
     if (q.loading) return <Busy />;
@@ -153,7 +153,7 @@ export function PlacementCard({ placement, canVerify, canRelocate, onChanged, ti
             {canVerify && <button type="button" className="btn small primary" onClick={() => setDialog('verify')} disabled={out} title={out ? 'Archive sortie : enregistrez son retour avant de vérifier sa présence' : undefined}>Vérifier la présence</button>}
             {canRelocate && <button type="button" className="btn small secondary" onClick={() => setDialog('relocate')} disabled={out} title={out ? 'Archive sortie : enregistrez son retour avant de changer son emplacement' : undefined}>Changer l’emplacement habituel</button>}
         </div>
-        {history && <History archiveId={placement.archiveId} stamp={(check?.id ?? '') + ':' + placement.habituel.unitId + ':' + placement.actuel.source} />}
+        {history && <PlacementHistory archiveId={placement.archiveId} stamp={(check?.id ?? '') + ':' + placement.habituel.unitId + ':' + placement.actuel.source} />}
         {dialog === 'verify' && <VerifyDialog placement={placement} onClose={() => setDialog(null)} onDone={onChanged} />}
         {dialog === 'relocate' && <RelocateDialog placement={placement} canVerify={canVerify} onClose={() => setDialog(null)} onDone={onChanged} />}
     </section>;
