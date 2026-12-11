@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { Me, Grant } from '../../src/core/types';
 import { moduleVisible } from '../../src/design/navigation';
-const fixture = vi.hoisted(() => ({ me: null as Me | null, epoch: 1, retention: { events: vi.fn(), legalHolds: vi.fn() } }));
+const fixture = vi.hoisted(() => ({ me: null as Me | null, epoch: 1, retention: { events: vi.fn(), legalHolds: vi.fn(), rules: vi.fn() } }));
 vi.mock('../../src/auth/session', () => ({ useSession: () => fixture }));
 vi.mock('../../src/ui/workspace', () => ({ useWorkspace: () => ({ scope: { institutionId: 'M-001' } }) }));
 vi.mock('../../src/pages/Records', () => ({ EventDispositions: () => null, ReleaseHoldDialog: () => null }));
@@ -16,7 +16,7 @@ vi.mock('../../src/ui/Intermediate', () => ({ IntermediatePanel: () => null }));
 vi.mock('../../src/ui/Destruction', () => ({ CertificatesPanel: () => null }));
 import { RetentionNationalPage } from '../../src/pages/RetentionNational';
 const account = (permission: string, scope: Grant['scope'] = 'INSTITUTION') => ({ user: { status: 'ACTIF', accountType: 'USER' }, grants: [{ permission, scope, institutionId: 'M-001', departmentId: 'D-001', expiresAt: null }] } as Me);
-beforeEach(() => { vi.clearAllMocks(); history.replaceState(null, '', '/app/eliminations'); fixture.retention.events.mockResolvedValue([]); fixture.retention.legalHolds.mockResolvedValue([]); });
+beforeEach(() => { vi.clearAllMocks(); history.replaceState(null, '', '/app/eliminations'); fixture.retention.events.mockResolvedValue([]); fixture.retention.legalHolds.mockResolvedValue([]); fixture.retention.rules.mockResolvedValue([]); });
 it.each(['DISPOSITION_PROPOSE','DISPOSITION_VALIDATE','DISPOSITION_EXECUTE','RETENTION_RULE_MANAGE'])('ouvre les fonctions de %s sans charger les échéances ni les gels', async permission => {
     fixture.me = account(permission); expect(moduleVisible(fixture.me, 'eliminations', { institutionId: 'M-001' })).toBe(true);
     expect(moduleVisible(fixture.me, 'sort-final', { institutionId: 'M-002' })).toBe(false);

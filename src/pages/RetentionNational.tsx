@@ -1,60 +1,107 @@
-import { dispositionReadPermissions } from '../core/screenAccess';
-import { RetentionNotificationDetail } from '../ui/RetentionNotificationDetail';
-import { LegalHoldDialog } from '../ui/LegalHoldDialog';
-import { ResourceDetailsButton } from '../ui/ResourceDetails';
 import React, { useState } from 'react';
 import { useSession } from '../auth/session';
-import { useWorkspace } from '../ui/workspace';
+import { dispositionReadPermissions } from '../core/screenAccess';
 import { can } from '../core/policy';
-import { PageHead, Busy, ErrorNotice, Empty, useResource, Badge, formatDate } from '../ui/components';
-import { EventDispositions, ReleaseHoldDialog } from './Records';
-import { RetentionRulesPanel } from '../ui/RetentionRules';
-import { RefreshDueButton } from '../ui/RetentionRefresh';
-import { CertificatesPanel } from '../ui/Destruction';
-import { BordereauxPanel } from '../ui/Bordereaux';
-import { IntermediatePanel } from '../ui/Intermediate';
+import { RETENTION_TABS, activeHolds, initialTab, reachedDeadlines, rulesInForce, visibleTabs } from '../core/retentionPage';
+import type { RetentionTab } from '../core/retentionPage';
+import type { LegalHold, RetentionEvent, RetentionRuleListItem } from '../core/types';
 import { ArchiveTransfersPanel } from '../ui/ArchiveTransfers';
-import { TriggerEventTypesPanel } from '../ui/TriggerEvents';
-import { SamplingCampaignsPanel } from '../ui/SamplingCampaigns';
+import { BordereauxPanel } from '../ui/Bordereaux';
+import { ErrorNotice, PageHead, useResource } from '../ui/components';
+import { CertificatesPanel } from '../ui/Destruction';
+import { IntermediatePanel } from '../ui/Intermediate';
+import { LegalHoldDialog } from '../ui/LegalHoldDialog';
+import { HoldsPanel } from '../ui/LegalHolds';
+import { usePath } from '../ui/navigation';
+import { DuePanel } from '../ui/RetentionDue';
+import { RetentionFigures } from '../ui/RetentionFigures';
+import type { Figure } from '../ui/RetentionFigures';
 import { RetentionBacklogPanel } from '../ui/RetentionBacklog';
-import type { RetentionEvent, LegalHold } from '../core/types';
+import { RetentionNotificationDetail } from '../ui/RetentionNotificationDetail';
+import { RetentionRulesPanel } from '../ui/RetentionRules';
+import { SamplingCampaignsPanel } from '../ui/SamplingCampaigns';
+import { TriggerEventTypesPanel } from '../ui/TriggerEvents';
+import { useWorkspace } from '../ui/workspace';
+import { ReleaseHoldDialog } from './Records';
+import '../ui/RetentionRules.css';
+
+const TITLE = 'Durées, sort final et gels légaux';
+const SUBTITLE = 'Règles de conservation, échéances et gels légaux de votre institution.';
+const NO_INSTITUTION =
+    'Choisissez une institution dans le périmètre de travail pour afficher les échéances et les gels légaux de rétention.';
 
 export function RetentionNationalPage() {
     const { me, retention, epoch } = useSession();
     const { scope } = useWorkspace();
+    const path = usePath();
     const institutionId = scope.institutionId;
     const canReview = can(me, 'RETENTION_REVIEW', scope);
     const canManageHolds = can(me, 'LEGAL_HOLD_MANAGE', scope);
     const canManageRules = can(me, 'RETENTION_RULE_MANAGE', { institutionId });
     const canBordereaux = dispositionReadPermissions.some(code => can(me, code, { institutionId }));
-    const [expanded, setExpanded] = useState<string | null>(null);
+    const [choice, setChoice] = useState<{ path: string; tab: RetentionTab } | null>(null);
     const [openingHold, setOpeningHold] = useState(false);
     const [releasing, setReleasing] = useState<string | null>(null);
-    const eventsQ = useResource<RetentionEvent[]>(s => institutionId && canReview ? retention!.events(institutionId, scope.departmentId, s) : Promise.resolve([]), 'retention-events-national:' + institutionId + ':' + scope.departmentId + ':' + epoch);
-    const holdsQ = useResource<LegalHold[]>(s => institutionId && canManageHolds ? retention!.legalHolds(institutionId, scope.departmentId, s) : Promise.resolve([]), 'legal-holds-national:' + institutionId + ':' + scope.departmentId + ':' + epoch);
-    const events = eventsQ.data ?? [];
-    const holds = holdsQ.data ?? [];
-    if (!institutionId)
-        return <><RetentionNotificationDetail /><PageHead eyebrow="RÉTENTION" title="Durées, sort final et gels légaux" description="Vue nationale des échéances de conservation et des gels légaux."/><ErrorNotice error={new Error('Choisissez une institution dans le périmètre de travail pour afficher les échéances et les gels légaux de rétention.')}/></>;
-    return <><RetentionNotificationDetail /><PageHead eyebrow="RÉTENTION" title="Durées, sort final et gels légaux" description="Vue nationale des échéances de conservation et des gels légaux, pour l’institution du périmètre de travail courant."/>
-        {canManageRules && <RetentionRulesPanel />}
-        {(canManageRules || can(me, 'RETENTION_REVIEW', { institutionId })) && <TriggerEventTypesPanel institutionId={institutionId}/>}
-        {canReview && <div className="panel">
-            <div className="section-heading"><h3>Échéances de rétention</h3></div>
-            {canReview && <RefreshDueButton institutionId={institutionId} departmentId={scope.departmentId} onDone={eventsQ.refresh}/>}
-            {eventsQ.loading ? <Busy /> : eventsQ.error ? <ErrorNotice error={eventsQ.error} onRetry={eventsQ.refresh}/> : events.length ? <div className="table-scroll"><table><thead><tr><th>Statut</th><th>Date de base</th><th>Échéance</th><th>Révisions</th></tr></thead><tbody>{events.map(ev => <React.Fragment key={ev.id}><tr><td><Badge value={ev.status}/><ResourceDetailsButton resource="retentionEvent" id={ev.id} /></td><td>{formatDate(ev.baseDate)}</td><td>{formatDate(ev.dueDate)}</td><td><button className="btn small secondary" onClick={() => setExpanded(x => x === ev.id ? null : ev.id)}>{ev.reviewCount} · {expanded === ev.id ? 'Masquer' : 'Dispositions'}</button></td></tr>{expanded === ev.id && <EventDispositions eventId={ev.id} eventStatus={ev.status}/>}</React.Fragment>)}</tbody></table></div> : <Empty title="Aucune échéance de rétention" description="Aucune échéance planifiée pour ce périmètre." icon="clock"/>}
+    const key = institutionId + ':' + scope.departmentId + ':' + epoch;
+    const dept = scope.departmentId ?? null;
+    const eventsQ = useResource<RetentionEvent[]>(
+        s => institutionId && canReview ? retention!.events(institutionId, scope.departmentId, s) : Promise.resolve([]),
+        'retention-events-national:' + key);
+    const holdsQ = useResource<LegalHold[]>(
+        s => institutionId && canManageHolds ? retention!.legalHolds(institutionId, scope.departmentId, s) : Promise.resolve([]),
+        'legal-holds-national:' + key);
+    const rulesQ = useResource<RetentionRuleListItem[]>(
+        s => institutionId && canManageRules ? retention!.rules(institutionId, s) : Promise.resolve([]), 'retention-rules-figure:' + key);
+    if (!institutionId) {
+        return <><RetentionNotificationDetail /><PageHead title={TITLE} description={SUBTITLE} />
+            <ErrorNotice error={new Error(NO_INSTITUTION)} /></>;
+    }
+    const access = { rules: canManageRules, due: canReview, holds: canManageHolds, disposal: canReview || canBordereaux };
+    const tabs = visibleTabs(access);
+    const tab = choice?.path === path && tabs.includes(choice.tab) ? choice.tab : initialTab(path, tabs);
+    const counts: Record<RetentionTab, number | null> = {
+        rules: rulesQ.data ? rulesQ.data.length : null, due: eventsQ.data ? eventsQ.data.length : null,
+        holds: holdsQ.data ? holdsQ.data.length : null, disposal: null
+    };
+    const figures: Figure[] = [
+        ...canManageRules ? [{ tab: 'rules' as const, label: 'Règles en vigueur',
+            value: rulesQ.data ? rulesInForce(rulesQ.data) : null }] : [],
+        ...canReview ? [{ tab: 'due' as const, label: 'Échéances atteintes', note: 'à traiter',
+            value: eventsQ.data ? reachedDeadlines(eventsQ.data) : null }] : [],
+        ...canManageHolds ? [{ tab: 'holds' as const, label: 'Gels légaux actifs',
+            value: holdsQ.data ? activeHolds(holdsQ.data) : null }] : []
+    ];
+    const open = (next: RetentionTab) => setChoice({ path, tab: next });
+    return <>
+        <RetentionNotificationDetail />
+        <PageHead title={TITLE} description={SUBTITLE} />
+        <RetentionFigures figures={figures} onOpen={open} />
+        {tabs.length > 0 && <div role="tablist" className="asset-tabs page-tabs rt-tabs" aria-label="Rubriques de la rétention">
+            {RETENTION_TABS.filter(([value]) => tabs.includes(value)).map(([value, text]) => <button key={value} role="tab" type="button"
+                aria-selected={tab === value} className={tab === value ? 'active' : ''} onClick={() => open(value)}>
+                {text}{counts[value] !== null && <b>{counts[value]}</b>}</button>)}
         </div>}
-        {canReview && <RetentionBacklogPanel institutionId={institutionId} departmentId={scope.departmentId}/>}
-        {canManageHolds && <div className="panel">
-            <div className="section-heading"><h3>Gels légaux</h3>{canManageHolds && <button className="btn small secondary" onClick={() => setOpeningHold(true)}>Ouvrir un gel</button>}</div>
-            {holdsQ.loading ? <Busy /> : holdsQ.error ? <ErrorNotice error={holdsQ.error} onRetry={holdsQ.refresh}/> : holds.length ? <div className="table-scroll"><table><thead><tr><th>Référence</th><th>Statut</th><th>Motif</th><th>Ouvert le</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{holds.map(h => <tr key={h.id}><td><code>{h.reference}</code><ResourceDetailsButton resource="legalHold" id={h.id} title={h.reference} /></td><td><Badge value={h.status}/></td><td>{h.reason}{h.description && <small className="cell-sub">{h.description}</small>}{h.authority && <small className="cell-sub">Autorité : {h.authority}</small>}</td><td>{formatDate(h.openedAt)}</td><td>{h.status === 'ACTIF' && <button className="btn small danger-outline" onClick={() => setReleasing(h.id)}>Lever</button>}</td></tr>)}</tbody></table></div> : <Empty title="Aucun gel légal" description="Aucun gel légal actif ou passé pour ce périmètre." icon="shield"/>}
+        {tab === 'rules' && <div role="tabpanel">
+            <RetentionRulesPanel onChanged={rulesQ.refresh} />
+            <TriggerEventTypesPanel institutionId={institutionId} />
         </div>}
-        {canReview && <IntermediatePanel institutionId={institutionId} departmentId={scope.departmentId}/>}
-        {canBordereaux && <SamplingCampaignsPanel institutionId={institutionId} departmentId={scope.departmentId}/>}
-        {canBordereaux && <BordereauxPanel institutionId={institutionId} departmentId={scope.departmentId}/>}
-        {canBordereaux && <ArchiveTransfersPanel institutionId={institutionId} departmentId={scope.departmentId}/>}
-        {can(me, 'RETENTION_REVIEW', { institutionId }) && <CertificatesPanel institutionId={institutionId}/>}
-        {openingHold && <LegalHoldDialog institutionId={institutionId} departmentId={scope.departmentId} onClose={() => setOpeningHold(false)} onSuccess={holdsQ.refresh} />}
-        {releasing && <ReleaseHoldDialog holdId={releasing} onClose={() => setReleasing(null)} onSuccess={holdsQ.refresh}/>}
-        </>;
+        {tab === 'due' && <div role="tabpanel">
+            <DuePanel events={eventsQ} institutionId={institutionId} departmentId={dept} />
+            <RetentionBacklogPanel institutionId={institutionId} departmentId={dept} />
+            {!canManageRules && <TriggerEventTypesPanel institutionId={institutionId} />}
+        </div>}
+        {tab === 'holds' && <div role="tabpanel">
+            <HoldsPanel holds={holdsQ} onOpen={() => setOpeningHold(true)} onRelease={setReleasing} />
+        </div>}
+        {tab === 'disposal' && <div role="tabpanel">
+            {canReview && <IntermediatePanel institutionId={institutionId} departmentId={dept} />}
+            {canBordereaux && <SamplingCampaignsPanel institutionId={institutionId} departmentId={dept} />}
+            {canBordereaux && <BordereauxPanel institutionId={institutionId} departmentId={dept} />}
+            {canBordereaux && <ArchiveTransfersPanel institutionId={institutionId} departmentId={dept} />}
+            {canReview && <CertificatesPanel institutionId={institutionId} />}
+        </div>}
+        {openingHold && <LegalHoldDialog institutionId={institutionId} departmentId={dept} onClose={() => setOpeningHold(false)}
+            onSuccess={holdsQ.refresh} />}
+        {releasing && <ReleaseHoldDialog holdId={releasing} onClose={() => setReleasing(null)} onSuccess={holdsQ.refresh} />}
+    </>;
 }

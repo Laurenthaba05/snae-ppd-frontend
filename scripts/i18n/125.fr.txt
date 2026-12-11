@@ -1,0 +1,15 @@
+1	à traiter
+2	Aucune règle ne correspond à la recherche.
+3	Code ou intitulé de la règle
+4	Échéances atteintes
+5	Éliminations et versements
+6	Fiche de la règle
+7	Gels légaux actifs
+8	Ne vise aucun type de document ni aucune rubrique
+9	Rechercher une règle
+10	règles
+11	Règles de conservation, échéances et gels légaux de votre institution.
+12	Règles en vigueur
+13	Rubriques de la rétention
+14	Rubriques visées
+15	En vigueur

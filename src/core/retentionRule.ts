@@ -125,3 +125,31 @@ export function targetNames(v: Pick<RetentionRuleVersionSummary, 'typeDocumentId
     };
     return { types: named(v.typeDocumentIds, typeNames), nodes: named(v.classificationNodeIds, nodeNames) };
 }
+
+const plain = (text: string): string => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+/** Une règle répond à la recherche quand son code ou son intitulé contient le texte, sans accents ni majuscules. */
+export const ruleMatches = (rule: Pick<RetentionRuleListItem, 'code' | 'label'>, query: string): boolean => {
+    const wanted = plain(query.trim());
+    return !wanted || plain(rule.code).includes(wanted) || plain(rule.label).includes(wanted);
+};
+
+/** L'étiquette d'une règle dans la liste : la couleur du badge (valeur) et ce qu'elle dit. */
+export function ruleBadge(rule: RetentionRuleListItem): { value: string; label: string } {
+    const { tone } = ruleState(rule);
+    if (tone === 'ok') return { value: 'ACTIF', label: 'En vigueur' };
+    if (tone === 'bad') return { value: 'REJETE', label: 'Sans version' };
+    if (tone === 'warn') return { value: 'SUSPENDU', label: 'À activer' };
+    return { value: 'INACTIF', label: 'Inactive' };
+}
+
+/** Où en est une version : en vigueur, brouillon à activer, ou retirée (remplacée par une autre). */
+export function versionBadge(version: Pick<RetentionRuleVersionSummary, 'status'>): { value: string; label: string } {
+    if (version.status === 'ACTIVE') return { value: 'ACTIF', label: 'En vigueur' };
+    if (version.status === 'BROUILLON') return { value: 'SUSPENDU', label: 'Brouillon' };
+    return { value: 'INACTIF', label: 'Retirée' };
+}
+
+/** Un brouillon ne s'active que si sa période d'effet couvre la date donnée (« aujourd'hui »). */
+export const versionActivatable = (version: Pick<RetentionRuleVersionSummary, 'effectiveFrom' | 'effectiveTo'>, today: string): boolean =>
+    version.effectiveFrom <= today && (!version.effectiveTo || version.effectiveTo >= today);

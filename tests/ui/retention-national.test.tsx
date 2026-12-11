@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 // La vue nationale de la rétention : chaque section n'apparaît qu'avec son habilitation (le serveur reste l'autorité), l'absence d'institution est dite, et une erreur du serveur n'est jamais
 // présentée comme une liste vide.
 const fixture = vi.hoisted(() => ({
-    retention: { events: vi.fn(), legalHolds: vi.fn() },
+    retention: { events: vi.fn(), legalHolds: vi.fn(), rules: vi.fn() },
     me: { user: { id: 'u1' } } as unknown, epoch: 1,
     allowed: new Set<string>(), scope: { institutionId: 'i-1' as string | null, departmentId: null as string | null }
 }));
@@ -33,6 +33,8 @@ beforeEach(() => {
     fixture.allowed = new Set(); fixture.scope = { institutionId: 'i-1', departmentId: null }; fixture.epoch += 1;
     fixture.retention.events.mockReset().mockResolvedValue([event(1), event(2, { status: 'SUSPENDU' })]);
     fixture.retention.legalHolds.mockReset().mockResolvedValue([hold(1), hold(2, { status: 'LEVE' })]);
+    fixture.retention.rules.mockReset().mockResolvedValue([]);
+    history.replaceState(null, '', '/app/sort-final');
 });
 
 it('sans institution dans le périmètre, la page le dit et n’interroge rien', () => {
@@ -49,13 +51,19 @@ it('sans aucune habilitation, aucune requête interdite ni panneau ne s’ouvre'
     expect(fixture.retention.legalHolds).not.toHaveBeenCalled();
     for (const id of ['rules', 'trigger-types', 'refresh', 'backlog', 'intermediate', 'sampling', 'bordereaux', 'transfers', 'certificates']) expect(screen.queryByTestId(id)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ouvrir un gel' })).toBeNull();
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
 });
 
 it('la revue ouvre les échéances et les panneaux de suite, mais pas la gestion des règles ni des gels', async () => {
     fixture.allowed = new Set(['RETENTION_REVIEW']);
     render(<RetentionNationalPage />);
     await waitFor(() => expect(screen.getAllByRole('row').length).toBeGreaterThan(1));
-    for (const id of ['refresh', 'backlog', 'intermediate', 'sampling', 'bordereaux', 'transfers', 'certificates', 'trigger-types']) expect(screen.getByTestId(id)).toBeTruthy();
+    // les échéances s'ouvrent d'abord, avec leur suite ; les types d'événement déclencheur les suivent faute de gestion des règles
+    for (const id of ['refresh', 'backlog', 'trigger-types']) expect(screen.getByTestId(id)).toBeTruthy();
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Échéances2', 'Éliminations et versements']);
+    fireEvent.click(screen.getByRole('tab', { name: 'Éliminations et versements' }));
+    for (const id of ['intermediate', 'sampling', 'bordereaux', 'transfers', 'certificates']) expect(screen.getByTestId(id)).toBeTruthy();
+    expect(screen.queryByTestId('backlog')).toBeNull();
     expect(screen.queryByTestId('rules')).toBeNull();
     expect(fixture.retention.legalHolds).not.toHaveBeenCalled();
     expect(fixture.retention.events).toHaveBeenCalledWith('i-1', null, expect.anything());
@@ -114,4 +122,47 @@ it('une proposition de sort final ouvre les bordereaux sans ouvrir la revue des 
     expect(screen.getByTestId('transfers')).toBeTruthy();
     expect(screen.queryByTestId('intermediate')).toBeNull();
     expect(fixture.retention.events).not.toHaveBeenCalled();
+});
+
+const rule = (n: number, over: Record<string, unknown> = {}) => ({ id: 'r' + n, code: 'R-' + n, label: 'Règle ' + n, scope: 'NATIONAL', institutionId: null,
+    priority: 100, status: 'ACTIF', deletable: false, versions: [{ id: 'v' + n, number: 1, status: 'ACTIVE', effectiveFrom: '2026-10-05' }], ...over });
+
+it('les chiffres en tête comptent les règles en vigueur, les échéances atteintes et les gels actifs, et mènent à leur onglet', async () => {
+    fixture.allowed = new Set(['RETENTION_RULE_MANAGE', 'RETENTION_REVIEW', 'LEGAL_HOLD_MANAGE']);
+    fixture.retention.rules.mockResolvedValue([rule(1), rule(2), rule(3, { versions: [] })]);
+    fixture.retention.events.mockResolvedValue([event(1, { status: 'ECHEANCE' }), event(2, { status: 'PLANIFIE' }), event(3, { status: 'ECHEANCE' })]);
+    fixture.retention.legalHolds.mockResolvedValue([hold(1), hold(2, { status: 'LEVE' }), hold(3)]);
+    render(<RetentionNationalPage />);
+    const figure = async (label: string) => (await screen.findByRole('button', { name: new RegExp('^' + label) })).textContent;
+    await waitFor(async () => expect(await figure('Règles en vigueur')).toBe('Règles en vigueur2'));
+    expect(await figure('Échéances atteintes')).toBe('Échéances atteintes2à traiter');
+    expect(await figure('Gels légaux actifs')).toBe('Gels légaux actifs2');
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Règles3', 'Échéances3', 'Gels légaux3', 'Éliminations et versements']);
+    fireEvent.click(screen.getByRole('button', { name: /^Gels légaux actifs/ }));
+    expect(await screen.findByText('GEL-1')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /^Gels légaux/ }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.queryByTestId('rules')).toBeNull();
+});
+
+it('chaque entrée du menu ouvre l’onglet qui lui correspond, quand la personne le voit', async () => {
+    fixture.allowed = new Set(['RETENTION_RULE_MANAGE', 'RETENTION_REVIEW', 'LEGAL_HOLD_MANAGE']);
+    history.replaceState(null, '', '/app/gel-legal');
+    const gel = render(<RetentionNationalPage />);
+    expect(await screen.findByText('GEL-1')).toBeTruthy();
+    gel.unmount();
+    history.replaceState(null, '', '/app/eliminations');
+    const elimination = render(<RetentionNationalPage />);
+    expect(await screen.findByTestId('bordereaux')).toBeTruthy();
+    elimination.unmount();
+    history.replaceState(null, '', '/app/sort-final');
+    render(<RetentionNationalPage />);
+    expect(await screen.findByTestId('rules')).toBeTruthy();
+});
+
+it('sans l’habilitation des gels, l’entrée « Gel légal » ouvre le premier onglet visible', async () => {
+    fixture.allowed = new Set(['RETENTION_REVIEW']);
+    history.replaceState(null, '', '/app/gel-legal');
+    render(<RetentionNationalPage />);
+    expect(await screen.findByTestId('refresh')).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: /^Gels légaux/ })).toBeNull();
 });

@@ -175,7 +175,6 @@ pages/PhysicalArchives.tsx	42	0
 pages/PortalAdmin.tsx	4	0
 pages/ReadingRoom.tsx	7	0
 pages/Records.tsx	21	0
-pages/RetentionNational.tsx	8	0
 pages/Rights.tsx	10	0
 pages/RolePermissions.tsx	6	0
 pages/Scanners.tsx	14	0
@@ -341,7 +340,6 @@ ui/RetentionNotificationDetail.tsx	2	0
 ui/RetentionPlanningBox.tsx	6	0
 ui/RetentionRefresh.tsx	6	0
 ui/RetentionRuleDialog.tsx	50	0
-ui/RetentionRules.tsx	24	0
 ui/RevocationLists.tsx	24	0
 ui/RightEvidenceFields.tsx	7	0
 ui/RoleChoice.tsx	9	0

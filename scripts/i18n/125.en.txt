@@ -1,0 +1,15 @@
+1	to process
+2	No rule matches the search.
+3	Rule code or title
+4	Deadlines reached
+5	Disposal and transfers
+6	Rule record
+7	Active legal holds
+8	Covers no document type and no heading
+9	Search for a rule
+10	rules
+11	Retention rules, deadlines and legal holds of your institution.
+12	Rules in force
+13	Retention sections
+14	Headings covered
+15	In force
