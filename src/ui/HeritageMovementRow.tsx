@@ -4,12 +4,12 @@ import { ListRow } from './CatalogList';
 import type { RowView } from './CatalogList';
 import { FilterBar } from './FilterBar';
 import { Icon } from './icons';
+import { NextStep } from './ListNextStep';
 import { purposeLabel, statusLabel } from '../core/movements';
 import { movementChips, movementSettings, nextStep, rowAlerts, rowTone } from '../core/movementList';
 import type { MovementListFilters, MovementSetting } from '../core/movementList';
 import { dayText } from '../core/placement';
 import type { MovementRow } from '../core/types';
-import './HeritageMovementRow.css';
 
 /** Les morceaux de la ligne grise, séparés par un point médian ; chaque morceau reste un texte à part, pour se traduire seul. */
 function Dotted({ parts }: { parts: React.ReactNode[] }) {
@@ -29,7 +29,7 @@ function describe(row: MovementRow): RowView {
                 <dt>Retour prévu</dt><dd>{dayText(row.retourPrevu)}</dd>
                 <dt>Demande</dt><dd>{dayText(row.demandeLe)}{row.demandePar && <>, par {row.demandePar}</>}</dd>
             </dl>
-            {next && <p className="mov-next"><Icon name="arrow" size={14} />{next}</p>}
+            {next && <NextStep text={next} />}
         </>,
         side: <Badge value={'R_' + row.statut} label={statusLabel(row.statut)} />
     };

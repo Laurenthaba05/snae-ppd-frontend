@@ -261,7 +261,7 @@ ui/Gec.tsx	50	0
 ui/GroupChoice.tsx	6	0
 ui/HeritageAssets.tsx	115	0
 ui/HeritageConservation.tsx	93	0
-ui/HeritageDeaccessions.tsx	59	0
+ui/HeritageDeaccessions.tsx	53	0
 ui/HeritageDigitization.tsx	64	0
 ui/HeritageDossiers.tsx	150	0
 ui/HeritageEntries.tsx	130	0

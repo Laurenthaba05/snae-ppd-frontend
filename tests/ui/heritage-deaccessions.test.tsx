@@ -135,13 +135,66 @@ it('l’exécution demande la date et l’acte de sortie, et ne part pas sans eu
     expect(api.executeDeaccession.mock.calls[0]![1]).toMatchObject({ version: 3, acteReference: 'Procès-verbal de remise 7', observations: null });
 });
 
-it('la page liste les sorties visibles et filtre par état', async () => {
-    api.deaccessions.mockResolvedValue({ items: [{ id: SORTIE, numero: 'SOR-2026-000001', bienId: BIEN, bienIdentifiant: 'PAT-000001', bienIntitule: 'Registre des naissances', institutionId: INST,
-        nature: 'RESTITUTION', motifLabel: 'Restitution à son propriétaire', statut: 'EXAMINEE', destinataire: 'Famille déposante', proposeLe: '2026-10-01T10:00:00Z' }], page: 0, size: 50, hasMore: false });
+const exitRow = (n: number, extra: Record<string, unknown> = {}) => ({ id: SORTIE.replace(/.$/, String(n)), numero: 'SOR-2026-00000' + n, bienId: BIEN, bienIdentifiant: 'PAT-00000' + n,
+    bienIntitule: 'Registre ' + n, institutionId: INST, nature: 'RESTITUTION', motifLabel: 'Restitution à son propriétaire', statut: 'EXAMINEE', destinataire: 'Famille déposante',
+    proposeLe: '2026-10-01T10:00:00Z', ...extra });
+const exitPage = (items: unknown[], hasMore = false) => ({ items, page: 0, size: 50, hasMore });
+const rows = () => screen.getAllByRole('listitem').filter(li => li.classList.contains('catalog-item'));
+const pills = () => within(screen.getByRole('group', { name: 'État du dossier' }));
+
+it('la page est une ligne par dossier : le bien, la nature, le motif, le destinataire, la date et ce que le dossier attend', async () => {
+    api.deaccessions.mockResolvedValue(exitPage([exitRow(1), exitRow(2, { nature: 'DISPARITION', statut: 'PROPOSEE', destinataire: null, motifLabel: 'Perdu lors d’un transfert' }),
+        exitRow(3, { statut: 'EXECUTEE' })]));
     render(<DeaccessionsPanel />);
-    expect(await screen.findByText('SOR-2026-000001')).toBeTruthy();
-    expect(screen.getByText('Restitution')).toBeTruthy();
-    expect(within(screen.getByRole('table')).getByText('Examinée')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('État'), { target: { value: 'EXECUTEE' } });
+    await screen.findByRole('button', { name: 'Registre 1' });
+    const [examined, proposed, executed] = rows().map(li => within(li));
+    expect(examined!.getByText('SOR-2026-000001 · PAT-000001 · Restitution')).toBeTruthy();
+    expect(examined!.getByText('Restitution à son propriétaire')).toBeTruthy();
+    expect(examined!.getByText('Famille déposante')).toBeTruthy();
+    expect(examined!.getByText('1 octobre 2026')).toBeTruthy();
+    expect(examined!.getByText('Examinée', { selector: '.badge' })).toBeTruthy();
+    expect(examined!.getByText('En attente de la décision de l’autorité, qui n’a ni proposé ni examiné la sortie.')).toBeTruthy();
+    expect(proposed!.getByText('SOR-2026-000002 · PAT-000002 · Disparition constatée')).toBeTruthy();
+    expect(proposed!.queryByText('Destinataire')).toBeNull();
+    expect(proposed!.getByText(/En attente d’un examen juridique et de provenance/)).toBeTruthy();
+    expect(executed!.getByText('Exécutée', { selector: '.badge' })).toBeTruthy();
+    expect(executed!.queryByText(/En attente/)).toBeNull();
+    expect(executed!.queryByText(/Exécutée : le bien est sorti/)).toBeNull();
+});
+
+it('le repère de la ligne est ambre tant que le dossier attend une personne, neutre une fois clos', async () => {
+    api.deaccessions.mockResolvedValue(exitPage(['PROPOSEE', 'EXAMINEE', 'APPROUVEE', 'EXECUTEE', 'REFUSEE', 'ANNULEE'].map((statut, i) => exitRow(i + 1, { statut }))));
+    render(<DeaccessionsPanel />);
+    await screen.findByRole('button', { name: 'Registre 1' });
+    const marks = rows().map(li => li.querySelector('.catalog-avatar')!.className);
+    for (const index of [0, 1, 2]) expect(marks[index], 'ligne ' + index).toContain('warn');
+    for (const index of [3, 4, 5]) expect(marks[index], 'ligne ' + index).not.toMatch(/bad|warn/);
+});
+
+it('les pastilles d’état filtrent d’un clic et « Tous » relâche, en revenant à la première page', async () => {
+    api.deaccessions.mockResolvedValue(exitPage([exitRow(1)]));
+    render(<DeaccessionsPanel />);
+    await screen.findByRole('button', { name: 'Registre 1' });
+    expect(pills().getAllByRole('button').map(b => b.textContent)).toEqual(['Tous', 'Proposée', 'Examinée', 'Approuvée', 'Exécutée', 'Refusée', 'Annulée']);
+    expect(pills().getByRole('button', { name: 'Tous' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(pills().getByRole('button', { name: 'Exécutée' }));
     await waitFor(() => expect(api.deaccessions).toHaveBeenLastCalledWith({ status: 'EXECUTEE', page: 0 }, expect.anything()));
+    expect(pills().getByRole('button', { name: 'Exécutée' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(pills().getByRole('button', { name: 'Tous' }));
+    await waitFor(() => expect(api.deaccessions).toHaveBeenLastCalledWith({ status: undefined, page: 0 }, expect.anything()));
+});
+
+it('toute la ligne ouvre le dossier, et sans dossier la page le dit selon qu’un état est choisi ou non', async () => {
+    api.deaccessions.mockResolvedValue(exitPage([]));
+    render(<DeaccessionsPanel />);
+    expect(await screen.findByText('Aucune sortie de collection n’est ouverte dans votre périmètre.')).toBeTruthy();
+    fireEvent.click(pills().getByRole('button', { name: 'Refusée' }));
+    expect(await screen.findByText('Aucun dossier ne correspond à cet état.')).toBeTruthy();
+});
+
+it('sans habilitation de sortie, la page dit que l’on consulte seulement', async () => {
+    fixture.allowed = new Set(['HERITAGE_READ']);
+    api.deaccessions.mockResolvedValue(exitPage([]));
+    render(<DeaccessionsPanel />);
+    expect(await screen.findByText(/Votre rôle ne comporte pas d’habilitation de sortie/)).toBeTruthy();
 });

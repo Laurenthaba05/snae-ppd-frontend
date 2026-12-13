@@ -6,10 +6,13 @@ import { Badge, Busy, Empty, ErrorNotice, Field, Modal, Notice, Pagination, form
 import { ReasonPrompt, useAction } from './ReadingRoomParts';
 import { navigate } from './navigation';
 import {
-    ACTION_LABELS, NATURE_HINTS, NATURE_LABELS, RULE_TEXTS, STATUS_LABELS, approvalProblems, examinationProblems, executionProblems, natureLabel, proposableNatures, proposalProblems, statusLabel,
+    ACTION_LABELS, NATURE_HINTS, NATURE_LABELS, RULE_TEXTS, approvalProblems, examinationProblems, executionProblems, natureLabel, proposableNatures, proposalProblems, statusLabel,
     valueText, waitingFor, type AssetExits, type Exit, type ExitNature, type ExitPage, type ExitStatus, type ExitSummary, type ProposalInput
 } from '../core/deaccessions';
 import type { HeritageAsset, HeritageReference } from '../core/types';
+import { statusTabs } from '../core/deaccessionList';
+import { StatusTabs } from './CatalogList';
+import { ExitRowItem } from './HeritageDeaccessionRow';
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -235,6 +238,12 @@ function ExecuteDialog({ exit: e, onClose, onDone }: { exit: Exit; onClose: () =
 }
 
 // ------------------------------------------------------------------------------------------------ la page
+
+/** Ce que dit la liste vide : un état sans dossier, ou aucune sortie ouverte dans le périmètre. */
+const emptyText = (filtered: boolean): string => filtered
+    ? 'Aucun dossier ne correspond à cet état.'
+    : 'Aucune sortie de collection n’est ouverte dans votre périmètre.';
+
 /** Les sorties de collection visibles pour la personne connectée : ce qui attend un examen, une décision ou une exécution en tête. */
 export function DeaccessionsPanel() {
     const { me, heritage, epoch } = useSession();
@@ -242,27 +251,31 @@ export function DeaccessionsPanel() {
     const [page, setPage] = useState(0);
     const [revision, setRevision] = useState(0);
     const [openId, setOpenId] = useState<string | null>(null);
-    const q = useResource<ExitPage>(s => heritage!.deaccessions({ status: status || undefined, page }, s), `deaccessions:${status}:${page}:${revision}:${epoch}`);
+    const q = useResource<ExitPage>(s => heritage!.deaccessions({ status: status || undefined, page }, s),
+        `deaccessions:${status}:${page}:${revision}:${epoch}`);
     const items: ExitSummary[] = q.data?.items ?? [];
     const canAct = can(me, 'HERITAGE_DEACCESSION_PROPOSE', {}) || can(me, 'HERITAGE_DEACCESSION_DECIDE', {});
     return <section className="panel" aria-label="Sorties de collection">
         <div className="section-heading"><h3>Sorties de collection</h3></div>
-        <div className="panel-padding"><p><small>La sortie définitive d’un bien se <strong>propose</strong> depuis sa fiche, puis elle est <strong>examinée</strong>, <strong>décidée</strong> et <strong>exécutée</strong> par des personnes distinctes.
-            {canAct ? '' : ' Votre rôle ne comporte pas d’habilitation de sortie : vous consultez les dossiers.'}</small></p>
-            <Field label="État"><select value={status} onChange={e => { setStatus(e.target.value); setPage(0); }}>
-                <option value="">Tous</option>{(Object.keys(STATUS_LABELS) as ExitStatus[]).map(s => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}</select></Field></div>
-        {q.loading && !q.data ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh} />
-            : items.length === 0 ? <Empty title="Aucun dossier de sortie" description="Aucune sortie de collection n’est ouverte dans votre périmètre." icon="archive" />
-                : <div className="table-scroll"><table><thead><tr><th>Dossier</th><th>Bien</th><th>Nature</th><th>État</th><th>Proposé le</th><th><span className="sr-only">Actions</span></th></tr></thead>
-                    <tbody>{items.map(e => <tr key={e.id}>
-                        <td><strong>{e.numero}</strong><small className="cell-sub">{e.motifLabel}</small></td>
-                        <td>{e.bienIdentifiant}<small className="cell-sub">{e.bienIntitule}</small></td>
-                        <td>{natureLabel(e.nature)}</td>
-                        <td><StatusBadge status={e.statut} /></td>
-                        <td>{formatDate(e.proposeLe)}</td>
-                        <td><button type="button" className="btn small secondary" onClick={() => setOpenId(e.id)}>Ouvrir</button></td>
-                    </tr>)}</tbody></table></div>}
-        {q.data && (page > 0 || q.data.hasMore) && <Pagination page={page} hasMore={q.data.hasMore} onChange={setPage} count={items.length} />}
+        <p className="list-intro is-inside">
+            La sortie définitive d’un bien se <strong>propose</strong> depuis sa fiche, puis elle est <strong>examinée</strong>,
+            {' '}<strong>décidée</strong> et <strong>exécutée</strong> par des personnes distinctes.
+            {canAct ? '' : ' Votre rôle ne comporte pas d’habilitation de sortie : vous consultez les dossiers.'}
+        </p>
+        <div className="list-status-bar"><StatusTabs tabs={statusTabs()} value={status} label="État du dossier"
+            onChange={next => { setStatus(next); setPage(0); }} /></div>
+        {q.loading && !q.data ? <Busy /> : q.error
+            ? <div className="panel-padding"><ErrorNotice error={q.error} onRetry={q.refresh} /></div>
+            : items.length === 0
+                ? <Empty title="Aucun dossier de sortie" description={emptyText(Boolean(status))} icon="archive" />
+                : <>
+                    <ul className="catalog-list">
+                        {items.map(row => <ExitRowItem key={row.id} row={row} onOpen={() => setOpenId(row.id)} />)}
+                    </ul>
+                    <div className="catalog-foot">
+                        <Pagination page={page} hasMore={q.data?.hasMore ?? false} onChange={setPage} count={items.length} />
+                    </div>
+                </>}
         {openId && <DeaccessionDialog id={openId} onClose={() => setOpenId(null)} onChanged={() => setRevision(n => n + 1)} />}
     </section>;
 }

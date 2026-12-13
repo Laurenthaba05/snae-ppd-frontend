@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 10425 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 10427 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -1467,6 +1467,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Aucun dossier lisible par vous dans l’institution de cette archive.": "No file you can read in this archive’s institution.",
     "Aucun dossier lisible par vous ne correspond à ces mots, dans l’institution de cette archive.": "No file you can read matches these words in this archive’s institution.",
     "Aucun dossier ne correspond à ces critères.": "No file matches these criteria.",
+    "Aucun dossier ne correspond à cet état.": "No file matches this status.",
     "Aucun droit inscrit pour ce document.": "No right recorded for this document.",
     "Aucun écart": "No discrepancy",
     "Aucun écran autorisé ne correspond à la recherche.": "No authorized screen matches the search.",
@@ -4491,6 +4492,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "État des termes": "Terms state",
     "État du bulletin": "Slip state",
     "État du courrier sortant": "Outgoing mail status",
+    "État du dossier": "File status",
     "État du paiement": "Payment status",
     "État du service": "Service state",
     "État du traitement": "Processing state",
