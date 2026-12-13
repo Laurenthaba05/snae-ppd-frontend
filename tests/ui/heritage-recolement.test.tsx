@@ -46,24 +46,75 @@ async function openCampaign(view: Recolement = campaign()) {
     fixture.heritage.recolements.mockResolvedValue(page([summary(1, { statut: view.statut })]));
     fixture.heritage.recolement.mockResolvedValue(view);
     render(<RecolementsPanel />);
-    fireEvent.click(await screen.findByRole('button', { name: 'REC-2026-000001' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Récolement 1' }));
     return await screen.findByRole('dialog');
 }
 
-it('la liste montre les campagnes avec leur étape, leur périmètre et leur avancement, et filtre par étape', async () => {
-    fixture.heritage.recolements.mockResolvedValue(page([summary(1), summary(2, { statut: 'CLOTUREE', localisation: [], libelle: 'Récolement 2' })]));
+const DAY = 86_400_000;
+const rows = () => screen.getAllByRole('listitem').filter(li => li.classList.contains('catalog-item'));
+const stages = () => within(screen.getByRole('group', { name: 'Étape de la campagne' }));
+const today = (offset = 0) => new Date(Date.now() + offset * DAY).toISOString().slice(0, 10);
+
+it('la liste est une ligne par campagne : libellé, numéro, périmètre, dates, avancement et étape', async () => {
+    fixture.heritage.recolements.mockResolvedValue(page([summary(1, { dateFinPrevue: today(30) }),
+        summary(2, { statut: 'CLOTUREE', localisation: [], libelle: 'Récolement 2', clotureLe: '2026-03-20T10:00:00Z' })]));
     render(<RecolementsPanel />);
-    expect(await screen.findByRole('button', { name: 'REC-2026-000001' })).toBeTruthy();
-    const table = within(screen.getByRole('table'));
-    expect(table.getByText('Archives › Magasin 2')).toBeTruthy();
-    expect(table.getByText('Toute l’institution')).toBeTruthy();
-    expect(table.getAllByText('Du 1 octobre 2026 au 30 octobre 2026').length).toBe(2);
-    expect(table.getByText('En cours', { selector: '.badge' })).toBeTruthy();
-    expect(table.getByText('Clôturée', { selector: '.badge' })).toBeTruthy();
-    expect(table.getAllByText('50 % vérifié').length).toBe(2);
-    expect(table.getAllByRole('img')[0]!.getAttribute('aria-label')).toMatch(/4 vérifiés sur 8 \(50 %\), 1 reporté, 3 à vérifier/);
-    fireEvent.change(screen.getByLabelText('Étape'), { target: { value: 'CLOTUREE' } });
+    await screen.findByRole('button', { name: 'Récolement 1' });
+    const [open, closed] = rows().map(li => within(li));
+    expect(open!.getByText(/^REC-2026-000001 · Archives › Magasin 2 · Du 1 octobre 2026 au /)).toBeTruthy();
+    expect(open!.getByText('En cours', { selector: '.badge' })).toBeTruthy();
+    expect(open!.getByText('50 % vérifié · 4 / 8')).toBeTruthy();
+    expect(open!.getByRole('img').getAttribute('aria-label')).toMatch(/4 vérifiés sur 8 \(50 %\), 1 reporté, 3 à vérifier/);
+    expect(closed!.getByText('REC-2026-000002 · Toute l’institution · clôturée le 20 mars 2026')).toBeTruthy();
+    expect(closed!.getByText('Clôturée', { selector: '.badge' })).toBeTruthy();
+});
+
+it('une campagne ouverte dit ce qui demande du travail, une campagne terminée ne dit rien', async () => {
+    const worked = progress({ introuvables: 3, autresEmplacements: 1 });
+    fixture.heritage.recolements.mockResolvedValue(page([summary(1, { progres: worked, dateFinPrevue: today(30) }),
+        summary(2, { progres: worked, statut: 'CLOTUREE' }), summary(3, { dateFinPrevue: today(-5) }),
+        summary(4, { statut: 'PLANIFIEE', dateFinPrevue: today(-5), progres: progress({ introuvables: 0, autresEmplacements: 0 }) }),
+        summary(5, { statut: 'ANNULEE', dateFinPrevue: today(-5) })]));
+    render(<RecolementsPanel />);
+    await screen.findByRole('button', { name: 'Récolement 1' });
+    const alerts = (li: HTMLElement) => [...li.querySelectorAll('.catalog-warn')].map(e => e.textContent);
+    const [running, done, late, planned, cancelled] = rows();
+    expect(alerts(running!)).toEqual(['3 introuvables', '1 trouvée ailleurs']);
+    expect(running!.querySelector('.catalog-warn.bad')!.textContent).toBe('3 introuvables');
+    expect(alerts(done!)).toEqual([]);
+    expect(alerts(late!)).toEqual(['1 introuvable', '1 trouvée ailleurs', 'Date de fin dépassée']);
+    expect(alerts(planned!)).toEqual(['Date de fin dépassée']);
+    expect(alerts(cancelled!)).toEqual([]);
+});
+
+it('une campagne sans élément le dit, sans barre remplie', async () => {
+    fixture.heritage.recolements.mockResolvedValue(page([summary(1, { statut: 'PLANIFIEE', progres: progress({ total: 0, verifies: 0, restants: 0, introuvables: 0, autresEmplacements: 0, conformes: 0, reportes: 0, verifiesPourcent: 0, traitesPourcent: 0 }) })]));
+    render(<RecolementsPanel />);
+    await screen.findByRole('button', { name: 'Récolement 1' });
+    const row = within(rows()[0]!);
+    expect(row.getByText('Aucun élément')).toBeTruthy();
+    expect(row.getByRole('img').getAttribute('aria-label')).toBe('Aucun élément');
+});
+
+it('les pastilles d’étape filtrent d’un clic, « Toutes » relâche, et le choix repart à la première page', async () => {
+    fixture.heritage.recolements.mockResolvedValue(page([summary(1)]));
+    render(<RecolementsPanel />);
+    await screen.findByRole('button', { name: 'Récolement 1' });
+    expect(stages().getAllByRole('button').map(b => b.textContent)).toEqual(['Toutes', 'Planifiée', 'En cours', 'Clôturée', 'Annulée']);
+    expect(stages().getByRole('button', { name: 'Toutes' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(stages().getByRole('button', { name: 'Clôturée' }));
     await waitFor(() => expect(fixture.heritage.recolements).toHaveBeenLastCalledWith(expect.objectContaining({ statut: 'CLOTUREE', page: 0 }), expect.anything()));
+    expect(stages().getByRole('button', { name: 'Clôturée' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(stages().getByRole('button', { name: 'Toutes' }));
+    await waitFor(() => expect(fixture.heritage.recolements).toHaveBeenLastCalledWith(expect.objectContaining({ statut: '' }), expect.anything()));
+});
+
+it('la recherche attend une pause de saisie, et un filtre sans résultat le dit autrement', async () => {
+    render(<RecolementsPanel />);
+    await screen.findByText('Aucune campagne de récolement');
+    fireEvent.change(screen.getByLabelText('Rechercher une campagne'), { target: { value: '  annuel ' } });
+    await waitFor(() => expect(fixture.heritage.recolements).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'annuel', page: 0 }), expect.anything()));
+    expect(await screen.findByText('Aucune campagne ne correspond à ces critères.')).toBeTruthy();
 });
 
 it('un état vide invite à planifier la première campagne', async () => {

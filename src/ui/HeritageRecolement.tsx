@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSession } from '../auth/session';
 import { useWorkspace } from './workspace';
 import { can } from '../core/policy';
@@ -9,28 +9,20 @@ import { printHtml } from './printHtml';
 import { PRESENCE_SHORT, dayText, locationPath, placeText } from '../core/placement';
 import { label } from '../core/heritageAssets';
 import {
-    CAMPAIGN_LABELS, ELEMENT_LABELS, RECOLEMENT_FIELD_LABELS, RECOLEMENT_JOURNAL_LABELS, campaignLabel, campaignTone, dateRangeText, elementTone, emptyRecolementForm, formOf, outcomeText,
-    postponeProblems, progressSegments, recolementBody, recolementProblems, recolementTransitionLabel, reportHtml, transitionBody, transitionTextHint, transitionTextLabel, transitionTextProblems
+    ELEMENT_LABELS, RECOLEMENT_FIELD_LABELS, RECOLEMENT_JOURNAL_LABELS, campaignLabel, dateRangeText, elementTone, emptyRecolementForm, formOf, outcomeText,
+    postponeProblems, recolementBody, recolementProblems, recolementTransitionLabel, reportHtml, transitionBody, transitionTextHint, transitionTextLabel, transitionTextProblems
 } from '../core/recolement';
 import type { RecolementForm } from '../core/recolement';
 import type {
-    CampaignStatus, Recolement, RecolementElement, RecolementElementPage, RecolementJournalEntry, RecolementLocation, RecolementPage, RecolementProgress, RecolementReport, RecolementSummary, RecolementTransitionOption,
+    Recolement, RecolementElement, RecolementElementPage, RecolementJournalEntry, RecolementLocation, RecolementPage, RecolementReport, RecolementTransitionOption,
     StoragePlace
 } from '../core/types';
 import { display } from '../core/format';
-
-const STATUSES = Object.keys(CAMPAIGN_LABELS) as CampaignStatus[];
-
-/** La barre d'avancement : chaque élément y figure une fois ; un report n'est pas une vérification. */
-function ProgressBar({ progress, compact = false }: { progress: RecolementProgress; compact?: boolean }) {
-    const segments = progressSegments(progress);
-    const summary = progress.total === 0 ? 'Aucun élément' : `${progress.verifies} vérifié${progress.verifies > 1 ? 's' : ''} sur ${progress.total} (${progress.verifiesPourcent} %), ${progress.reportes} reporté${progress.reportes > 1 ? 's' : ''}, ${progress.restants} à vérifier`;
-    return <div className={'rec-progress' + (compact ? ' compact' : '')}>
-        <div className="rec-bar" role="img" aria-label={summary}>{segments.filter(s => s.count > 0).map(s => <span key={s.key} className={'seg ' + s.key} style={{ width: s.percent + '%' }} title={s.label + ' : ' + s.count} />)}</div>
-        {compact ? <small>{progress.total === 0 ? '—' : progress.verifiesPourcent + ' % vérifié'}</small>
-            : <ul className="rec-legend" aria-label="Répartition des éléments">{segments.map(s => <li key={s.key}><i className={'seg ' + s.key} />{s.label} <strong>{s.count}</strong></li>)}</ul>}
-    </div>;
-}
+import { campaignTabs } from '../core/recolementList';
+import { ProgressBar } from './RecolementProgress';
+import { CampaignBar, CampaignRow } from './HeritageRecolementRow';
+import { StatusTabs } from './CatalogList';
+import { useDebouncedValue } from './useDebouncedValue';
 
 // ---------- création et modification
 
@@ -291,40 +283,54 @@ function RecolementDialog({ id, onClose, onChanged }: { id: string; onClose: () 
 
 // ---------- liste
 
+/** Ce que dit la liste vide : des critères trop stricts, une première campagne à planifier, ou rien dans le périmètre. */
+const emptyText = (filtered: boolean, canCreate: boolean): string => filtered ? 'Aucune campagne ne correspond à ces critères.'
+    : canCreate ? 'Planifiez la première campagne : elle fige un périmètre, puis chaque original est constaté.'
+        : 'Aucune campagne dans votre périmètre.';
+
 export function RecolementsPanel() {
     const { me, heritage, epoch } = useSession();
     const { scope } = useWorkspace();
-    const [form, setForm] = useState({ q: '', statut: '' });
-    const [applied, setApplied] = useState(form);
+    const [filters, setFilters] = useState({ q: '', statut: '' });
+    const query = useDebouncedValue(filters.q.trim());
+    const applied = { q: query, statut: filters.statut };
     const [page, setPage] = useState(0);
     const [revision, setRevision] = useState(0);
     const [creating, setCreating] = useState(false);
     const [opened, setOpened] = useState<string | null>(null);
-    const listQ = useResource<RecolementPage>(s => heritage!.recolements({ ...applied, page, size: 20 }, s), JSON.stringify(['heritage-recolements', applied, page, revision, epoch]));
+    // L'instant de la lecture : fixé avec elle, pour que « date de fin dépassée » ne change pas à chaque rendu.
+    const readAt = useRef(Date.now());
+    useEffect(() => setPage(0), [query]);
+    const listQ = useResource<RecolementPage>(s => {
+        readAt.current = Date.now();
+        return heritage!.recolements({ ...applied, page, size: 20 }, s);
+    }, JSON.stringify(['heritage-recolements', applied, page, revision, epoch]));
     const canCreate = can(me, 'HERITAGE_RECOLEMENT_MANAGE', scope);
     const refresh = () => setRevision(r => r + 1);
-    const apply = (next: typeof form) => { setForm(next); setApplied(next); setPage(0); };
     const items = listQ.data?.items ?? [];
     return <>
-        <div className="panel">
-            <div className="section-heading"><h3>Récolements</h3>{canCreate && <button className="btn small secondary" onClick={() => setCreating(true)}>Nouvelle campagne</button>}</div>
-            <p className="wf-note">Vérifier la collection pièce par pièce : chaque original reçoit un constat de présence ou un report motivé, et la campagne se clôture avec un procès-verbal, par une autre personne que celle qui l’a lancée.</p>
-            <form className="asset-filters" onSubmit={e => { e.preventDefault(); apply(form); }} role="search" aria-label="Rechercher une campagne">
-                <Field label="Recherche"><input value={form.q} onChange={e => setForm({ ...form, q: e.target.value })} placeholder="Numéro, libellé ou objet" /></Field>
-                <Field label="Étape"><select value={form.statut} onChange={e => apply({ ...form, statut: e.target.value })}><option value="">Toutes</option>{STATUSES.map(s => <option key={s} value={s}>{CAMPAIGN_LABELS[s]}</option>)}</select></Field>
-                <button type="submit" className="btn small secondary">Rechercher</button>
-            </form>
-            {listQ.loading ? <Busy /> : listQ.error ? <ErrorNotice error={listQ.error} onRetry={listQ.refresh} /> : items.length ? <>
-                <div className="table-scroll"><table><thead><tr><th>Numéro</th><th>Campagne</th><th>Périmètre</th><th>Dates prévues</th><th>Étape</th><th>Avancement</th><th>Modifiée</th></tr></thead>
-                    <tbody>{items.map((c: RecolementSummary) => <tr key={c.id} className={'rec-row ' + campaignTone(c.statut)}>
-                        <td className="nowrap"><button type="button" className="text-link" onClick={() => setOpened(c.id)}>{c.numero}</button></td><td>{c.libelle}</td>
-                        <td>{c.localisation.length ? c.localisation.join(' › ') : 'Toute l’institution'}</td><td>{dateRangeText(c.dateDebutPrevue, c.dateFinPrevue)}</td>
-                        <td><Badge value={c.statut} label={campaignLabel(c.statut)} /></td><td className="rec-cell"><ProgressBar progress={c.progres} compact /></td><td>{formatDate(c.updatedAt)}</td></tr>)}</tbody></table></div>
-                <Pagination page={page} hasMore={listQ.data?.hasMore ?? false} onChange={setPage} count={items.length} />
-            </> : <Empty title="Aucune campagne de récolement" description={Object.values(applied).some(Boolean) ? 'Aucune campagne ne correspond à ces critères.' : canCreate ? 'Planifiez la première campagne : elle fige un périmètre, puis chaque original est constaté.' : 'Aucune campagne dans votre périmètre.'} />}
-        </div>
+        <section className="panel" aria-label="Récolements">
+            <div className="section-heading"><h3>Récolements</h3></div>
+            <p className="list-intro is-inside">
+                Vérifier la collection pièce par pièce : chaque original reçoit un constat de présence ou un report motivé,
+                et la campagne se clôture avec un procès-verbal, par une autre personne que celle qui l’a lancée.
+            </p>
+            <CampaignBar q={filters.q} onQuery={q => setFilters(current => ({ ...current, q }))}
+                onCreate={canCreate ? () => setCreating(true) : undefined} />
+            <div className="list-status-bar"><StatusTabs tabs={campaignTabs()} value={filters.statut} label="Étape de la campagne"
+                onChange={statut => { setFilters(current => ({ ...current, statut })); setPage(0); }} /></div>
+            {listQ.loading ? <Busy /> : listQ.error
+                ? <div className="panel-padding"><ErrorNotice error={listQ.error} onRetry={listQ.refresh} /></div> : items.length ? <>
+                    <ul className="catalog-list">
+                        {items.map(c => <CampaignRow key={c.id} campaign={c} now={readAt.current} onOpen={() => setOpened(c.id)} />)}
+                    </ul>
+                    <div className="catalog-foot">
+                        <Pagination page={page} hasMore={listQ.data?.hasMore ?? false} onChange={setPage} count={items.length} />
+                    </div>
+                </> : <Empty title="Aucune campagne de récolement"
+                    description={emptyText(Boolean(applied.q || applied.statut), canCreate)} />}
+        </section>
         {creating && <CampaignFormDialog onClose={() => setCreating(false)} onSaved={c => { refresh(); setOpened(c.id); }} />}
         {opened && <RecolementDialog id={opened} onClose={() => setOpened(null)} onChanged={refresh} />}
     </>;
 }
-

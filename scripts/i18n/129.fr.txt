@@ -1,0 +1,10 @@
+1	{n} % vérifié
+2	{n} reporté, {n} à vérifier
+3	{n} reportés, {n} à vérifier
+4	{n} trouvée ailleurs
+5	{n} trouvées ailleurs
+6	{n} vérifié sur {n} ({n} %),
+7	{n} vérifiés sur {n} ({n} %),
+8	clôturée le
+9	Date de fin dépassée
+10	Étape de la campagne

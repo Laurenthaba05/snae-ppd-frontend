@@ -1,0 +1,5 @@
+/* La liste des campagnes de récolement : la barre d'avancement tient dans le côté droit de la ligne */
+.rec-row-progress{display:block;width:170px}
+.rec-row-progress .rec-progress{flex:none;width:100%}
+.rec-row-progress small{font-size:12px;white-space:nowrap}
+@media(max-width:720px){.rec-row-progress{width:220px;max-width:100%}}

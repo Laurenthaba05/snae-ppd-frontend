@@ -1,0 +1,10 @@
+1	{1} % verified
+2	{1} postponed, {2} to verify
+3	{1} postponed, {2} to verify
+4	{1} found elsewhere
+5	{1} found elsewhere
+6	{1} verified out of {2} ({3} %),
+7	{1} verified out of {2} ({3} %),
+8	closed on
+9	End date passed
+10	Campaign stage
