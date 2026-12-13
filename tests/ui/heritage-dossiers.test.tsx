@@ -62,26 +62,108 @@ beforeEach(() => {
 const top = () => { const all = screen.getAllByRole('dialog'); return all[all.length - 1]!; };
 const fiche = async (d: LoanDossier) => {
     fixture.heritage.dossier.mockResolvedValue(d);
-    fixture.heritage.dossiers.mockResolvedValue(page([row({ id: d.id, numero: d.numero })]));
+    fixture.heritage.dossiers.mockResolvedValue(page([row({ id: d.id, numero: d.numero, intitule: d.intitule })]));
     render(<DossiersPanel />);
-    fireEvent.click(await screen.findByRole('button', { name: d.numero }));
+    fireEvent.click(await screen.findByRole('button', { name: d.intitule }));
     // La fenêtre s'ouvre d'abord en cours de chargement, sous un titre générique : on attend celle qui porte le titre du dossier.
     return await screen.findByRole('dialog', { name: d.intitule });
 };
 
-it('la liste montre ce qui demande une action, filtre par carte et distingue les dossiers en retard', async () => {
-    fixture.heritage.dossiers.mockResolvedValue(page([row({ etape: 'EN_COURS', statut: 'ACCEPTE', enRetard: true, joursRetard: 4 }), row({ id: ID + 'd2', numero: 'EXP-2026-000001', nature: 'EXPOSITION', intitule: 'Mémoire de Kankan', emprunteurNom: null, lieuNom: 'Salle des fêtes' })]));
+const rows = () => screen.getAllByRole('listitem').filter(li => li.classList.contains('catalog-item'));
+const pills = () => within(screen.getByRole('group', { name: 'Étape du dossier' }));
+
+it('la liste est une ligne par dossier : l’intitulé, le retard en rouge, le lieu, la période, le retour prévu et l’étape', async () => {
+    fixture.heritage.dossiers.mockResolvedValue(page([
+        row({ etape: 'EN_COURS', statut: 'ACCEPTE', enRetard: true, joursRetard: 4, originaux: 4 }),
+        row({ id: ID + 'd2', numero: 'EXP-2026-000001', nature: 'EXPOSITION', intitule: 'Mémoire de Kankan', emprunteurNom: null, lieuNom: 'Salle des fêtes',
+            originaux: 1, creePar: null })]));
     render(<DossiersPanel />);
-    expect(await screen.findByText('2 dossiers')).toBeTruthy();
-    expect(screen.getByText('En retard de 4 jours')).toBeTruthy();
-    expect(screen.getByText('Exposition', { selector: 'small' })).toBeTruthy();
+    expect(await screen.findByText(/^2\s+dossiers/)).toBeTruthy();
+    const [late, waiting] = rows().map(li => within(li));
+    expect(late!.getByRole('button', { name: 'Prêt à l’université de Kankan' })).toBeTruthy();
+    expect(late!.getByText('En retard de 4 jours', { selector: '.catalog-warn.bad' })).toBeTruthy();
+    expect(late!.getByText('PRE-2026-000001 · Prêt sortant · Université de Kankan · Université de Kankan')).toBeTruthy();
+    expect(late!.getByText('4 originaux')).toBeTruthy();
+    expect(late!.getByText('1 octobre 2026, par Awa Camara')).toBeTruthy();
+    expect(late!.getByText('Originaux sortis', { selector: '.badge' })).toBeTruthy();
+    expect(waiting!.getByText('EXP-2026-000001 · Exposition · Salle des fêtes')).toBeTruthy();
+    expect(waiting!.getByText('1 original')).toBeTruthy();
+    expect(waiting!.getByText('1 octobre 2026')).toBeTruthy();
+    expect(waiting!.getByText('À décider', { selector: '.badge' })).toBeTruthy();
+    expect(waiting!.queryByText(/En retard/)).toBeNull();
     expect(fixture.heritage.dossiers).toHaveBeenCalledWith(expect.objectContaining({ statut: 'OUVERTS', nature: '', mine: '' }), expect.anything());
-    const cards = await screen.findByRole('list', { name: 'À faire' });
-    expect(within(cards).getByText('3')).toBeTruthy(); expect(within(cards).getByText('2 retours attendus sous 30 jours')).toBeTruthy();
-    fireEvent.click(within(cards).getByRole('button', { name: /En retard/ }));
-    await waitFor(() => expect(fixture.heritage.dossiers).toHaveBeenLastCalledWith(expect.objectContaining({ statut: 'EN_RETARD' }), expect.anything()));
+    expect(screen.getByText(/2 retours attendus sous 30 jours/)).toBeTruthy();
+});
+
+it('le repère de la ligne est rouge en retard, ambre tant que le dossier attend, neutre ensuite', async () => {
+    fixture.heritage.dossiers.mockResolvedValue(page([row({ etape: 'EN_COURS', enRetard: true, joursRetard: 2 }), row({ id: ID + 'd2' }),
+        row({ id: ID + 'd3', etape: 'A_PREPARER' }), row({ id: ID + 'd4', etape: 'A_CLORE' }), row({ id: ID + 'd5', etape: 'EN_PREPARATION' })]));
+    render(<DossiersPanel />);
+    await screen.findByText(/^5\s+dossiers/);
+    const marks = rows().map(li => li.querySelector('.catalog-avatar')!.className);
+    expect(marks[0]).toContain('bad');
+    expect(marks[1]).toContain('warn');
+    expect(marks[2]).toContain('warn');
+    expect(marks[3]).toContain('warn');
+    expect(marks[4]).not.toMatch(/bad|warn/);
+});
+
+it('une exposition et un prêt n’ont pas la même icône', async () => {
+    fixture.heritage.dossiers.mockResolvedValue(page([row(), row({ id: ID + 'd2', nature: 'EXPOSITION' })]));
+    render(<DossiersPanel />);
+    await screen.findByText(/^2\s+dossiers/);
+    const [loan, show] = rows().map(li => li.querySelector('.catalog-avatar svg')!.outerHTML);
+    expect(loan).not.toEqual(show);
+});
+
+it('les pastilles d’étape portent les nombres que le serveur compte, et un clic filtre', async () => {
+    fixture.heritage.dossiers.mockResolvedValue(page([row()]));
+    render(<DossiersPanel />);
+    await screen.findByText(/^1\s+dossier/);
+    await waitFor(() => expect(pills().getByRole('button', { name: /^À décider/ }).textContent).toBe('À décider2'));
+    expect(pills().getAllByRole('button').map(b => b.textContent)).toEqual(['Dossiers ouverts', 'À décider2', 'À préparer1', 'En préparation0', 'Originaux sortis3',
+        'En retard1', 'À clore0', 'Clos', 'Refusé', 'Annulé', 'Toutes']);
+    expect(pills().getByRole('button', { name: 'Dossiers ouverts' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(pills().getByRole('button', { name: /^En retard/ }));
+    await waitFor(() => expect(fixture.heritage.dossiers).toHaveBeenLastCalledWith(expect.objectContaining({ statut: 'EN_RETARD', page: 0 }), expect.anything()));
+    fireEvent.click(pills().getByRole('button', { name: /^À décider/ }));
+    await waitFor(() => expect(fixture.heritage.dossiers).toHaveBeenLastCalledWith(expect.objectContaining({ statut: 'EN_INSTRUCTION' }), expect.anything()));
+    fireEvent.click(pills().getByRole('button', { name: 'Toutes' }));
+    await waitFor(() => expect(fixture.heritage.dossiers).toHaveBeenLastCalledWith(expect.objectContaining({ statut: '' }), expect.anything()));
+});
+
+it('si le résumé ne se charge pas, les pastilles restent là sans nombre', async () => {
+    fixture.heritage.dossiersSummary.mockRejectedValue(new Error('résumé indisponible'));
+    fixture.heritage.dossiers.mockResolvedValue(page([row()]));
+    render(<DossiersPanel />);
+    await screen.findByText(/^1\s+dossier/);
+    expect(pills().getAllByRole('button').map(b => b.textContent)).toContain('À décider');
+    expect(pills().getAllByRole('button').map(b => b.textContent)).toContain('Originaux sortis');
+    expect(screen.queryByText(/retour attendu/)).toBeNull();
+});
+
+it('sous « Filtres » : la nature et mes dossiers, chacun en pastille que l’on retire', async () => {
+    fixture.heritage.dossiers.mockResolvedValue(page([]));
+    render(<DossiersPanel />);
+    await screen.findByText('Aucun dossier');
+    fireEvent.click(screen.getByRole('button', { name: /Filtres/ }));
     fireEvent.change(screen.getByLabelText('Nature'), { target: { value: 'EXPOSITION' } });
-    await waitFor(() => expect(fixture.heritage.dossiers).toHaveBeenLastCalledWith(expect.objectContaining({ nature: 'EXPOSITION' }), expect.anything()));
+    await waitFor(() => expect(fixture.heritage.dossiers).toHaveBeenLastCalledWith(expect.objectContaining({ statut: 'OUVERTS', nature: 'EXPOSITION' }), expect.anything()));
+    fireEvent.change(screen.getByLabelText('Auteur'), { target: { value: 'true' } });
+    await waitFor(() => expect(fixture.heritage.dossiers).toHaveBeenLastCalledWith(expect.objectContaining({ mine: 'true' }), expect.anything()));
+    expect(await screen.findByText('Aucun dossier ne correspond à ces critères.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Nature : Exposition/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Mes dossiers/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Effacer les filtres' }));
+    await waitFor(() => expect(fixture.heritage.dossiers).toHaveBeenLastCalledWith(expect.objectContaining({ nature: '', mine: '' }), expect.anything()));
+});
+
+it('la recherche attend une pause de saisie, et repart à la première page', async () => {
+    fixture.heritage.dossiers.mockResolvedValue(page([]));
+    render(<DossiersPanel />);
+    await screen.findByText('Aucun dossier');
+    fireEvent.change(screen.getByLabelText('Rechercher un dossier'), { target: { value: '  PRE-2026 ' } });
+    await waitFor(() => expect(fixture.heritage.dossiers).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'PRE-2026', page: 0 }), expect.anything()));
 });
 
 it('sans le droit de monter des dossiers, la page n’offre pas de création ; sans dossier elle le dit', async () => {

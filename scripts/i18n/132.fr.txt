@@ -1,0 +1,7 @@
+1	Étape du dossier
+2	Tous les dossiers
+3	Toutes les natures
+4	retours attendus sous 30 jours
+5	retour attendu sous 30 jours
+6	Exposition
+7	Aucun prêt ni aucune exposition n’est ouvert dans votre périmètre. Montez-en un avec les boutons ci-dessus.

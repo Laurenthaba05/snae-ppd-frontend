@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 10411 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 10418 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -1573,6 +1573,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Aucun plan d’urgence en vigueur": "No emergency plan in force",
     "Aucun plan d’urgence n’est rédigé pour {n}.": "No emergency plan is drafted for {1}.",
     "Aucun prêt ni aucune exposition n’est ouvert dans votre périmètre.": "No loan or exhibition is open in your scope.",
+    "Aucun prêt ni aucune exposition n’est ouvert dans votre périmètre. Montez-en un avec les boutons ci-dessus.": "No loan or exhibition is open in your scope. Set one up with the buttons above.",
     "Aucun prêt ni exposition": "No loan or exhibition",
     "Aucun procès-verbal d’élimination": "No destruction record",
     "Aucun producteur": "No producer",
@@ -4445,6 +4446,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Étape de la demande": "Request stage",
     "Étape de traitement": "Processing step",
     "Étape destination": "Destination step",
+    "Étape du dossier": "File stage",
     "Étape du versement": "Accession step",
     "Étape finale ?": "Final step?",
     "Étape initiale ?": "Initial step?",
@@ -4646,6 +4648,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Exporter un paquet d’archivage": "Export a preservation package",
     "Exporter un paquet de diffusion": "Export a dissemination package",
     "Exports EAD/EAC à valider avec les outils d’échange destinataires": "EAD/EAC exports to validate with the recipient exchange tools",
+    "Exposition": "Exhibition",
     "Expression originale": "Original expression",
     "Expressions de classement": "Classification expressions",
     "Expressions retrouvées :": "Expressions found:",
@@ -8857,6 +8860,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Retour à la connexion": "Back to sign-in",
     "Retour à la liste": "Back to the list",
     "Retour à la recherche": "Back to the search",
+    "retour attendu sous 30 jours": "return expected within 30 days",
     "Retour au catalogue": "Back to the catalog",
     "Retour au registre": "Back to the register",
     "Retour des originaux prévu *": "Planned return of the originals *",
@@ -8869,6 +8873,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Retour prévu le": "Planned return on",
     "Retour, rangée à": "Return, put away at",
     "retournée": "returned",
+    "retours attendus sous 30 jours": "returns expected within 30 days",
     "Retrouver l’accès à votre compte.": "Regain access to your account.",
     "Retrouver l’original physique": "Find the physical original",
     "Retrouver un abonnement par sa référence": "Find a subscription by its reference",
@@ -9563,6 +9568,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Tous les documents du dossier, sous-dossiers compris, ou aucun": "All the documents of the file, sub-files included, or none",
     "Tous les documents visés ont été détruits : le bordereau est exécuté.": "All the targeted documents have been destroyed: the schedule is executed.",
     "Tous les documents, sur douze mois": "All documents, over twelve months",
+    "Tous les dossiers": "All files",
     "Tous les écarts": "All discrepancies",
     "Tous les écrans": "All screens",
     "Tous les éléments sont terminés ou annulés. Cette clôture ne nécessite pas de correction.": "All elements are completed or cancelled. This closing does not need a correction.",
@@ -9612,6 +9618,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Toutes les fiches": "All records",
     "toutes les images du fichier ensemble sont trop grandes pour le moteur (600 millions de pixels au plus)": "all the images of the file together are too large for the engine (600 million pixels at most)",
     "Toutes les lignes en attente sont refusées": "All the pending lines are refused",
+    "Toutes les natures": "All types",
     "Toutes les notices seront enregistrées ensemble.": "All the records will be recorded together.",
     "Toutes les permissions trouvées sont détenues par au moins un rôle.": "Every permission found is held by at least one role.",
     "Toutes les portées": "All scopes",

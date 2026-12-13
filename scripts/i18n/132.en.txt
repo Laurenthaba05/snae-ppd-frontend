@@ -1,0 +1,7 @@
+1	File stage
+2	All files
+3	All types
+4	returns expected within 30 days
+5	return expected within 30 days
+6	Exhibition
+7	No loan or exhibition is open in your scope. Set one up with the buttons above.

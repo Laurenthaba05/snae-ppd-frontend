@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSession } from '../auth/session';
 import { useWorkspace } from './workspace';
 import { can } from '../core/policy';
@@ -11,11 +11,16 @@ import { MAX_DAYS_AHEAD, addDays } from '../core/movements';
 import { emptyReportForm, reportBody, reportProblems } from '../core/conservation';
 import type { ReportForm } from '../core/conservation';
 import {
-    NATURE_LABELS, STAGE_FILTERS, STAGE_NEXT_STEPS, dossierBody, dossierFormOf, dossierProblems, elementBody, elementFormOf, elementProblems, elementSummary, elementUpdateBody, emptyDossierForm, emptyElementForm,
+    STAGE_NEXT_STEPS, dossierBody, dossierFormOf, dossierProblems, elementBody, elementFormOf, elementProblems, elementSummary, elementUpdateBody, emptyDossierForm, emptyElementForm,
     emptyProlongForm, isOpen, journalSummary, lateText, natureLabel, periodText, prolongBody, prolongProblems, sortieText, stageLabel, termsBody, termsFormOf, termsProblems, timeline,
     transitionBody, transitionLabel, transitionProblems, transportSheetHtml, valueText
 } from '../core/dossiers';
 import type { DossierForm, ElementForm, ProlongForm, TermsForm } from '../core/dossiers';
+import { NO_DOSSIER_FILTERS, hasDossierFilters, stageTabs } from '../core/dossierList';
+import type { DossierListFilters } from '../core/dossierList';
+import { StatusTabs } from './CatalogList';
+import { DossierBar, DossierRowItem } from './HeritageDossierRow';
+import { useDebouncedValue } from './useDebouncedValue';
 import type { LoanDossier, DossierElement, DossierJournalEntry, DossierNature, DossierPage, DossierRow, DossierStage, DossierSummary, DossierTransitionOption, HeritageAsset, HeritageAssetPage, HeritageAssetSummary } from '../core/types';
 import { display } from '../core/format';
 
@@ -439,61 +444,65 @@ export function DossierDialog({ id, onClose, onChanged }: { id: string; onClose:
 
 // ---------- liste des dossiers (page Patrimoine)
 
-const SUMMARY_CARDS: Array<[keyof DossierSummary, string, string, 'warn' | 'bad' | '']> = [
-    ['aDecider', 'EN_INSTRUCTION', 'À décider', 'warn'], ['aPreparer', 'A_PREPARER', 'À préparer', 'warn'], ['enPreparation', 'EN_PREPARATION', 'En préparation', ''], ['enCours', 'EN_COURS', 'Originaux sortis', ''],
-    ['enRetard', 'EN_RETARD', 'En retard', 'bad'], ['aClore', 'A_CLORE', 'À clore', 'warn']
-];
-
-function Row({ row, onOpen }: { row: DossierRow; onOpen: (id: string) => void }) {
-    return <tr>
-        <td className="nowrap"><button type="button" className="text-link" onClick={() => onOpen(row.id)}>{row.numero}</button><small className="cell-sub">{natureLabel(row.nature)}</small></td>
-        <td>{row.intitule}<small className="cell-sub">{row.lieuNom}{row.emprunteurNom && ' · ' + row.emprunteurNom}</small></td>
-        <td>{periodText(row)}</td>
-        <td className="nowrap">{dayText(row.retourPrevu)}{row.enRetard && <small className="cell-sub bad">{lateText(row)}</small>}</td>
-        <td>{row.originaux}</td>
-        <td><StageBadge stage={row.etape} late={row.enRetard} /></td>
-    </tr>;
-}
+/** Ce que dit la liste vide : des critères trop stricts, ou aucun dossier ouvert (avec le chemin pour en monter un). */
+const emptyText = (filtered: boolean, canCreate: boolean): string => filtered
+    ? 'Aucun dossier ne correspond à ces critères.'
+    : 'Aucun prêt ni aucune exposition n’est ouvert dans votre périmètre.'
+        + (canCreate ? ' Montez-en un avec les boutons ci-dessus.' : '');
 
 export function DossiersPanel() {
     const { me, heritage, epoch } = useSession();
     const { scope } = useWorkspace();
-    const [form, setForm] = useState({ statut: 'OUVERTS', nature: '', q: '', mine: false });
-    const [applied, setApplied] = useState(form);
+    const [filters, setFilters] = useState<DossierListFilters>(NO_DOSSIER_FILTERS);
+    const query = useDebouncedValue(filters.q.trim());
+    const applied = { ...filters, q: query };
     const [page, setPage] = useState(0);
     const [revision, setRevision] = useState(0);
     const [opened, setOpened] = useState<string | null>(null);
     const [creating, setCreating] = useState<DossierNature | null>(null);
-    const filters = { statut: applied.statut, nature: applied.nature, q: applied.q, mine: applied.mine ? 'true' : '' };
-    const listQ = useResource<DossierPage>(s => heritage!.dossiers({ ...filters, page, size: 20 }, s), JSON.stringify(['heritage-dossiers', applied, page, revision, epoch]));
-    const summaryQ = useResource<DossierSummary>(s => heritage!.dossiersSummary(s), JSON.stringify(['heritage-dossiers-summary', revision, epoch]));
-    const apply = (next: typeof form) => { setForm(next); setApplied(next); setPage(0); };
+    useEffect(() => setPage(0), [query]);
+    const change = (patch: Partial<DossierListFilters>) => { setFilters(current => ({ ...current, ...patch })); setPage(0); };
+    const listQ = useResource<DossierPage>(s => heritage!.dossiers({ ...applied, page, size: 20 }, s),
+        JSON.stringify(['heritage-dossiers', applied, page, revision, epoch]));
+    const summaryQ = useResource<DossierSummary>(s => heritage!.dossiersSummary(s),
+        JSON.stringify(['heritage-dossiers-summary', revision, epoch]));
     const items = listQ.data?.items ?? [];
-    const filtered = applied.statut !== 'OUVERTS' || applied.nature || applied.q || applied.mine;
-    const canCreate = !!scope.institutionId && can(me, 'HERITAGE_LOAN_MANAGE', { institutionId: scope.institutionId, departmentId: scope.departmentId });
+    const total = listQ.data?.total ?? 0;
+    const returns = summaryQ.data?.retoursSous30Jours ?? 0;
+    const canCreate = !!scope.institutionId
+        && can(me, 'HERITAGE_LOAN_MANAGE', { institutionId: scope.institutionId, departmentId: scope.departmentId });
     return <>
-        <div className="panel">
+        <section className="panel" aria-label="Prêts sortants et expositions">
             <div className="section-heading"><h3>Prêts sortants et expositions</h3>
-                {canCreate && <div className="table-actions"><button type="button" className="btn small primary" onClick={() => setCreating('PRET')}>Monter un prêt</button><button type="button" className="btn small secondary" onClick={() => setCreating('EXPOSITION')}>Monter une exposition</button></div>}</div>
-            <p className="wf-note">Un prêt ou une exposition réunit les originaux qui sortent, la convention, l’assurance, le transport et les constats d’état. Le dossier est accepté par une autre personne que celle qui l’a monté ; chaque original ne part qu’avec ses conditions réunies et ne rentre qu’avec un constat d’état.</p>
-            {summaryQ.data && <ul className="dossier-summary" aria-label="À faire">{SUMMARY_CARDS.map(([key, filter, label, tone]) => <li key={key}>
-                <button type="button" className={summaryQ.data![key] > 0 ? tone : ''} aria-pressed={applied.statut === filter} onClick={() => apply({ ...form, statut: filter })}><strong>{summaryQ.data![key]}</strong><span>{label}</span></button></li>)}
-                <li><span className="wf-note">{summaryQ.data.retoursSous30Jours} retour{summaryQ.data.retoursSous30Jours > 1 ? 's' : ''} attendu{summaryQ.data.retoursSous30Jours > 1 ? 's' : ''} sous 30 jours</span></li></ul>}
-            <form className="asset-filters" onSubmit={e => { e.preventDefault(); apply(form); }} role="search" aria-label="Rechercher un dossier">
-                <Field label="Recherche"><input value={form.q} onChange={e => setForm({ ...form, q: e.target.value })} placeholder="Numéro, intitulé, lieu, cote ou bien" /></Field>
-                <Field label="Nature"><select value={form.nature} onChange={e => apply({ ...form, nature: e.target.value })}><option value="">Toutes</option>{(Object.keys(NATURE_LABELS) as DossierNature[]).map(n => <option key={n} value={n}>{NATURE_LABELS[n]}</option>)}</select></Field>
-                <Field label="Étape"><select value={form.statut} onChange={e => apply({ ...form, statut: e.target.value })}><option value="">Toutes</option>{STAGE_FILTERS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
-                <label className="field asset-flag"><input type="checkbox" checked={form.mine} onChange={e => apply({ ...form, mine: e.target.checked })} /><span>Mes dossiers</span></label>
-                <button type="submit" className="btn small secondary">Rechercher</button>
-            </form>
-            {listQ.loading ? <Busy /> : listQ.error ? <ErrorNotice error={listQ.error} onRetry={listQ.refresh} /> : items.length ? <>
-                <p className="wf-note" role="status">{listQ.data!.total} dossier{listQ.data!.total > 1 ? 's' : ''}</p>
-                <div className="table-scroll"><table><thead><tr><th>Dossier</th><th>Intitulé</th><th>Période</th><th>Retour prévu</th><th>Originaux</th><th>Étape</th></tr></thead>
-                    <tbody>{items.map(r => <Row key={r.id} row={r} onOpen={setOpened} />)}</tbody></table></div>
-                <Pagination page={page} hasMore={listQ.data?.hasMore ?? false} onChange={setPage} count={items.length} />
-            </> : <Empty title="Aucun dossier" description={filtered ? 'Aucun dossier ne correspond à ces critères.' : 'Aucun prêt ni aucune exposition n’est ouvert dans votre périmètre.' + (canCreate ? ' Montez-en un avec les boutons ci-dessus.' : '')} />}
-        </div>
-        {creating && scope.institutionId && <CreateDialog nature={creating} institutionId={scope.institutionId} initial={[]} onClose={() => setCreating(null)} onDone={id => { setRevision(r => r + 1); setOpened(id); }} />}
+                {canCreate && <div className="table-actions">
+                    <button type="button" className="btn small primary" onClick={() => setCreating('PRET')}>Monter un prêt</button>
+                    <button type="button" className="btn small secondary" onClick={() => setCreating('EXPOSITION')}>
+                        Monter une exposition</button>
+                </div>}</div>
+            <p className="list-intro is-inside">
+                Un prêt ou une exposition réunit les originaux qui sortent, la convention, l’assurance, le transport
+                et les constats d’état. Le dossier est accepté par une autre personne que celle qui l’a monté ;
+                chaque original ne part qu’avec ses conditions réunies et ne rentre qu’avec un constat d’état.
+            </p>
+            <DossierBar filters={filters} onQuery={q => setFilters(current => ({ ...current, q }))}
+                onSet={(key, value) => change({ [key]: value })} onClear={() => change({ nature: '', mine: '' })} />
+            <div className="list-status-bar"><StatusTabs tabs={stageTabs(summaryQ.data ?? null)} value={filters.statut}
+                label="Étape du dossier" onChange={statut => change({ statut })} /></div>
+            {listQ.loading ? <Busy /> : listQ.error
+                ? <div className="panel-padding"><ErrorNotice error={listQ.error} onRetry={listQ.refresh} /></div> : items.length ? <>
+                    <p className="list-count" role="status">{total} {total > 1 ? 'dossiers' : 'dossier'}
+                        {returns > 0 && <> · {returns} {returns > 1 ? 'retours attendus sous 30 jours'
+                            : 'retour attendu sous 30 jours'}</>}</p>
+                    <ul className="catalog-list">
+                        {items.map(row => <DossierRowItem key={row.id} row={row} onOpen={() => setOpened(row.id)} />)}
+                    </ul>
+                    <div className="catalog-foot">
+                        <Pagination page={page} hasMore={listQ.data?.hasMore ?? false} onChange={setPage} count={items.length} />
+                    </div>
+                </> : <Empty title="Aucun dossier" description={emptyText(hasDossierFilters(applied), canCreate)} />}
+        </section>
+        {creating && scope.institutionId && <CreateDialog nature={creating} institutionId={scope.institutionId} initial={[]}
+            onClose={() => setCreating(null)} onDone={id => { setRevision(r => r + 1); setOpened(id); }} />}
         {opened && <DossierDialog id={opened} onClose={() => setOpened(null)} onChanged={() => setRevision(r => r + 1)} />}
     </>;
 }
