@@ -1,0 +1,20 @@
+1	{1} gap to fill
+2	{1} gaps to fill
+3	to be located
+4	Inventoried items
+5	Category:
+6	Description status
+7	Material condition:
+8	Title, identifier, inventory number
+9	gap to fill
+10	gaps to fill
+11	Points of attention
+12	Loans
+13	Reference lists
+14	linked
+15	All categories
+16	All takeover statuses
+17	missing
+18	Minimal record
+19	Intervention required
+20	Withdrawals

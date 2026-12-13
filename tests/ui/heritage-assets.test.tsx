@@ -52,29 +52,112 @@ beforeEach(() => {
     fixture.heritage.places.mockResolvedValue([]); fixture.heritage.historicalEvents.mockResolvedValue([]); fixture.heritage.subjects.mockResolvedValue([]);
 });
 
-it('la liste montre les biens avec leurs états, la date sans fausse précision, les manques et la vue d’ensemble', async () => {
+it('la liste montre un bien par ligne : états, date sans fausse précision, original, manques, et les chiffres en tête', async () => {
     fixture.heritage.assets.mockResolvedValue(page([summary(1), summary(2, { statutDescription: 'VALIDEE', precisionDate: 'ESTIMEE', dateDebut: '1930-01-01', originaux: 1, lacunesBloquantes: 0, etatMateriel: 'STABLE' })]));
     render(<HeritageAssetsPanel />);
-    expect(await screen.findByText('PAT-000001')).toBeTruthy();
-    expect(screen.getByText('années 1950')).toBeTruthy();
-    expect(screen.getByText('vers 1930')).toBeTruthy();
-    expect(screen.getAllByText('En rédaction').length).toBeGreaterThan(0);
-    expect(screen.getByText('Non localisé')).toBeTruthy();
-    expect(screen.getByText('1 relié')).toBeTruthy();
-    expect(screen.getByTitle('Manques qui bloquent la relecture ou la validation').textContent).toBe('2');
-    const overview = await screen.findByRole('list', { name: 'Vue d’ensemble' });
-    expect(within(overview).getByText('4 biens')).toBeTruthy();
-    expect(within(overview).getByText('3 sans original localisé')).toBeTruthy();
-    expect(within(overview).getByText('2 provenance à établir')).toBeTruthy();
-    expect(within(overview).getByText('1 situation juridique à clarifier')).toBeTruthy();
+    const rows = await bienRows();
+    expect(rows).toHaveLength(2);
+    const first = within(rows[0]!);
+    expect(first.getByRole('button', { name: 'Registre d’état civil 1' })).toBeTruthy();
+    expect(first.getByText(/^PAT-000001 · Inv\. INV-1 · Registre · années 1950$/)).toBeTruthy();
+    expect(first.getByText('En rédaction')).toBeTruthy();
+    expect(first.getByText('Fragile')).toBeTruthy();
+    expect(first.getByText('Non localisé')).toBeTruthy();
+    expect(first.getByText('2 manques à combler')).toBeTruthy();
+    const second = within(rows[1]!);
+    expect(second.getByText(/vers 1930/)).toBeTruthy();
+    expect(second.getByText('1 relié')).toBeTruthy();
+    expect(second.queryByText(/à combler/)).toBeNull();
+    expect(rows).toHaveLength(2);
+    const figures = await screen.findByText('Biens inventoriés');
+    expect(figures.closest('.page-figure')!.textContent).toContain('4');
+    expect(screen.getByText('Sans original localisé').closest('.page-figure')!.textContent).toContain('3');
+    const alerts = within(await screen.findByRole('list', { name: 'Points d’attention' }));
+    expect(alerts.getByText('2 provenance à établir')).toBeTruthy();
+    expect(alerts.getByText('1 situation juridique à clarifier')).toBeTruthy();
+    expect(alerts.getByText('2 valeur non évaluée')).toBeTruthy();
+    expect(alerts.queryByText(/introuvable/)).toBeNull();
 });
+
+it('un état matériel non évalué ne se dit pas sur la ligne, un original numérique natif se dit « Numérique »', async () => {
+    fixture.heritage.assets.mockResolvedValue(page([summary(1, { etatMateriel: 'NON_EVALUE', natureOriginale: 'NUMERIQUE_NATIF', lacunesBloquantes: 1 })]));
+    render(<HeritageAssetsPanel />);
+    const row = within((await bienRows())[0]!);
+    expect(row.queryByText('Non évalué')).toBeNull();
+    expect(row.getByText('Numérique')).toBeTruthy();
+    expect(row.queryByText('Non localisé')).toBeNull();
+    expect(row.getByText('1 manque à combler')).toBeTruthy();
+});
+
+/** Les lignes de biens, sans les points d’attention qui sont aussi une liste. */
+const bienRows = async () => {
+    await screen.findAllByRole('button', { name: /Registre d’état civil/ });
+    return screen.getAllByRole('listitem').filter(li => li.classList.contains('catalog-item'));
+};
+const group = async () => within(await screen.findByRole('group', { name: 'État de la description' }));
 
 it('un clic sur « à relire » filtre la liste, et un état vide invite à créer le premier bien', async () => {
     render(<HeritageAssetsPanel />);
     expect(await screen.findByText('Aucun bien patrimonial')).toBeTruthy();
     expect(screen.getByText(/Créez le premier bien/)).toBeTruthy();
-    fireEvent.click(await screen.findByRole('button', { name: '1 à relire' }));
+    fireEvent.click((await group()).getByRole('button', { name: /À relire/ }));
     await waitFor(() => expect(fixture.heritage.assets).toHaveBeenLastCalledWith(expect.objectContaining({ statutDescription: 'A_RELIRE', page: 0 }), expect.anything()));
+    expect(screen.getByText('Aucun bien ne correspond à ces critères.')).toBeTruthy();
+});
+
+it('une collection vide n’a pas de chiffres en tête, seulement l’invitation à créer le premier bien', async () => {
+    fixture.heritage.assetsDashboard.mockResolvedValue(dashboard({ total: 0, parStatutDescription: {}, sansOriginal: 0, provenanceAEtablir: 0, situationJuridiqueAClarifier: 0, valeurNonEvaluee: 0 }));
+    render(<HeritageAssetsPanel />);
+    await screen.findByText('Aucun bien patrimonial');
+    expect(screen.queryByText('Biens inventoriés')).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Points d’attention' })).toBeNull();
+});
+
+it('les pastilles disent le nombre de chaque état, « Tous » relâche le filtre', async () => {
+    render(<HeritageAssetsPanel />);
+    const states = await group();
+    await waitFor(() => expect(states.getByRole('button', { name: /^Tous/ }).textContent).toBe('Tous4'));
+    expect(states.getByRole('button', { name: /À relire/ }).textContent).toBe('À relire1');
+    fireEvent.click(states.getByRole('button', { name: /Validée/ }));
+    await waitFor(() => expect(states.getByRole('button', { name: /Validée/ }).getAttribute('aria-pressed')).toBe('true'));
+    fireEvent.click(states.getByRole('button', { name: /^Tous/ }));
+    await waitFor(() => expect(fixture.heritage.assets).toHaveBeenLastCalledWith(expect.objectContaining({ statutDescription: '' }), expect.anything()));
+});
+
+it('un chiffre en tête filtre comme la pastille, et le même geste le relâche ; « sans original » ne mène nulle part', async () => {
+    render(<HeritageAssetsPanel />);
+    const toReview = await screen.findByRole('button', { name: /À relire.*à traiter/ });
+    fireEvent.click(toReview);
+    await waitFor(() => expect(fixture.heritage.assets).toHaveBeenLastCalledWith(expect.objectContaining({ statutDescription: 'A_RELIRE' }), expect.anything()));
+    fireEvent.click(screen.getByRole('button', { name: /À relire.*à traiter/ }));
+    await waitFor(() => expect(fixture.heritage.assets).toHaveBeenLastCalledWith(expect.objectContaining({ statutDescription: '' }), expect.anything()));
+    expect(screen.queryByRole('button', { name: /Sans original localisé/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Biens inventoriés/ })).not.toBeNull();
+});
+
+it('la recherche attend une pause de saisie, repart de la première page, et se vide sans attendre', async () => {
+    render(<HeritageAssetsPanel />);
+    const box = await screen.findByLabelText('Rechercher un bien');
+    fireEvent.change(box, { target: { value: '  carte  ' } });
+    await waitFor(() => expect(fixture.heritage.assets).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'carte', page: 0 }), expect.anything()));
+    fireEvent.change(box, { target: { value: '' } });
+    await waitFor(() => expect(fixture.heritage.assets).toHaveBeenLastCalledWith(expect.objectContaining({ q: '' }), expect.anything()));
+});
+
+it('les filtres sont repliés : un nombre dit combien sont actifs, chacun se retire d’un clic, « Effacer » les relâche tous', async () => {
+    render(<HeritageAssetsPanel />);
+    const toggle = await screen.findByRole('button', { name: 'Filtres' });
+    expect(screen.queryByLabelText('Catégorie')).toBeNull();
+    fireEvent.click(toggle);
+    fireEvent.change(screen.getByLabelText('Catégorie'), { target: { value: 'CARTE_PLAN' } });
+    fireEvent.change(screen.getByLabelText('État matériel'), { target: { value: 'FRAGILE' } });
+    await waitFor(() => expect(fixture.heritage.assets).toHaveBeenLastCalledWith(expect.objectContaining({ categorie: 'CARTE_PLAN', etatMateriel: 'FRAGILE', page: 0 }), expect.anything()));
+    expect(screen.getByRole('button', { name: /^Filtres/ }).textContent).toBe('Filtres2');
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer le filtre : Catégorie : Carte ou plan' }));
+    await waitFor(() => expect(fixture.heritage.assets).toHaveBeenLastCalledWith(expect.objectContaining({ categorie: '', etatMateriel: 'FRAGILE' }), expect.anything()));
+    fireEvent.click(screen.getByRole('button', { name: 'Effacer les filtres' }));
+    await waitFor(() => expect(fixture.heritage.assets).toHaveBeenLastCalledWith(expect.objectContaining({ etatMateriel: '' }), expect.anything()));
+    expect(screen.queryByRole('button', { name: 'Effacer les filtres' })).toBeNull();
 });
 
 it('sans la permission de gestion, aucun bouton de création', async () => {
@@ -125,7 +208,7 @@ async function openAsset(view: HeritageAsset) {
     fixture.heritage.assets.mockResolvedValue(page([summary(1)]));
     fixture.heritage.asset.mockResolvedValue(view);
     render(<HeritageAssetsPanel />);
-    fireEvent.click(await screen.findByRole('button', { name: 'PAT-000001' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Registre d’état civil 1' }));
     return await screen.findByRole('dialog');
 }
 
@@ -289,10 +372,10 @@ it('relier un document envoie son rôle, et une erreur du serveur reste affiché
     expect(await within(picker).findByText(/déjà la représentation d’un autre bien/)).toBeTruthy();
 });
 
-it('un original introuvable se voit partout : puce du tableau de bord, état « Introuvable » en alerte et onglet Localisation', async () => {
+it('un original introuvable se voit partout : point d’attention, état « Introuvable » en alerte et onglet Localisation', async () => {
     fixture.heritage.assetsDashboard.mockResolvedValue(dashboard({ introuvables: 2 }));
     const dialog = await openAsset(asset({ disponibilite: 'INTROUVABLE' }));
-    const overview = await screen.findByRole('list', { name: 'Vue d’ensemble' });
+    const overview = await screen.findByRole('list', { name: 'Points d’attention' });
     expect(within(overview).getByText('2 introuvables')).toBeTruthy();
     const strip = await waitFor(() => { const el = dialog.querySelector('.asset-states'); expect(el).toBeTruthy(); return el as HTMLElement; });
     const state = within(strip).getByText('Introuvable').closest('div')!;

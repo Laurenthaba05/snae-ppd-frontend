@@ -1,11 +1,17 @@
 import { ArchiveRecordPicker } from './ArchiveRecordPicker';
 import { IntakeLinkPicker } from './IntakeLinkPicker';
 import { uuid } from '../core/validation';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSession } from '../auth/session';
 import { useWorkspace } from './workspace';
 import { can } from '../core/policy';
 import { Badge, Busy, Empty, ErrorNotice, Field, Modal, Notice, Pagination, formatDate, useResource } from './components';
+import { PageFigures } from './PageFigures';
+import { StatusTabs } from './CatalogList';
+import { AssetRow } from './HeritageAssetRow';
+import { AssetBar } from './HeritageAssetBar';
+import { useDebouncedValue } from './useDebouncedValue';
+import './HeritageAssetList.css';
 import { PlacementTab } from './HeritagePlacement';
 import { ConservationTab } from './HeritageConservation';
 import { MovementsTab } from './HeritageMovements';
@@ -19,13 +25,13 @@ import {
     PRISE_EN_CHARGE_LABELS, ROLE_RESSOURCE_LABELS, changedFields, dateText, gapSummary, journalValue, label, listText, motifValide, needsCorrectionMotif, parseList, parseRefs, parseTitles, refsText, titlesText, transitionLabel
 } from '../core/heritageAssets';
 import type { FieldDef, FieldGroup } from '../core/heritageAssets';
-import type { AssetFields, AssetGap, HeritageAsset, HeritageAssetPage, HeritageAssetSummary, HeritageDashboard, HeritageJournalEntry, HeritageReference, Place, HistoricalEvent, Subject, PhysicalArchive, Page, RecordDocument } from '../core/types';
+import type { AssetFields, AssetGap, HeritageAsset, HeritageAssetPage, HeritageDashboard, HeritageJournalEntry, HeritageReference, Place, HistoricalEvent, Subject, PhysicalArchive, Page, RecordDocument } from '../core/types';
 import { display } from '../core/format';
+import { NO_ASSET_FILTERS, assetAlerts, assetFigures, descriptionTabs, hasAssetFilters } from '../core/heritagePage';
+import type { AssetAlert, AssetFigureKey, AssetFilters } from '../core/heritagePage';
 import type { PageResult } from '../core/paging';
 import { useDebounced } from './search';
 import { UUID_RE } from '../core/validation';
-
-const DESCRIPTION_STATUSES = ['MINIMALE', 'EN_REDACTION', 'A_RELIRE', 'VALIDEE'] as const;
 
 const tone = (status: string): string => status === 'VALIDEE' ? 'ok' : status === 'A_RELIRE' ? 'warn' : '';
 
@@ -378,18 +384,29 @@ function AssetDialog({ id, categories, criteres, onClose, onChanged }: { id: str
 
 // ---------- liste
 
-const dash = (d: HeritageDashboard | undefined, key: string) => d?.parStatutDescription[key] ?? 0;
+/** Le détail d'un point d'attention : le nombre, puis ce qu'il compte. */
+function AlertText({ alert }: { alert: AssetAlert }) {
+    const n = alert.value;
+    switch (alert.key) {
+        case 'lost': return <>{n} {n > 1 ? 'introuvables' : 'introuvable'}</>;
+        case 'provenance': return <>{n} provenance à établir</>;
+        case 'legal': return <>{n} situation juridique à clarifier</>;
+        default: return <>{n} valeur non évaluée</>;
+    }
+}
 
 /** `initialAssetId` ouvre directement la fiche d'un bien (lien depuis un mot-clé ou une notification) ; un identifiant mal formé est ignoré. */
 export function HeritageAssetsPanel({ initialAssetId }: { initialAssetId?: string } = {}) {
     const { me, heritage, epoch } = useSession();
     const { scope } = useWorkspace();
-    const [form, setForm] = useState({ q: '', categorie: '', statutDescription: '', statutPriseEnCharge: '', etatMateriel: '' });
-    const [applied, setApplied] = useState(form);
+    const [filters, setFilters] = useState<AssetFilters>(NO_ASSET_FILTERS);
+    const query = useDebouncedValue(filters.q.trim());
+    const applied = { ...filters, q: query };
     const [page, setPage] = useState(0);
     const [revision, setRevision] = useState(0);
     const [creating, setCreating] = useState(false);
     const [opened, setOpened] = useState<string | null>(initialAssetId && UUID_RE.test(initialAssetId) ? initialAssetId : null);
+    useEffect(() => setPage(0), [query]);
     const listQ = useResource<HeritageAssetPage>(s => heritage!.assets({ ...applied, page, size: 20 }, s), JSON.stringify(['heritage-assets', applied, page, revision, epoch]));
     const dashQ = useResource<HeritageDashboard>(s => heritage!.assetsDashboard(s), 'heritage-assets-dashboard:' + revision + ':' + epoch);
     const catQ = useResource<HeritageReference[]>(s => heritage!.references('CATEGORIE', s), 'heritage-categories:' + epoch);
@@ -399,44 +416,33 @@ export function HeritageAssetsPanel({ initialAssetId }: { initialAssetId?: strin
     const canCreate = can(me, 'HERITAGE_ASSET_MANAGE', scope);
     const refresh = () => setRevision(r => r + 1);
     const d = dashQ.data;
-    const apply = (next: typeof form) => { setForm(next); setApplied(next); setPage(0); };
+    const change = (patch: Partial<AssetFilters>) => { setFilters(current => ({ ...current, ...patch })); setPage(0); };
+    // Une collection vide n'a pas de chiffres à montrer : la page invite d'abord à créer le premier bien.
+    const figures = d && d.total > 0 ? assetFigures(d) : [];
+    // Un chiffre qui est déjà le filtre en cours le relâche : le même geste ouvre et ferme.
+    const openFigure = (key: AssetFigureKey) => {
+        const status = figures.find(figure => figure.key === key)?.status;
+        if (status !== undefined) change({ statutDescription: filters.statutDescription === status ? '' : status });
+    };
     const items = listQ.data?.items ?? [];
+    const alerts = d ? assetAlerts(d) : [];
     return <>
-        <div className="panel">
-            <div className="section-heading"><h3>Biens patrimoniaux</h3>{canCreate && <button className="btn small secondary" onClick={() => setCreating(true)}>Nouveau bien</button>}</div>
-            {d && <ul className="scan-chips asset-dashboard" aria-label="Vue d’ensemble">
-                <li>{d.total} bien{d.total > 1 ? 's' : ''}</li>
-                {DESCRIPTION_STATUSES.map(s => <li key={s} className={s === 'A_RELIRE' && dash(d, s) > 0 ? 'warn' : s === 'VALIDEE' && dash(d, s) > 0 ? 'ok' : ''}><button type="button" className="chip-link" onClick={() => apply({ ...form, statutDescription: applied.statutDescription === s ? '' : s })}>{dash(d, s)} {label(DESCRIPTION_LABELS, s).toLowerCase()}</button></li>)}
-                {d.introuvables > 0 && <li className="bad">{d.introuvables} introuvable{d.introuvables > 1 ? 's' : ''}</li>}
-                {d.sansOriginal > 0 && <li className="warn">{d.sansOriginal} sans original localisé</li>}
-                {d.provenanceAEtablir > 0 && <li className="warn">{d.provenanceAEtablir} provenance à établir</li>}
-                {d.situationJuridiqueAClarifier > 0 && <li className="warn">{d.situationJuridiqueAClarifier} situation juridique à clarifier</li>}
-                {d.valeurNonEvaluee > 0 && <li>{d.valeurNonEvaluee} valeur non évaluée</li>}
+        <PageFigures figures={figures} onOpen={openFigure} />
+        <section className="panel" aria-label="Biens patrimoniaux">
+            <AssetBar filters={filters} categories={categories} onQuery={q => setFilters(current => ({ ...current, q }))}
+                onSet={(key, value) => change({ [key]: value })} onClear={() => change({ categorie: '', statutPriseEnCharge: '', etatMateriel: '' })}
+                onCreate={canCreate ? () => setCreating(true) : undefined} />
+            <div className="asset-status-bar"><StatusTabs tabs={descriptionTabs(d)} value={filters.statutDescription}
+                onChange={statutDescription => change({ statutDescription })} label="État de la description" /></div>
+            {alerts.length > 0 && <ul className="asset-alerts" aria-label="Points d’attention">
+                {alerts.map(alert => <li key={alert.key} className={alert.key === 'lost' ? 'bad' : ''}><AlertText alert={alert} /></li>)}
             </ul>}
-            <form className="asset-filters" onSubmit={e => { e.preventDefault(); apply(form); }} role="search" aria-label="Rechercher un bien">
-                <Field label="Recherche"><input value={form.q} onChange={e => setForm({ ...form, q: e.target.value })} placeholder="Intitulé, identifiant, numéro d’inventaire, résumé" /></Field>
-                <Field label="Catégorie"><select value={form.categorie} onChange={e => apply({ ...form, categorie: e.target.value })}><option value="">Toutes</option>{categories.map(c => <option key={c.code} value={c.code}>{c.libelle}</option>)}</select></Field>
-                <Field label="Description"><select value={form.statutDescription} onChange={e => apply({ ...form, statutDescription: e.target.value })}><option value="">Toutes</option>{DESCRIPTION_STATUSES.map(s => <option key={s} value={s}>{label(DESCRIPTION_LABELS, s)}</option>)}</select></Field>
-                <Field label="Prise en charge"><select value={form.statutPriseEnCharge} onChange={e => apply({ ...form, statutPriseEnCharge: e.target.value })}><option value="">Toutes</option>{Object.entries(PRISE_EN_CHARGE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
-                <Field label="État matériel"><select value={form.etatMateriel} onChange={e => apply({ ...form, etatMateriel: e.target.value })}><option value="">Tous</option>{Object.entries(ETAT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
-                <button type="submit" className="btn small secondary">Rechercher</button>
-            </form>
-            {listQ.loading ? <Busy /> : listQ.error ? <ErrorNotice error={listQ.error} onRetry={listQ.refresh} /> : items.length ? <>
-                <div className="table-scroll"><table><thead><tr><th>Identifiant</th><th>Intitulé</th><th>Catégorie</th><th>Date</th><th>Description</th><th>Prise en charge</th><th>État</th><th>Original</th><th>Manques</th><th>Modifié</th></tr></thead>
-                    <tbody>{items.map((b: HeritageAssetSummary) => <tr key={b.id}>
-                        <td><button type="button" className="text-link" onClick={() => setOpened(b.id)}>{b.identifiant}</button></td>
-                        <td>{b.intitule}{b.numeroInventaire && <small className="cell-sub">Inv. {b.numeroInventaire}</small>}</td>
-                        <td>{categories.find(c => c.code === b.categorie)?.libelle ?? b.categorie}</td>
-                        <td>{dateText(b.precisionDate, b.dateDebut, b.dateFin, b.dateTexte)}</td>
-                        <td><Badge value={b.statutDescription} label={label(DESCRIPTION_LABELS, b.statutDescription)} /></td>
-                        <td>{label(PRISE_EN_CHARGE_LABELS, b.statutPriseEnCharge)}</td>
-                        <td>{label(ETAT_LABELS, b.etatMateriel)}</td>
-                        <td>{b.natureOriginale === 'NUMERIQUE_NATIF' ? 'Numérique' : b.originaux ? b.originaux + ' relié' + (b.originaux > 1 ? 's' : '') : 'Non localisé'}</td>
-                        <td>{b.lacunesBloquantes > 0 ? <span className="asset-gap-count" title="Manques qui bloquent la relecture ou la validation">{b.lacunesBloquantes}</span> : '—'}</td>
-                        <td>{formatDate(b.updatedAt)}</td></tr>)}</tbody></table></div>
-                <Pagination page={page} hasMore={listQ.data?.hasMore ?? false} onChange={setPage} count={items.length} />
-            </> : <Empty title="Aucun bien patrimonial" description={Object.values(applied).some(Boolean) ? 'Aucun bien ne correspond à ces critères.' : canCreate ? 'Créez le premier bien : une identification minimale suffit, le reste se complète ensuite.' : 'Aucun bien dans votre périmètre.'} />}
-        </div>
+            {listQ.loading ? <Busy /> : listQ.error ? <div className="panel-padding"><ErrorNotice error={listQ.error} onRetry={listQ.refresh} /></div> : items.length ? <>
+                <ul className="catalog-list">{items.map(b => <AssetRow key={b.id} asset={b} onOpen={() => setOpened(b.id)}
+                    categoryLabel={categories.find(c => c.code === b.categorie)?.libelle ?? b.categorie} />)}</ul>
+                <div className="catalog-foot"><Pagination page={page} hasMore={listQ.data?.hasMore ?? false} onChange={setPage} count={items.length} /></div>
+            </> : <Empty title="Aucun bien patrimonial" description={hasAssetFilters(applied) ? 'Aucun bien ne correspond à ces critères.' : canCreate ? 'Créez le premier bien : une identification minimale suffit, le reste se complète ensuite.' : 'Aucun bien dans votre périmètre.'} />}
+        </section>
         {creating && <CreateAssetDialog categories={categories} onClose={() => setCreating(false)} onCreated={asset => { refresh(); setOpened(asset.id); }} />}
         {opened && <AssetDialog id={opened} categories={categories} criteres={criteres} onClose={() => setOpened(null)} onChanged={refresh} />}
     </>;

@@ -14,8 +14,8 @@ import { LegalHoldDialog } from '../ui/LegalHoldDialog';
 import { HoldsPanel } from '../ui/LegalHolds';
 import { usePath } from '../ui/navigation';
 import { DuePanel } from '../ui/RetentionDue';
-import { RetentionFigures } from '../ui/RetentionFigures';
-import type { Figure } from '../ui/RetentionFigures';
+import { PageFigures } from '../ui/PageFigures';
+import type { Figure } from '../ui/PageFigures';
 import { RetentionBacklogPanel } from '../ui/RetentionBacklog';
 import { RetentionNotificationDetail } from '../ui/RetentionNotificationDetail';
 import { RetentionRulesPanel } from '../ui/RetentionRules';
@@ -63,19 +63,19 @@ export function RetentionNationalPage() {
         rules: rulesQ.data ? rulesQ.data.length : null, due: eventsQ.data ? eventsQ.data.length : null,
         holds: holdsQ.data ? holdsQ.data.length : null, disposal: null
     };
-    const figures: Figure[] = [
-        ...canManageRules ? [{ tab: 'rules' as const, label: 'Règles en vigueur',
+    const figures: Array<Figure<RetentionTab>> = [
+        ...canManageRules ? [{ key: 'rules' as const, label: 'Règles en vigueur',
             value: rulesQ.data ? rulesInForce(rulesQ.data) : null }] : [],
-        ...canReview ? [{ tab: 'due' as const, label: 'Échéances atteintes', note: 'à traiter',
+        ...canReview ? [{ key: 'due' as const, label: 'Échéances atteintes', note: 'à traiter',
             value: eventsQ.data ? reachedDeadlines(eventsQ.data) : null }] : [],
-        ...canManageHolds ? [{ tab: 'holds' as const, label: 'Gels légaux actifs',
+        ...canManageHolds ? [{ key: 'holds' as const, label: 'Gels légaux actifs',
             value: holdsQ.data ? activeHolds(holdsQ.data) : null }] : []
     ];
     const open = (next: RetentionTab) => setChoice({ path, tab: next });
     return <>
         <RetentionNotificationDetail />
         <PageHead title={TITLE} description={SUBTITLE} />
-        <RetentionFigures figures={figures} onOpen={open} />
+        <PageFigures figures={figures} onOpen={open} />
         {tabs.length > 0 && <div role="tablist" className="asset-tabs page-tabs rt-tabs" aria-label="Rubriques de la rétention">
             {RETENTION_TABS.filter(([value]) => tabs.includes(value)).map(([value, text]) => <button key={value} role="tab" type="button"
                 aria-selected={tab === value} className={tab === value ? 'active' : ''} onClick={() => open(value)}>

@@ -5,9 +5,8 @@ import { navigate } from '../ui/navigation';
 import { EntityName } from '../ui/names';
 import { PageHead, Busy, ErrorNotice, Empty, Pagination, useResource } from '../ui/components';
 import { Icon } from '../ui/icons';
-import { CatalogRow, StatusTabs } from '../ui/CatalogList';
+import { CatalogRow, FilterChipButton, StatusTabs } from '../ui/CatalogList';
 import { useDebouncedValue } from '../ui/useDebouncedValue';
-import { useLocale } from '../ui/i18n';
 import { ReferencePicker } from '../ui/ReferencePicker';
 import { InstitutionImport } from '../ui/InstitutionImport';
 import { DepartmentImport } from '../ui/DepartmentImport';
@@ -16,7 +15,7 @@ import { EntityForm } from './EntityForm';
 import { can, platform } from '../core/policy';
 import {
     ACCOUNT_SCOPES, ACCOUNT_TYPES, COMPLETENESS, NO_FILTERS, STATUSES, activeFilterChips, catalogParams, hasFilters, overviewParams,
-    statusTabs, userCountLine, type CatalogFilters, type FilterChip
+    statusTabs, userCountLine, type CatalogFilters
 } from '../core/catalogList';
 import type { Catalog, RecordEntity, UserOverview } from '../core/types';
 
@@ -52,15 +51,6 @@ function UserFilters({ filters, set }: { filters: CatalogFilters; set: (patch: P
         <Choice name="Informations manquantes" all="Toutes les fiches" options={COMPLETENESS} value={filters.completeness}
             onChange={completeness => set({ completeness })} />
     </div>;
-}
-
-/** Une pastille de filtre actif ; un clic le retire. Le nom du bouton est traduit morceau par morceau, comme le texte affiché. */
-function Chip({ chip, onRemove }: { chip: FilterChip; onRemove: () => void }) {
-    const { tr } = useLocale();
-    const name = [tr('Retirer le filtre :'), chip.prefix && tr(chip.prefix), tr(chip.text)].filter(Boolean).join(' ');
-    return <button type="button" className="catalog-chip" aria-label={name} onClick={onRemove}>
-        {chip.prefix && <>{chip.prefix} </>}{chip.text}<Icon name="close" size={14} />
-    </button>;
 }
 
 /** Le bouton « Importer depuis Excel », propre aux institutions, aux départements et aux comptes. */
@@ -126,7 +116,7 @@ export function CatalogPage({ kind }: { kind: Catalog }) {
             </div>
             {kind === 'users' && showFilters && <UserFilters filters={filters} set={set} />}
             {hasFilters(filters) && <div className="catalog-chips">
-                {chips.map(chip => <Chip key={chip.key} chip={chip} onRemove={() => set({ [chip.key]: '' })} />)}
+                {chips.map(chip => <FilterChipButton key={chip.key} chip={chip} onRemove={() => set({ [chip.key]: '' })} />)}
                 <button className="btn small secondary" onClick={() => { setFilters(NO_FILTERS); setPage(0); }}>Effacer les filtres</button>
             </div>}
             {rows.loading ? <Busy /> : rows.error

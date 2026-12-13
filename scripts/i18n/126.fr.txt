@@ -1,0 +1,20 @@
+1	{n} manque à combler
+2	{n} manques à combler
+3	à localiser
+4	Biens inventoriés
+5	Catégorie :
+6	État de la description
+7	État matériel :
+8	Intitulé, identifiant, numéro d’inventaire
+9	manque à combler
+10	manques à combler
+11	Points d’attention
+12	Prêts
+13	Référentiels
+14	reliés
+15	Toutes les catégories
+16	Toutes les prises en charge
+17	introuvables
+18	Notice minimale
+19	Intervention requise
+20	Sorties

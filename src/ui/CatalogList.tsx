@@ -3,19 +3,31 @@ import { initials } from './FicheHead';
 import { Icon } from './icons';
 import { EntityName } from './names';
 import { Badge } from './components';
+import { useLocale } from './i18n';
 import { label } from '../core/format';
 import { isDepartment, isInstitution, isUser, userName, userWarnings, type StatusTab } from '../core/catalogList';
 import type { RecordEntity } from '../core/types';
 import './CatalogList.css';
 
-/** Les onglets de statut des comptes : un clic filtre, « Tous » relâche le filtre. Le nombre est celui du serveur. */
-export function StatusTabs({ tabs, value, onChange }: { tabs: StatusTab[]; value: string; onChange: (status: string) => void }) {
-    return <div className="status-tabs" role="group" aria-label="Statut des comptes">
+/** Les onglets de statut : un clic filtre, « Tous » relâche le filtre. Le nombre est celui du serveur. */
+export function StatusTabs({ tabs, value, onChange, label = 'Statut des comptes' }: {
+    tabs: StatusTab[]; value: string; onChange: (status: string) => void; label?: string
+}) {
+    return <div className="status-tabs" role="group" aria-label={label}>
         {tabs.map(tab => <button key={tab.value} type="button" className="status-tab" aria-pressed={tab.value === value}
             onClick={() => onChange(tab.value)}>
             {tab.text}{tab.count !== null && <b>{tab.count}</b>}
         </button>)}
     </div>;
+}
+
+/** Une pastille de filtre actif ; un clic le retire. Le nom du bouton est traduit morceau par morceau, comme le texte affiché. */
+export function FilterChipButton({ chip, onRemove }: { chip: { prefix?: string; text: string }; onRemove: () => void }) {
+    const { tr } = useLocale();
+    const name = [tr('Retirer le filtre :'), chip.prefix && tr(chip.prefix), tr(chip.text)].filter(Boolean).join(' ');
+    return <button type="button" className="catalog-chip" aria-label={name} onClick={onRemove}>
+        {chip.prefix && <>{chip.prefix} </>}{chip.text}<Icon name="close" size={14} />
+    </button>;
 }
 
 /** Ce qu'une ligne dit d'une ressource : son repère, son titre, ses étiquettes, ce qui manque, sa ligne grise et son côté droit. */

@@ -5,6 +5,8 @@ import React, { useEffect, useState } from 'react';
 import { useSession } from '../auth/session';
 import { useWorkspace } from '../ui/workspace';
 import { can } from '../core/policy';
+import { heritageTabs } from '../core/heritagePage';
+import type { HeritageTab } from '../core/heritagePage';
 import { HeritageAssetsPanel } from '../ui/HeritageAssets';
 import { HeritageEntriesPanel } from '../ui/HeritageEntries';
 import { PlacementsPanel } from '../ui/HeritagePlacement';
@@ -176,14 +178,11 @@ function HeritageCatalogues() {
 /** Patrimoine historique et documentaire : les biens patrimoniaux (inventaire, description scientifique, provenance, valeur) et les référentiels qui les décrivent. */
 export function HeritagePage({ initialAssetId }: { initialAssetId?: string } = {}) {
     const { me } = useSession();
-    const [tab, setTab] = useState<'biens' | 'entrees' | 'localisation' | 'recolements' | 'conservation' | 'mouvements' | 'dossiers' | 'numerisation' | 'sorties' | 'referentiels'>('biens');
-    const tabs: Array<[typeof tab, string]> = [['biens', 'Biens patrimoniaux'], ['entrees', 'Entrées et provenance']];
-    // Où se trouve un objet précieux est une information sensible : l'onglet exige le droit de lire les archives physiques.
-    if (can(me, 'PHYSICALARCHIVES_READ', {})) tabs.push(['localisation', 'Localisation et vérifications']);
-    tabs.push(['recolements', 'Récolements'], ['conservation', 'Conservation'], ['mouvements', 'Mouvements'], ['dossiers', 'Prêts et expositions'], ['numerisation', 'Numérisation'], ['sorties', 'Sorties de collection'], ['referentiels', 'Lieux, événements et sujets']);
-    return <><PageHead eyebrow="PATRIMOINE" title="Patrimoine historique et documentaire" description="Inventaire des biens patrimoniaux, entrées et provenance, localisation, description scientifique et valeur ; référentiels des lieux, événements et sujets."/>
-        <div role="tablist" className="asset-tabs page-tabs" aria-label="Sections du patrimoine">
-            {tabs.map(([key, text]) => <button key={key} role="tab" type="button" aria-selected={tab === key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>{text}</button>)}
+    const [tab, setTab] = useState<HeritageTab>('biens');
+    const tabs = heritageTabs(can(me, 'PHYSICALARCHIVES_READ', {}));
+    return <><PageHead title="Patrimoine historique et documentaire" description="Inventaire des biens patrimoniaux, entrées et provenance, localisation, description scientifique et valeur ; référentiels des lieux, événements et sujets."/>
+        <div role="tablist" className="asset-tabs page-tabs heritage-tabs" aria-label="Sections du patrimoine">
+            {tabs.map(({ key, text, title }) => <button key={key} role="tab" type="button" title={title} aria-selected={tab === key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>{text}</button>)}
         </div>
         {tab === 'biens' ? <HeritageAssetsPanel initialAssetId={initialAssetId} /> : tab === 'entrees' ? <HeritageEntriesPanel /> : tab === 'localisation' ? <PlacementsPanel /> : tab === 'recolements' ? <RecolementsPanel /> : tab === 'conservation' ? <ConservationQueuePanel /> : tab === 'mouvements' ? <MovementsPanel /> : tab === 'dossiers' ? <DossiersPanel /> : tab === 'numerisation' ? <DigitizationOrdersPanel /> : tab === 'sorties' ? <DeaccessionsPanel /> : <HeritageCatalogues />}
     </>;

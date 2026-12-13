@@ -164,7 +164,7 @@ pages/DesignPreview.tsx	28	0
 pages/Digitization.tsx	65	0
 pages/EntityForm.tsx	14	1
 pages/Governance.tsx	7	0
-pages/Heritage.tsx	54	0
+pages/Heritage.tsx	52	0
 pages/Journeys.tsx	6	0
 pages/Login.tsx	22	0
 pages/Metadata.tsx	88	0
@@ -259,7 +259,7 @@ ui/FunctionLinkImportDifferences.tsx	3	0
 ui/FunctionLinks.tsx	47	0
 ui/Gec.tsx	50	0
 ui/GroupChoice.tsx	6	0
-ui/HeritageAssets.tsx	124	0
+ui/HeritageAssets.tsx	115	0
 ui/HeritageConservation.tsx	104	0
 ui/HeritageDeaccessions.tsx	59	0
 ui/HeritageDigitization.tsx	74	0

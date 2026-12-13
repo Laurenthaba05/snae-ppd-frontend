@@ -61,7 +61,7 @@ it('un lien « bien » ouvre directement la fiche, et un identifiant mal formé 
     first.unmount();
     fixture.heritage.asset.mockClear();
     render(<HeritageAssetsPanel initialAssetId="pas-un-identifiant" />);
-    await screen.findByText('Biens patrimoniaux');
+    await screen.findByRole('region', { name: 'Biens patrimoniaux' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(fixture.heritage.asset).not.toHaveBeenCalled();
 });

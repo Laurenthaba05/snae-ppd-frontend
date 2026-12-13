@@ -49,20 +49,28 @@ const tabNames = () => screen.getAllByRole('tab').map(t => t.textContent);
 
 it('les onglets du patrimoine s’affichent, celui de la localisation seulement avec le droit de lire les archives physiques', () => {
     const first = render(<HeritagePage />);
-    expect(tabNames()).toEqual(['Biens patrimoniaux', 'Entrées et provenance', 'Récolements', 'Conservation', 'Mouvements', 'Prêts et expositions', 'Numérisation', 'Sorties de collection', 'Lieux, événements et sujets']);
+    expect(tabNames()).toEqual(['Biens', 'Entrées', 'Récolements', 'Conservation', 'Mouvements', 'Prêts', 'Numérisation', 'Sorties', 'Référentiels']);
     first.unmount();
     fixture.allowed = new Set(['PHYSICALARCHIVES_READ']);
     render(<HeritagePage />);
-    expect(tabNames()).toContain('Localisation et vérifications');
-    expect(tabNames().indexOf('Localisation et vérifications')).toBe(2);
+    expect(tabNames()).toContain('Localisation');
+    expect(tabNames().indexOf('Localisation')).toBe(2);
+});
+
+it('chaque onglet tient en un mot, et dit son nom complet en info-bulle', () => {
+    fixture.allowed = new Set(['PHYSICALARCHIVES_READ']);
+    render(<HeritagePage />);
+    const titles = Object.fromEntries(screen.getAllByRole('tab').map(t => [t.textContent, t.getAttribute('title')]));
+    expect(titles).toMatchObject({ Biens: 'Biens patrimoniaux', Entrées: 'Entrées et provenance', Localisation: 'Localisation et vérifications',
+        Prêts: 'Prêts et expositions', Sorties: 'Sorties de collection', Référentiels: 'Lieux, événements et sujets' });
 });
 
 it('l’onglet des biens est ouvert d’abord, avec le bien d’un lien profond ; chaque onglet ouvre son volet', () => {
     render(<HeritagePage initialAssetId="bien-7" />);
     expect(screen.getByTestId('assets').getAttribute('data-asset')).toBe('bien-7');
-    expect(screen.getByRole('tab', { name: 'Biens patrimoniaux' }).getAttribute('aria-selected')).toBe('true');
-    const expected: Array<[string, string]> = [['Entrées et provenance', 'entries'], ['Récolements', 'recolements'], ['Conservation', 'conservation'], ['Mouvements', 'movements'],
-        ['Prêts et expositions', 'dossiers'], ['Numérisation', 'digitization'], ['Sorties de collection', 'deaccessions']];
+    expect(screen.getByRole('tab', { name: 'Biens' }).getAttribute('aria-selected')).toBe('true');
+    const expected: Array<[string, string]> = [['Entrées', 'entries'], ['Récolements', 'recolements'], ['Conservation', 'conservation'], ['Mouvements', 'movements'],
+        ['Prêts', 'dossiers'], ['Numérisation', 'digitization'], ['Sorties', 'deaccessions']];
     for (const [name, id] of expected) {
         fireEvent.click(screen.getByRole('tab', { name }));
         expect(screen.getByTestId(id)).toBeTruthy();
@@ -74,13 +82,13 @@ it('l’onglet des biens est ouvert d’abord, avec le bien d’un lien profond 
 it('l’onglet de la localisation ouvre les emplacements des biens', () => {
     fixture.allowed = new Set(['PHYSICALARCHIVES_READ']);
     render(<HeritagePage />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Localisation et vérifications' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Localisation' }));
     expect(screen.getByTestId('placements')).toBeTruthy();
 });
 
 it('les référentiels listent les lieux (avec coordonnées ou un tiret), les événements et les sujets', async () => {
     render(<HeritagePage />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Lieux, événements et sujets' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Référentiels' }));
     expect(await screen.findByText('Conakry')).toBeTruthy();
     expect(screen.getByText('9.64, -13.57')).toBeTruthy();
     expect(screen.getByText('Kankan')).toBeTruthy();
@@ -95,7 +103,7 @@ it('un référentiel vide ou en erreur le dit sans toucher aux deux autres', asy
     fixture.heritage.places.mockResolvedValue([]);
     fixture.heritage.historicalEvents.mockRejectedValue(new Error('Événements indisponibles'));
     render(<HeritagePage />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Lieux, événements et sujets' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Référentiels' }));
     expect(await screen.findByText('Aucun lieu')).toBeTruthy();
     expect(await screen.findByText('Événements indisponibles')).toBeTruthy();
     expect(screen.getByText('Administration coloniale')).toBeTruthy();
@@ -104,7 +112,7 @@ it('un référentiel vide ou en erreur le dit sans toucher aux deux autres', asy
 
 it('sans le droit de gérer les référentiels, aucune création n’est proposée', async () => {
     render(<HeritagePage />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Lieux, événements et sujets' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Référentiels' }));
     await screen.findByText('Conakry');
     expect(screen.queryByRole('button', { name: 'Créer un lieu' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Créer un événement' })).toBeNull();
@@ -114,7 +122,7 @@ it('sans le droit de gérer les référentiels, aucune création n’est propos�
 it('créer un lieu envoie les champs nettoyés avec une clé, relit la liste et referme la fenêtre', async () => {
     fixture.allowed = new Set(['HERITAGE_CATALOG_MANAGE']);
     render(<HeritagePage />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Lieux, événements et sujets' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Référentiels' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Créer un lieu' }));
     const dialog = await screen.findByRole('dialog', { name: 'Créer un lieu' });
     fireEvent.change(within(dialog).getByLabelText(/^Nom/), { target: { value: '  Labé  ' } });
@@ -127,7 +135,7 @@ it('créer un lieu envoie les champs nettoyés avec une clé, relit la liste et 
 it('créer un événement et un sujet passent par leurs propres commandes', async () => {
     fixture.allowed = new Set(['HERITAGE_CATALOG_MANAGE']);
     render(<HeritagePage />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Lieux, événements et sujets' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Référentiels' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Créer un événement' }));
     let dialog = await screen.findByRole('dialog', { name: 'Créer un événement historique' });
     fireEvent.change(within(dialog).getByLabelText(/^Titre/), { target: { value: ' Accords de Kaporo ' } });
@@ -147,7 +155,7 @@ it('un refus du serveur à la création est dit dans la fenêtre, qui reste ouve
     fixture.allowed = new Set(['HERITAGE_CATALOG_MANAGE']);
     fixture.heritage.command.mockRejectedValue(new Error('Ce lieu existe déjà'));
     render(<HeritagePage />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Lieux, événements et sujets' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Référentiels' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Créer un lieu' }));
     const dialog = await screen.findByRole('dialog', { name: 'Créer un lieu' });
     fireEvent.change(within(dialog).getByLabelText(/^Nom/), { target: { value: 'Conakry' } });
