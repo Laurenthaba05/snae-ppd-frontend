@@ -1,0 +1,4 @@
+/* La liste des écarts de localisation : la date du dernier constat, à droite de la ligne */
+.plc-when{display:flex;flex-direction:column;align-items:flex-end;font-size:13px;color:#31465d;white-space:nowrap}
+.plc-when small{font-size:12px;color:#7a8a83}
+@media(max-width:720px){.plc-when{align-items:flex-start}}

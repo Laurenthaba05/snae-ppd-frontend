@@ -266,7 +266,7 @@ ui/HeritageDigitization.tsx	74	0
 ui/HeritageDossiers.tsx	168	0
 ui/HeritageEntries.tsx	130	0
 ui/HeritageMovements.tsx	85	0
-ui/HeritagePlacement.tsx	58	0
+ui/HeritagePlacement.tsx	49	0
 ui/HeritageRecolement.tsx	87	0
 ui/HeritageReferenceCatalog.tsx	14	0
 ui/i18n.tsx	3	0

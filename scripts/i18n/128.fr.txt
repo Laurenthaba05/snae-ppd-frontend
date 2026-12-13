@@ -1,0 +1,13 @@
+1	archive à régulariser
+2	archives à régulariser
+3	Aucun bien relié
+4	Constatée à
+5	Présence vérifiée
+6	Présumée à sa place : non vérifiée depuis son dernier déplacement
+7	Rangée à
+8	Rechercher une archive
+9	Sortie en retard
+10	Jamais
+11	il y a {n} jours
+12	il y a {n} mois
+13	il y a {n} ans

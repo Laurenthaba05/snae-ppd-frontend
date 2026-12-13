@@ -1,0 +1,13 @@
+1	archive to regularize
+2	archives to regularize
+3	No linked item
+4	Found at
+5	Presence verified
+6	Presumed in place: not verified since its last move
+7	Stored at
+8	Search an archive
+9	Withdrawal overdue
+10	Never
+11	{1} days ago
+12	{1} months ago
+13	{1} years ago

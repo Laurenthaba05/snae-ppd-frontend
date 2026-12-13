@@ -26,7 +26,7 @@ export const GAP_NEXT_STEPS: Record<PlacementGap, string> = {
 export const EVENT_LABELS: Record<PlacementEvent['genre'], string> = { VERIFICATION: 'Constat de présence', SORTIE: 'Sortie', RETOUR: 'Retour', RANGEMENT: 'Rangement' };
 
 export const gapLabel = (gap: string): string => GAP_LABELS[gap as PlacementGap] ?? gap;
-const SEVERITY: PlacementGap[] = ['INTROUVABLE', 'AUTRE_EMPLACEMENT', 'SORTIE_EN_RETARD', 'NON_VERIFIEE', 'VERIFICATION_ANCIENNE'];
+export const SEVERITY: PlacementGap[] = ['INTROUVABLE', 'AUTRE_EMPLACEMENT', 'SORTIE_EN_RETARD', 'NON_VERIFIEE', 'VERIFICATION_ANCIENNE'];
 /** L'écart le plus grave d'une liste, ou null. */
 export const worstGap = (gaps: readonly PlacementGap[]): PlacementGap | null => SEVERITY.find(g => gaps.includes(g)) ?? null;
 export const gapTone = (gap: PlacementGap | null): 'bad' | 'warn' | '' => gap === 'INTROUVABLE' ? 'bad' : gap === 'AUTRE_EMPLACEMENT' || gap === 'SORTIE_EN_RETARD' ? 'warn' : '';

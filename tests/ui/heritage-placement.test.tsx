@@ -220,30 +220,85 @@ const row = (n: number, extra: Partial<HeritagePlacementPage['items'][number]['e
         ecarts: ['NON_VERIFIEE' as const], verifieLe: null, ...extra }, bien });
 const page = (items: HeritagePlacementPage['items'], total = items.length): HeritagePlacementPage => ({ items, page: 0, size: 20, total, hasMore: false });
 
-it('la liste des écarts montre le bien rattaché, l’emplacement, l’écart et le dernier constat, et filtre par écart', async () => {
+const BIEN = { id: ID + 'b1', identifiant: 'PAT-000001', intitule: 'Registre des naissances' };
+const missing = { source: 'INTROUVABLE' as const, unite: null, destination: null, sortiLe: null, retourPrevu: null };
+const DAY = 86_400_000;
+const rows = () => screen.getAllByRole('listitem').filter(li => li.classList.contains('catalog-item'));
+const pills = () => within(screen.getByRole('group', { name: 'Écart' }));
+
+it('la liste des écarts est une ligne par archive : l’écart en couleur, le bien, la place habituelle et le dernier constat', async () => {
     fixture.heritage.placements.mockResolvedValue(page([
-        row(1, { ecarts: ['INTROUVABLE'], actuel: { source: 'INTROUVABLE', unite: null, destination: null, sortiLe: null, retourPrevu: null }, verifieLe: '2026-10-02T10:00:00Z' }, { id: ID + 'b1', identifiant: 'PAT-000001', intitule: 'Registre des naissances' }),
-        row(2)], 2));
+        row(1, { ecarts: ['INTROUVABLE'], actuel: missing, verifieLe: new Date(Date.now() - 12 * DAY).toISOString() }, BIEN), row(2)], 2));
     render(<PlacementsPanel />);
-    expect(await screen.findByRole('button', { name: 'ARCH-001' })).toBeTruthy();
-    expect(screen.getByText('PAT-000001')).toBeTruthy();
-    expect(screen.getByText('Registre des naissances')).toBeTruthy();
-    const table = within(screen.getByRole('table'));
-    expect(table.getByText('Introuvable', { selector: '.badge' })).toBeTruthy();
-    expect(table.getByText('Présence non vérifiée', { selector: '.badge' })).toBeTruthy();
-    expect(table.getByText('2 octobre 2026')).toBeTruthy();
-    expect(table.getByText('Jamais')).toBeTruthy();
+    await screen.findByRole('button', { name: 'ARCH-001' });
+    const [first, second] = rows().map(li => within(li));
+    expect(first!.getByText('Introuvable', { selector: '.catalog-warn.bad' })).toBeTruthy();
+    expect(first!.getByText(/^Bien PAT-000001 · Registre des naissances · Papier$/)).toBeTruthy();
+    expect(first!.getByText('Magasin 1 · R-1')).toBeTruthy();
+    expect(first!.getByText('Déclarée introuvable il y a 12 jours')).toBeTruthy();
+    expect(second!.getByText('Présence non vérifiée', { selector: '.catalog-warn.quiet' })).toBeTruthy();
+    expect(second!.getByText(/^Aucun bien relié · Papier$/)).toBeTruthy();
+    expect(second!.getByText('Jamais vérifiée')).toBeTruthy();
+    expect(second!.getByText('Jamais')).toBeTruthy();
     expect(screen.getByText('2 archives à régulariser')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Écart'), { target: { value: 'INTROUVABLE' } });
-    await waitFor(() => expect(fixture.heritage.placements).toHaveBeenLastCalledWith(expect.objectContaining({ ecart: 'INTROUVABLE', page: 0 }), expect.anything()));
 });
 
-it('sans écart, la liste le dit ; une recherche vide le dit autrement', async () => {
+it('une archive trouvée ailleurs dit où, une archive sortie dit vers où et pour quand, une vérifiée dit depuis quand', async () => {
+    fixture.heritage.placements.mockResolvedValue(page([
+        row(1, { ecarts: ['AUTRE_EMPLACEMENT'], actuel: { source: 'CONSTATE_AILLEURS', unite: place(2, { localisation: ['Salle de lecture'] }), destination: null, sortiLe: null, retourPrevu: null },
+            verifieLe: '2026-12-11T10:00:00Z' }),
+        row(2, { ecarts: ['SORTIE_EN_RETARD'], actuel: { source: 'EN_SORTIE', unite: null, destination: place(3, { localisation: ['Salle de lecture'] }), sortiLe: '2026-10-01T10:00:00Z', retourPrevu: '2026-11-20' } }),
+        row(3, { ecarts: ['VERIFICATION_ANCIENNE'], verifieLe: new Date(Date.now() - 400 * DAY).toISOString() }),
+        row(4, { ecarts: ['NON_VERIFIEE'], verifieLe: '2026-06-01T10:00:00Z' })], 4));
+    render(<PlacementsPanel />);
+    await screen.findByRole('button', { name: 'ARCH-001' });
+    const [away, out, old, moved] = rows().map(li => within(li));
+    expect(away!.getByText('Salle de lecture · R-2')).toBeTruthy();
+    expect(away!.getByText('Trouvée ailleurs', { selector: '.catalog-warn.warn' })).toBeTruthy();
+    expect(away!.getByText('11 décembre 2026')).toBeTruthy();
+    expect(out!.getByText('Vers Salle de lecture · R-3, retour prévu le 20 novembre 2026')).toBeTruthy();
+    expect(out!.getByText('Sortie en retard', { selector: '.catalog-warn.warn' })).toBeTruthy();
+    expect(old!.getByText('Présence vérifiée il y a 13 mois')).toBeTruthy();
+    expect(old!.getByText('Vérification ancienne', { selector: '.catalog-warn.quiet' })).toBeTruthy();
+    expect(moved!.getByText('Présumée à sa place : non vérifiée depuis son dernier déplacement')).toBeTruthy();
+});
+
+it('plusieurs écarts se montrent du plus grave au moins grave, et le repère prend la couleur du plus grave', async () => {
+    fixture.heritage.placements.mockResolvedValue(page([row(1, { ecarts: ['NON_VERIFIEE', 'INTROUVABLE', 'SORTIE_EN_RETARD'], actuel: missing })]));
+    render(<PlacementsPanel />);
+    await screen.findByRole('button', { name: 'ARCH-001' });
+    const item = rows()[0]!;
+    expect([...item.querySelectorAll('.catalog-warn')].map(e => e.textContent)).toEqual(['Introuvable', 'Sortie en retard', 'Présence non vérifiée']);
+    expect(item.querySelector('.catalog-avatar')!.className).toContain('bad');
+});
+
+it('les pastilles d’écart filtrent d’un clic, « Tous » relâche, et le choix repart à la première page', async () => {
+    fixture.heritage.placements.mockResolvedValue(page([row(1)]));
+    render(<PlacementsPanel />);
+    await screen.findByRole('button', { name: 'ARCH-001' });
+    expect(pills().getAllByRole('button').map(b => b.textContent)).toEqual(
+        ['Tous', 'Introuvable', 'Trouvée ailleurs', 'Sortie en retard', 'Présence non vérifiée', 'Vérification ancienne']);
+    expect(pills().getByRole('button', { name: 'Tous' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(pills().getByRole('button', { name: 'Introuvable' }));
+    await waitFor(() => expect(fixture.heritage.placements).toHaveBeenLastCalledWith(expect.objectContaining({ ecart: 'INTROUVABLE', page: 0 }), expect.anything()));
+    expect(pills().getByRole('button', { name: 'Introuvable' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(pills().getByRole('button', { name: 'Tous' }));
+    await waitFor(() => expect(fixture.heritage.placements).toHaveBeenLastCalledWith(expect.objectContaining({ ecart: '' }), expect.anything()));
+});
+
+it('la recherche par cote attend une pause de saisie', async () => {
+    fixture.heritage.placements.mockResolvedValue(page([row(1)]));
+    render(<PlacementsPanel />);
+    fireEvent.change(await screen.findByLabelText('Rechercher une archive'), { target: { value: '  ARCH-0 ' } });
+    await waitFor(() => expect(fixture.heritage.placements).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'ARCH-0', page: 0 }), expect.anything()));
+});
+
+it('sans écart, la liste le dit ; un filtre sans résultat le dit autrement', async () => {
     fixture.heritage.placements.mockResolvedValue(page([]));
     render(<PlacementsPanel />);
     expect(await screen.findByText('Aucun écart')).toBeTruthy();
     expect(screen.getByText(/Toutes les archives sont à leur place connue et vérifiée/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Écart'), { target: { value: 'AUTRE_EMPLACEMENT' } });
+    fireEvent.click(pills().getByRole('button', { name: 'Trouvée ailleurs' }));
     expect(await screen.findByText(/Aucune archive ne correspond à ces critères/)).toBeTruthy();
 });
 

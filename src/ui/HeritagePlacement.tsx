@@ -1,18 +1,22 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSession } from '../auth/session';
 import { can } from '../core/policy';
 import { Badge, Busy, Empty, ErrorNotice, Field, Modal, Notice, Pagination, formatDate, useResource } from './components';
 import {
-    CURRENT_LABELS, EVENT_LABELS, GAP_LABELS, GAP_NEXT_STEPS, PRESENCE_HINTS, PRESENCE_LABELS, PRESENCE_SHORT, ageText, dayText, emptyRelocateForm, emptyVerifyForm, eventSummary, gapLabel, gapTone,
+    CURRENT_LABELS, EVENT_LABELS, GAP_NEXT_STEPS, PRESENCE_HINTS, PRESENCE_LABELS, PRESENCE_SHORT, ageText, dayText, emptyRelocateForm, emptyVerifyForm, eventSummary, gapLabel, gapTone,
     placeText, placementSummary, relocateBody, relocateProblems, unitOptions, verifyBody, verifyProblems, worstGap
 } from '../core/placement';
 import type { UnitOption } from '../core/placement';
 import { STATUS_LABELS } from '../core/movements';
 import type { RelocateForm, VerifyForm } from '../core/placement';
-import type { ArchivePlacement, AssetLocation, HeritageAsset, HeritagePlacementPage, Localisation, PlacementEvent, PlacementGap, PresenceResult, StoragePlace, StorageUnit } from '../core/types';
+import type { ArchivePlacement, AssetLocation, HeritageAsset, HeritagePlacementPage, Localisation, PlacementEvent, PresenceResult, StoragePlace, StorageUnit } from '../core/types';
 import { display } from '../core/format';
+import { gapTabs } from '../core/placementList';
+import { FilterBar } from './FilterBar';
+import { StatusTabs } from './CatalogList';
+import { PlacementRowItem } from './HeritagePlacementRow';
+import { useDebouncedValue } from './useDebouncedValue';
 
-const GAPS = Object.keys(GAP_LABELS) as PlacementGap[];
 const RESULTS: PresenceResult[] = ['PRESENTE', 'AUTRE_EMPLACEMENT', 'ABSENTE'];
 
 /** Les unités de stockage et leurs localisations, chargées à l'ouverture d'un formulaire de choix. */
@@ -207,41 +211,51 @@ export function ArchivePlacementDialog({ archiveId, onClose, onChanged }: { arch
 
 // ---------- liste des écarts
 
+/** Ce que dit la liste vide : des critères trop stricts, ou rien à régulariser. */
+const emptyText = (filtered: boolean): string => filtered ? 'Aucune archive ne correspond à ces critères.'
+    : 'Toutes les archives sont à leur place connue et vérifiée.';
+
 export function PlacementsPanel() {
     const { heritage, epoch } = useSession();
-    const [form, setForm] = useState({ ecart: '', q: '' });
-    const [applied, setApplied] = useState(form);
+    const [filters, setFilters] = useState({ ecart: '', q: '' });
+    const query = useDebouncedValue(filters.q.trim());
+    const applied = { ecart: filters.ecart, q: query };
     const [page, setPage] = useState(0);
     const [revision, setRevision] = useState(0);
     const [opened, setOpened] = useState<string | null>(null);
-    const listQ = useResource<HeritagePlacementPage>(s => heritage!.placements({ ...applied, page, size: 20 }, s), JSON.stringify(['heritage-placements', applied, page, revision, epoch]));
-    const apply = (next: typeof form) => { setForm(next); setApplied(next); setPage(0); };
+    // L'instant de la lecture : fixé avec elle, pour que l'ancienneté d'un constat ne change pas à chaque rendu.
+    const readAt = useRef(Date.now());
+    useEffect(() => setPage(0), [query]);
+    const listQ = useResource<HeritagePlacementPage>(s => {
+        readAt.current = Date.now();
+        return heritage!.placements({ ...applied, page, size: 20 }, s);
+    }, JSON.stringify(['heritage-placements', applied, page, revision, epoch]));
     const items = listQ.data?.items ?? [];
+    const total = listQ.data?.total ?? 0;
     return <>
-        <div className="panel">
+        <section className="panel" aria-label="Localisation et vérifications">
             <div className="section-heading"><h3>Localisation et vérifications</h3></div>
-            <p className="wf-note">Les archives qui s’écartent de ce que l’on attend, les plus graves d’abord : introuvables, trouvées ailleurs, sorties en retard, jamais ou plus vérifiées. Une présence vérifiée ne vaut plus une fois l’archive déplacée.</p>
-            <form className="asset-filters" onSubmit={e => { e.preventDefault(); apply(form); }} role="search" aria-label="Rechercher une archive à régulariser">
-                <Field label="Recherche"><input value={form.q} onChange={e => setForm({ ...form, q: e.target.value })} placeholder="Cote de l’archive" /></Field>
-                <Field label="Écart"><select value={form.ecart} onChange={e => apply({ ...form, ecart: e.target.value })}><option value="">Tous les écarts</option>{GAPS.map(g => <option key={g} value={g}>{GAP_LABELS[g]}</option>)}</select></Field>
-                <button type="submit" className="btn small secondary">Rechercher</button>
-            </form>
-            {listQ.loading ? <Busy /> : listQ.error ? <ErrorNotice error={listQ.error} onRetry={listQ.refresh} /> : items.length ? <>
-                <p className="wf-note" role="status">{listQ.data!.total} archive{listQ.data!.total > 1 ? 's' : ''} à régulariser</p>
-                <div className="table-scroll"><table><thead><tr><th>Cote</th><th>Bien</th><th>Emplacement habituel</th><th>Emplacement actuel</th><th>Écart</th><th>Dernier constat</th></tr></thead>
-                    <tbody>{items.map(row => {
-                        const r = row.emplacement;
-                        return <tr key={r.archiveId}>
-                            <td className="nowrap"><button type="button" className="text-link" onClick={() => setOpened(r.archiveId)}>{r.cote}</button>{r.support && <small className="cell-sub">{display(r.support)}</small>}</td>
-                            <td>{row.bien ? <>{row.bien.identifiant}<small className="cell-sub">{row.bien.intitule}</small></> : '—'}</td>
-                            <td>{placeText(r.habituel)}</td>
-                            <td>{CURRENT_LABELS[r.actuel.source]}{r.actuel.source === 'CONSTATE_AILLEURS' && <small className="cell-sub">{placeText(r.actuel.unite)}</small>}</td>
-                            <td>{r.ecarts.map(g => <Badge key={g} value={g} label={gapLabel(g)} />)}</td>
-                            <td>{r.verifieLe ? dayText(r.verifieLe) : 'Jamais'}</td></tr>;
-                    })}</tbody></table></div>
-                <Pagination page={page} hasMore={listQ.data?.hasMore ?? false} onChange={setPage} count={items.length} />
-            </> : <Empty title="Aucun écart" description={applied.ecart || applied.q ? 'Aucune archive ne correspond à ces critères.' : 'Toutes les archives sont à leur place connue et vérifiée.'} />}
-        </div>
+            <p className="list-intro is-inside">
+                Les archives qui s’écartent de ce que l’on attend, les plus graves d’abord : introuvables, trouvées ailleurs,
+                sorties en retard, jamais ou plus vérifiées. Une présence vérifiée ne vaut plus une fois l’archive déplacée.
+            </p>
+            <FilterBar search={{ name: 'Rechercher une archive', placeholder: 'Cote de l’archive', value: filters.q,
+                onChange: q => setFilters(current => ({ ...current, q })) }}
+                filters={[]} chips={[]} onSet={() => undefined} onClear={() => undefined} />
+            <div className="list-status-bar"><StatusTabs tabs={gapTabs()} value={filters.ecart} label="Écart"
+                onChange={ecart => { setFilters(current => ({ ...current, ecart })); setPage(0); }} /></div>
+            {listQ.loading ? <Busy /> : listQ.error
+                ? <div className="panel-padding"><ErrorNotice error={listQ.error} onRetry={listQ.refresh} /></div> : items.length ? <>
+                <p className="list-count" role="status">{total} {total > 1 ? 'archives à régulariser' : 'archive à régulariser'}</p>
+                <ul className="catalog-list">
+                    {items.map(row => <PlacementRowItem key={row.emplacement.archiveId} row={row} now={readAt.current}
+                        onOpen={() => setOpened(row.emplacement.archiveId)} />)}
+                </ul>
+                <div className="catalog-foot">
+                    <Pagination page={page} hasMore={listQ.data?.hasMore ?? false} onChange={setPage} count={items.length} />
+                </div>
+            </> : <Empty title="Aucun écart" description={emptyText(Boolean(applied.ecart || applied.q))} />}
+        </section>
         {opened && <ArchivePlacementDialog archiveId={opened} onClose={() => setOpened(null)} onChanged={() => setRevision(r => r + 1)} />}
     </>;
 }

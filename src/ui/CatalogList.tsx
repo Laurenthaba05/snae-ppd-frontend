@@ -33,7 +33,13 @@ export function FilterChipButton({ chip, onRemove }: { chip: { prefix?: string; 
 /** Ce qu'une ligne dit d'une ressource : son repère, son titre, ses étiquettes, ce qui manque, sa ligne grise et son côté droit. */
 export interface RowView {
     mark: React.ReactNode; round: boolean; title: string; tags?: string[]; warnings: string[];
-    subline: React.ReactNode; side: React.ReactNode
+    subline: React.ReactNode; side: React.ReactNode;
+    /** Un repère qui prend la couleur de ce qui ne va pas, pour qu'on le voie avant de lire. */
+    tone?: 'bad' | 'warn';
+    /** Des alertes colorées par gravité, quand « ce qui manque » ne suffit pas à les dire. */
+    alerts?: Array<{ text: string; tone: 'bad' | 'warn' | 'quiet' }>;
+    /** Un bloc sous la ligne grise, pour ce qui se lit par paires (où elle est rangée, où elle est). */
+    detail?: React.ReactNode
 }
 
 function describe(item: RecordEntity, icon: string): RowView {
@@ -71,14 +77,17 @@ export function ListRow({ view, onOpen, expanded, children }: {
 }) {
     return <li className={'catalog-item' + (expanded ? ' is-open' : '')}>
         <div className="catalog-row">
-            <span className={'catalog-avatar' + (view.round ? '' : ' square')} aria-hidden="true">{view.mark}</span>
+            <span className={'catalog-avatar' + (view.round ? '' : ' square') + (view.tone ? ' ' + view.tone : '')}
+                aria-hidden="true">{view.mark}</span>
             <div className="catalog-text">
                 <div className="catalog-title">
                     <button type="button" className="catalog-open" aria-expanded={expanded} onClick={onOpen}>{view.title}</button>
                     {view.tags?.map(tag => <em className="catalog-tag" key={tag}>{tag}</em>)}
                     {view.warnings.map(warning => <em className="catalog-warn" key={warning}>{warning}</em>)}
+                    {view.alerts?.map(alert => <em className={'catalog-warn ' + alert.tone} key={alert.text}>{alert.text}</em>)}
                 </div>
                 {view.subline && <small>{view.subline}</small>}
+                {view.detail}
             </div>
             <div className="catalog-side">{view.side}</div>
             <span className="catalog-chevron"><Icon name="chevron" size={17} /></span>
