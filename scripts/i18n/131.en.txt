@@ -1,0 +1,13 @@
+1	, by
+2	, for
+3	No withdrawal is requested or in progress in your scope.
+4	Request stage
+5	Requests are filed from an item’s record, “Movements” tab.
+6	For what:
+7	All purposes
+8	All requests
+9	All withdrawals
+10	Open requests
+11	Originals out
+12	Returned
+13	Delay

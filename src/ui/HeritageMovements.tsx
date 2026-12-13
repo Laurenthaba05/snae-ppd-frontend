@@ -1,14 +1,19 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSession } from '../auth/session';
 import { can } from '../core/policy';
 import { Badge, Busy, Empty, ErrorNotice, Field, Modal, Notice, Pagination, formatDate, useResource } from './components';
 import { ReportFields, useAlterations } from './HeritageConservation';
 import { dayText } from '../core/placement';
 import {
-    NEXT_STEPS, PURPOSE_CHOICES, PURPOSE_LABELS, STATUS_FILTERS, MAX_DAYS_AHEAD, addDays, emptyRequestForm, emptyTransitionForm, isOpen, journalSummary, lateText, movementBody, movementNeeds, movementTransitionProblems,
+    NEXT_STEPS, PURPOSE_CHOICES, PURPOSE_LABELS, MAX_DAYS_AHEAD, addDays, emptyRequestForm, emptyTransitionForm, isOpen, journalSummary, lateText, movementBody, movementNeeds, movementTransitionProblems,
     needsForm, purposeLabel, requestBody, requestOf, requestProblems, statusLabel, transitionLabel
 } from '../core/movements';
 import type { MovementTransitionForm, RequestForm } from '../core/movements';
+import { NO_MOVEMENT_FILTERS, hasMovementFilters, stageTabs } from '../core/movementList';
+import type { MovementListFilters } from '../core/movementList';
+import { StatusTabs } from './CatalogList';
+import { MovementBar, MovementRowItem } from './HeritageMovementRow';
+import { useDebouncedValue } from './useDebouncedValue';
 import type { HeritageAsset, HeritageReference, MovementJournalEntry, MovementPage, MovementPurpose, MovementRequest, MovementRequestStatus, MovementRow, MovementTransitionOption } from '../core/types';
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
@@ -223,44 +228,47 @@ export function MovementsTab({ asset, onChanged }: { asset: HeritageAsset; onCha
 
 // ---------- liste des demandes (page Patrimoine)
 
+/** Ce que dit la liste vide : des critères trop stricts, ou aucune sortie dans le périmètre. */
+const emptyText = (filtered: boolean): string => filtered ? 'Aucune demande ne correspond à ces critères.'
+    : 'Aucune sortie n’est demandée ni en cours dans votre périmètre. '
+        + 'Les demandes se déposent depuis la fiche d’un bien, onglet « Mouvements ».';
+
 export function MovementsPanel() {
     const { heritage, epoch } = useSession();
-    const [form, setForm] = useState({ statut: 'OUVERTES', objet: '', q: '', enRetard: false, mine: false });
-    const [applied, setApplied] = useState(form);
+    const [filters, setFilters] = useState<MovementListFilters>(NO_MOVEMENT_FILTERS);
+    const query = useDebouncedValue(filters.q.trim());
+    const applied = { ...filters, q: query };
     const [page, setPage] = useState(0);
     const [revision, setRevision] = useState(0);
     const [opened, setOpened] = useState<string | null>(null);
-    const filters = { statut: applied.statut, objet: applied.objet, q: applied.q, enRetard: applied.enRetard ? 'true' : '', mine: applied.mine ? 'true' : '' };
-    const listQ = useResource<MovementPage>(s => heritage!.movements({ ...filters, page, size: 20 }, s), JSON.stringify(['heritage-movements', applied, page, revision, epoch]));
-    const apply = (next: typeof form) => { setForm(next); setApplied(next); setPage(0); };
+    useEffect(() => setPage(0), [query]);
+    const change = (patch: Partial<MovementListFilters>) => { setFilters(current => ({ ...current, ...patch })); setPage(0); };
+    const listQ = useResource<MovementPage>(s => heritage!.movements({ ...applied, page, size: 20 }, s),
+        JSON.stringify(['heritage-movements', applied, page, revision, epoch]));
     const items = listQ.data?.items ?? [];
-    const filtered = applied.statut !== 'OUVERTES' || applied.objet || applied.q || applied.enRetard || applied.mine;
+    const total = listQ.data?.total ?? 0;
     return <>
-        <div className="panel">
+        <section className="panel" aria-label="Mouvements des originaux">
             <div className="section-heading"><h3>Mouvements des originaux</h3></div>
-            <p className="wf-note">Les sorties de réserve : celles qui attendent une décision, une remise ou un retour, les sorties en retard d’abord. Chaque sortie est demandée, autorisée par une autre personne, remise, confirmée à la réception, puis rendue.</p>
-            <form className="asset-filters" onSubmit={e => { e.preventDefault(); apply(form); }} role="search" aria-label="Rechercher une demande de mouvement">
-                <Field label="Recherche"><input value={form.q} onChange={e => setForm({ ...form, q: e.target.value })} placeholder="Numéro, cote, bien ou destinataire" /></Field>
-                <Field label="Étape"><select value={form.statut} onChange={e => apply({ ...form, statut: e.target.value })}><option value="">Toutes</option>{STATUS_FILTERS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
-                <Field label="Pour quoi"><select value={form.objet} onChange={e => apply({ ...form, objet: e.target.value })}><option value="">Tous</option>{Object.entries(PURPOSE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
-                <label className="field asset-flag"><input type="checkbox" checked={form.enRetard} onChange={e => apply({ ...form, enRetard: e.target.checked })} /><span>Sorties en retard</span></label>
-                <label className="field asset-flag"><input type="checkbox" checked={form.mine} onChange={e => apply({ ...form, mine: e.target.checked })} /><span>Mes demandes</span></label>
-                <button type="submit" className="btn small secondary">Rechercher</button>
-            </form>
-            {listQ.loading ? <Busy /> : listQ.error ? <ErrorNotice error={listQ.error} onRetry={listQ.refresh} /> : items.length ? <>
-                <p className="wf-note" role="status">{listQ.data!.total} demande{listQ.data!.total > 1 ? 's' : ''}</p>
-                <div className="table-scroll"><table><thead><tr><th>Demande</th><th>Bien</th><th>Original</th><th>Pour quoi</th><th>Destination</th><th>Retour prévu</th><th>Étape</th></tr></thead>
-                    <tbody>{items.map(r => <tr key={r.id}>
-                        <td className="nowrap"><button type="button" className="text-link" onClick={() => setOpened(r.id)}>{r.numero}</button><small className="cell-sub">{dayText(r.demandeLe)}{r.demandePar && ' · ' + r.demandePar}</small></td>
-                        <td>{r.bienIdentifiant}<small className="cell-sub">{r.bienIntitule}</small></td>
-                        <td className="nowrap">{r.cote}</td>
-                        <td>{purposeLabel(r.objet)}</td>
-                        <td>{r.destination}<small className="cell-sub">{r.destinataire}</small></td>
-                        <td className="nowrap">{dayText(r.retourPrevu)}{r.enRetard && <small className="cell-sub bad">{lateText(r)}</small>}</td>
-                        <td><StatusBadge status={r.statut} late={r.enRetard} /></td></tr>)}</tbody></table></div>
-                <Pagination page={page} hasMore={listQ.data?.hasMore ?? false} onChange={setPage} count={items.length} />
-            </> : <Empty title="Aucune demande" description={filtered ? 'Aucune demande ne correspond à ces critères.' : 'Aucune sortie n’est demandée ni en cours dans votre périmètre. Les demandes se déposent depuis la fiche d’un bien, onglet « Mouvements ».'} />}
-        </div>
+            <p className="list-intro is-inside">
+                Les sorties de réserve : celles qui attendent une décision, une remise ou un retour, les sorties en retard d’abord.
+                Chaque sortie est demandée, autorisée par une autre personne, remise, confirmée à la réception, puis rendue.
+            </p>
+            <MovementBar filters={filters} onQuery={q => setFilters(current => ({ ...current, q }))}
+                onSet={(key, value) => change({ [key]: value })} onClear={() => change({ objet: '', enRetard: '', mine: '' })} />
+            <div className="list-status-bar"><StatusTabs tabs={stageTabs()} value={filters.statut} label="Étape de la demande"
+                onChange={statut => change({ statut })} /></div>
+            {listQ.loading ? <Busy /> : listQ.error
+                ? <div className="panel-padding"><ErrorNotice error={listQ.error} onRetry={listQ.refresh} /></div> : items.length ? <>
+                    <p className="list-count" role="status">{total} {total > 1 ? 'demandes' : 'demande'}</p>
+                    <ul className="catalog-list">
+                        {items.map(row => <MovementRowItem key={row.id} row={row} onOpen={() => setOpened(row.id)} />)}
+                    </ul>
+                    <div className="catalog-foot">
+                        <Pagination page={page} hasMore={listQ.data?.hasMore ?? false} onChange={setPage} count={items.length} />
+                    </div>
+                </> : <Empty title="Aucune demande" description={emptyText(hasMovementFilters(applied))} />}
+        </section>
         {opened && <MovementDialog id={opened} onClose={() => setOpened(null)} onChanged={() => setRevision(r => r + 1)} />}
     </>;
 }

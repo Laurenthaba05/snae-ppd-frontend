@@ -1,0 +1,3 @@
+/* La liste des demandes de sortie : ce que la demande attend ensuite, sous le détail */
+.mov-next{display:flex;gap:6px;align-items:baseline;margin:6px 0 0;font-size:13px;color:#4b5563}
+.mov-next svg{flex:none;position:relative;top:2px}

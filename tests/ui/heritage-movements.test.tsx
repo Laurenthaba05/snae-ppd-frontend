@@ -279,34 +279,88 @@ it('le demandeur modifie sa demande tant qu’elle n’est pas autorisée, avec 
     expect(method).toBe('PUT');
 });
 
-it('la liste de la page montre les sorties en retard avec leur retard, et ouvre la fiche d’une demande', async () => {
+const rows = () => screen.getAllByRole('listitem').filter(li => li.classList.contains('catalog-item'));
+const pills = () => within(screen.getByRole('group', { name: 'Étape de la demande' }));
+
+it('la liste est une ligne par demande : le bien, le retard en rouge, où va l’original, ce que la demande attend et son étape', async () => {
     fixture.heritage.movements.mockResolvedValue(page([
-        row({ id: ID + 'm2', numero: 'MVT-2026-000002', statut: 'RECUE', retourPrevu: '2026-09-25', enRetard: true, joursRetard: 10, objet: 'EXPOSITION', destination: 'Musée régional', destinataire: 'Mme Bah' }),
-        row()]));
+        row({ id: ID + 'm2', numero: 'MVT-2026-000002', statut: 'RECUE', retourPrevu: '2026-09-25', enRetard: true, joursRetard: 10, objet: 'EXPOSITION',
+            destination: 'Musée régional', destinataire: 'Mme Bah', bienIntitule: 'Carte de Boffa' }),
+        row(), row({ id: ID + 'm3', numero: 'MVT-2026-000003', statut: 'RETOURNEE', demandePar: null, destinataire: '' })]));
     render(<MovementsPanel />);
-    expect(await screen.findByText('2 demandes')).toBeTruthy();
-    const rows = [...document.querySelectorAll('tbody tr')].map(tr => tr.textContent ?? '');
-    expect(rows[0]).toMatch(/MVT-2026-000002.*Exposition.*Musée régional.*En retard de 10 jours.*Reçue.*En retard/);
-    expect(rows[1]).toMatch(/MVT-2026-000001.*Consultation.*Demandée/);
+    expect(await screen.findByText('3 demandes')).toBeTruthy();
+    const [late, waiting, closed] = rows().map(li => within(li));
+    expect(late!.getByRole('button', { name: 'Carte de Boffa' })).toBeTruthy();
+    expect(late!.getByText('En retard de 10 jours', { selector: '.catalog-warn.bad' })).toBeTruthy();
+    expect(late!.getByText('MVT-2026-000002 · Original ARCH-001 · Exposition')).toBeTruthy();
+    expect(late!.getByText('Musée régional, pour Mme Bah')).toBeTruthy();
+    expect(late!.getByText('Reçue', { selector: '.badge' })).toBeTruthy();
+    expect(late!.getByText('L’original est chez son destinataire : il doit rentrer avant le jour prévu.')).toBeTruthy();
+    expect(waiting!.getByText('MVT-2026-000001 · Original ARCH-001 · Consultation')).toBeTruthy();
+    expect(waiting!.getByText('Salle de lecture, pour Équipe de recherche')).toBeTruthy();
+    expect(waiting!.getByText('1 octobre 2026, par Awa Camara')).toBeTruthy();
+    expect(waiting!.getByText('Demandée', { selector: '.badge' })).toBeTruthy();
+    expect(waiting!.getByText('Une autre personne que le demandeur autorise ou refuse la sortie.')).toBeTruthy();
+    expect(waiting!.queryByText(/En retard/)).toBeNull();
+    expect(closed!.getByText('Rendue', { selector: '.badge' })).toBeTruthy();
+    expect(closed!.queryByText(/L’original est rentré/)).toBeNull();
+    expect(closed!.getByText('Salle de lecture')).toBeTruthy();
     expect(fixture.heritage.movements).toHaveBeenCalledWith(expect.objectContaining({ statut: 'OUVERTES', page: 0, size: 20 }), expect.anything());
-    fireEvent.click(screen.getByRole('button', { name: 'MVT-2026-000001' }));
+    fireEvent.click(waiting!.getByRole('button', { name: 'Registre des naissances' }));
     await waitFor(() => expect(fixture.heritage.movement).toHaveBeenCalledWith(ID + 'm1', expect.anything()));
 });
 
-it('les filtres de la liste regroupent les ouvertes, les originaux sortis et les sorties en retard', async () => {
+it('le repère de la ligne est rouge en retard, ambre tant que la demande attend, neutre ensuite', async () => {
+    fixture.heritage.movements.mockResolvedValue(page([row({ id: ID + 'm2', statut: 'RECUE', enRetard: true, joursRetard: 3 }), row(),
+        row({ id: ID + 'm4', statut: 'AUTORISEE' }), row({ id: ID + 'm5', statut: 'REMISE' })]));
+    render(<MovementsPanel />);
+    await screen.findByText('4 demandes');
+    const marks = rows().map(li => li.querySelector('.catalog-avatar')!.className);
+    expect(marks[0]).toContain('bad');
+    expect(marks[1]).toContain('warn');
+    expect(marks[2]).toContain('warn');
+    expect(marks[3]).not.toMatch(/bad|warn/);
+});
+
+it('les pastilles d’étape regroupent les ouvertes et les originaux sortis, puis filtrent chaque étape, et « Toutes » relâche', async () => {
+    fixture.heritage.movements.mockResolvedValue(page([row()]));
+    render(<MovementsPanel />);
+    await screen.findByText('1 demande');
+    expect(pills().getAllByRole('button').map(b => b.textContent)).toEqual(['Demandes ouvertes', 'Originaux sortis', 'Demandée', 'Autorisée', 'Remise',
+        'Reçue', 'Rendue', 'Refusée', 'Annulée', 'Toutes']);
+    expect(pills().getByRole('button', { name: 'Demandes ouvertes' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(pills().getByRole('button', { name: 'Originaux sortis' }));
+    await waitFor(() => expect(fixture.heritage.movements).toHaveBeenLastCalledWith(expect.objectContaining({ statut: 'DEHORS', enRetard: '', mine: '' }), expect.anything()));
+    fireEvent.click(pills().getByRole('button', { name: 'Refusée' }));
+    await waitFor(() => expect(fixture.heritage.movements).toHaveBeenLastCalledWith(expect.objectContaining({ statut: 'REFUSEE', page: 0 }), expect.anything()));
+    fireEvent.click(pills().getByRole('button', { name: 'Toutes' }));
+    await waitFor(() => expect(fixture.heritage.movements).toHaveBeenLastCalledWith(expect.objectContaining({ statut: '' }), expect.anything()));
+});
+
+it('sous « Filtres » : l’objet, les sorties en retard et mes demandes, chacun en pastille que l’on retire', async () => {
+    fixture.heritage.movements.mockResolvedValue(page([]));
     render(<MovementsPanel />);
     await screen.findByText('Aucune demande');
-    const select = screen.getByLabelText('Étape') as HTMLSelectElement;
-    expect([...select.options].map(o => o.value).slice(0, 3)).toEqual(['', 'OUVERTES', 'DEHORS']);
-    fireEvent.change(select, { target: { value: 'DEHORS' } });
-    await waitFor(() => expect(fixture.heritage.movements).toHaveBeenLastCalledWith(expect.objectContaining({ statut: 'DEHORS', enRetard: '', mine: '' }), expect.anything()));
-    fireEvent.click(screen.getByLabelText('Sorties en retard'));
-    await waitFor(() => expect(fixture.heritage.movements).toHaveBeenLastCalledWith(expect.objectContaining({ statut: 'DEHORS', enRetard: 'true' }), expect.anything()));
-    fireEvent.click(screen.getByLabelText('Mes demandes'));
+    fireEvent.click(screen.getByRole('button', { name: /Filtres/ }));
+    fireEvent.change(screen.getByLabelText('Retard'), { target: { value: 'true' } });
+    await waitFor(() => expect(fixture.heritage.movements).toHaveBeenLastCalledWith(expect.objectContaining({ statut: 'OUVERTES', enRetard: 'true' }), expect.anything()));
+    fireEvent.change(screen.getByLabelText('Demandeur'), { target: { value: 'true' } });
     await waitFor(() => expect(fixture.heritage.movements).toHaveBeenLastCalledWith(expect.objectContaining({ mine: 'true' }), expect.anything()));
     fireEvent.change(screen.getByLabelText('Pour quoi'), { target: { value: 'PRET' } });
     await waitFor(() => expect(fixture.heritage.movements).toHaveBeenLastCalledWith(expect.objectContaining({ objet: 'PRET' }), expect.anything()));
     expect(await screen.findByText('Aucune demande ne correspond à ces critères.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Sorties en retard/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Mes demandes/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Effacer les filtres' }));
+    await waitFor(() => expect(fixture.heritage.movements).toHaveBeenLastCalledWith(expect.objectContaining({ objet: '', enRetard: '', mine: '' }), expect.anything()));
+});
+
+it('la recherche attend une pause de saisie, et repart à la première page', async () => {
+    fixture.heritage.movements.mockResolvedValue(page([]));
+    render(<MovementsPanel />);
+    await screen.findByText('Aucune demande');
+    fireEvent.change(screen.getByLabelText('Rechercher une demande de mouvement'), { target: { value: '  MVT-2026 ' } });
+    await waitFor(() => expect(fixture.heritage.movements).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'MVT-2026', page: 0 }), expect.anything()));
 });
 
 it('sans demande dans le périmètre, la liste explique où les déposer', async () => {

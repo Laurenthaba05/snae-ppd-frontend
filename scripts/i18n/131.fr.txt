@@ -1,0 +1,13 @@
+1	, par
+2	, pour
+3	Aucune sortie n’est demandée ni en cours dans votre périmètre.
+4	Étape de la demande
+5	Les demandes se déposent depuis la fiche d’un bien, onglet « Mouvements ».
+6	Pour quoi :
+7	Tous les objets
+8	Toutes les demandes
+9	Toutes les sorties
+10	Demandes ouvertes
+11	Originaux sortis
+12	Rendue
+13	Retard
