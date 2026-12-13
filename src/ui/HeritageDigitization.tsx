@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSession } from '../auth/session';
 import { can } from '../core/policy';
 import { Badge, Busy, Empty, ErrorNotice, Field, Modal, Notice, Pagination, formatDate, useResource } from './components';
@@ -7,10 +7,15 @@ import { navigate } from './navigation';
 import { dayText } from '../core/placement';
 import { MAX_DAYS_AHEAD, addDays, lateText, statusLabel as movementStatusLabel } from '../core/movements';
 import {
-    STAGE_NEXT_STEPS, STATUS_FILTERS, elementStageLabel, emptyOrderForm, emptyTransitionForm, isOpen, journalSummary, lotsOf, orderBody, orderProblems, pagesText, stageLabel, stageTone,
+    STAGE_NEXT_STEPS, elementStageLabel, emptyOrderForm, emptyTransitionForm, isOpen, journalSummary, lotsOf, orderBody, orderProblems, pagesText, stageLabel, stageTone,
     statusLabel, timeline, transitionBody, transitionLabel, transitionProblems
 } from '../core/digitizationOrders';
 import type { OrderForm, OrderTransitionForm } from '../core/digitizationOrders';
+import { NO_ORDER_FILTERS, hasOrderFilters, stageTabs } from '../core/digitizationList';
+import type { OrderListFilters } from '../core/digitizationList';
+import { StatusTabs } from './CatalogList';
+import { OrderBar, OrderRowItem } from './HeritageDigitizationRow';
+import { useDebouncedValue } from './useDebouncedValue';
 import type { DigitizationOrder, DigitizationOrderJournalEntry, DigitizationOrderPage, DigitizationOrderRow, DocumentType, HeritageAsset, OrderProject, OrderStage, OrderTransitionOption } from '../core/types';
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
@@ -218,41 +223,48 @@ export function DigitizationTab({ asset, onChanged }: { asset: HeritageAsset; on
 
 // ---------- liste des commandes (page Patrimoine)
 
+/** Ce que dit la liste vide : des critères trop stricts, ou aucune numérisation commandée (avec le chemin pour en passer une). */
+const emptyText = (filtered: boolean): string => filtered
+    ? 'Aucune commande ne correspond à ces critères.'
+    : 'Aucune numérisation n’est commandée ni en cours dans votre périmètre. '
+        + 'Les commandes se passent depuis la fiche d’un bien, onglet « Numérisation ».';
+
 export function DigitizationOrdersPanel() {
     const { heritage, epoch } = useSession();
-    const [form, setForm] = useState({ statut: 'OUVERTES', q: '', mine: false });
-    const [applied, setApplied] = useState(form);
+    const [filters, setFilters] = useState<OrderListFilters>(NO_ORDER_FILTERS);
+    const query = useDebouncedValue(filters.q.trim());
+    const applied = { ...filters, q: query };
     const [page, setPage] = useState(0);
     const [revision, setRevision] = useState(0);
     const [opened, setOpened] = useState<string | null>(null);
-    const filters = { statut: applied.statut, q: applied.q, mine: applied.mine ? 'true' : '' };
-    const listQ = useResource<DigitizationOrderPage>(s => heritage!.digitizations({ ...filters, page, size: 20 }, s), JSON.stringify(['heritage-digitizations', applied, page, revision, epoch]));
-    const apply = (next: typeof form) => { setForm(next); setApplied(next); setPage(0); };
+    useEffect(() => setPage(0), [query]);
+    const change = (patch: Partial<OrderListFilters>) => { setFilters(current => ({ ...current, ...patch })); setPage(0); };
+    const listQ = useResource<DigitizationOrderPage>(s => heritage!.digitizations({ ...applied, page, size: 20 }, s),
+        JSON.stringify(['heritage-digitizations', applied, page, revision, epoch]));
     const items = listQ.data?.items ?? [];
-    const filtered = applied.statut !== 'OUVERTES' || applied.q || applied.mine;
+    const total = listQ.data?.total ?? 0;
     return <>
-        <div className="panel">
+        <section className="panel" aria-label="Numérisation des biens">
             <div className="section-heading"><h3>Numérisation des biens</h3></div>
-            <p className="wf-note">Les numérisations commandées par le patrimoine : celles que l’atelier doit prendre en charge d’abord, puis celles en cours, puis les closes. Chaque commande relie la sortie de l’original, l’élément du suivi du traitement et la représentation du bien.</p>
-            <form className="asset-filters" onSubmit={e => { e.preventDefault(); apply(form); }} role="search" aria-label="Rechercher une commande de numérisation">
-                <Field label="Recherche"><input value={form.q} onChange={e => setForm({ ...form, q: e.target.value })} placeholder="Numéro, cote ou bien" /></Field>
-                <Field label="Étape"><select value={form.statut} onChange={e => apply({ ...form, statut: e.target.value })}><option value="">Toutes</option>{STATUS_FILTERS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
-                <label className="field asset-flag"><input type="checkbox" checked={form.mine} onChange={e => apply({ ...form, mine: e.target.checked })} /><span>Mes commandes</span></label>
-                <button type="submit" className="btn small secondary">Rechercher</button>
-            </form>
-            {listQ.loading ? <Busy /> : listQ.error ? <ErrorNotice error={listQ.error} onRetry={listQ.refresh} /> : items.length ? <>
-                <p className="wf-note" role="status">{listQ.data!.total} commande{listQ.data!.total > 1 ? 's' : ''}</p>
-                <div className="table-scroll"><table><thead><tr><th>Commande</th><th>Bien</th><th>Original</th><th>Retour prévu</th><th>Suivi du traitement</th><th>Étape</th></tr></thead>
-                    <tbody>{items.map(r => <tr key={r.id}>
-                        <td className="nowrap"><button type="button" className="text-link" onClick={() => setOpened(r.id)}>{r.numero}</button><small className="cell-sub">{dayText(r.commandeLe)}{r.commandePar && ' · ' + r.commandePar}{r.reprise && ' · nouvelle numérisation'}</small></td>
-                        <td>{r.bienIdentifiant}<small className="cell-sub">{r.bienIntitule}</small></td>
-                        <td className="nowrap">{r.cote}</td>
-                        <td className="nowrap">{dayText(r.retourPrevu)}{r.enRetard && <small className="cell-sub bad">{lateText(r)}</small>}</td>
-                        <td>{r.elementStatut ? elementStageLabel(r.elementStatut) : '—'}</td>
-                        <td><StageBadge stage={r.etape} late={r.enRetard} /></td></tr>)}</tbody></table></div>
-                <Pagination page={page} hasMore={listQ.data?.hasMore ?? false} onChange={setPage} count={items.length} />
-            </> : <Empty title="Aucune commande" description={filtered ? 'Aucune commande ne correspond à ces critères.' : 'Aucune numérisation n’est commandée ni en cours dans votre périmètre. Les commandes se passent depuis la fiche d’un bien, onglet « Numérisation ».'} />}
-        </div>
+            <p className="list-intro is-inside">
+                Les numérisations commandées par le patrimoine : celles que l’atelier doit prendre en charge d’abord,
+                puis celles en cours, puis les closes. Chaque commande relie la sortie de l’original,
+                l’élément du suivi du traitement et la représentation du bien.
+            </p>
+            <OrderBar filters={filters} onQuery={q => setFilters(current => ({ ...current, q }))} onMine={mine => change({ mine })} />
+            <div className="list-status-bar"><StatusTabs tabs={stageTabs()} value={filters.statut} label="Étape de la commande"
+                onChange={statut => change({ statut })} /></div>
+            {listQ.loading ? <Busy /> : listQ.error
+                ? <div className="panel-padding"><ErrorNotice error={listQ.error} onRetry={listQ.refresh} /></div> : items.length ? <>
+                    <p className="list-count" role="status">{total} {total > 1 ? 'commandes' : 'commande'}</p>
+                    <ul className="catalog-list">
+                        {items.map(row => <OrderRowItem key={row.id} row={row} onOpen={() => setOpened(row.id)} />)}
+                    </ul>
+                    <div className="catalog-foot">
+                        <Pagination page={page} hasMore={listQ.data?.hasMore ?? false} onChange={setPage} count={items.length} />
+                    </div>
+                </> : <Empty title="Aucune commande" description={emptyText(hasOrderFilters(applied))} />}
+        </section>
         {opened && <DigitizationOrderDialog id={opened} onClose={() => setOpened(null)} onChanged={() => setRevision(r => r + 1)} />}
     </>;
 }

@@ -1,0 +1,7 @@
+1	Aucune numérisation n’est commandée ni en cours dans votre périmètre.
+2	Étape de la commande
+3	Les commandes se passent depuis la fiche d’un bien, onglet « Numérisation ».
+4	Commandes
+5	Commandes ouvertes
+6	commandes
+7	Validation en cours

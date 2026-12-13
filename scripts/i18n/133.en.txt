@@ -1,0 +1,7 @@
+1	No digitization is ordered or in progress in your scope.
+2	Order stage
+3	Orders are placed from an item’s record, “Digitization” tab.
+4	Orders
+5	Open orders
+6	orders
+7	Validation in progress

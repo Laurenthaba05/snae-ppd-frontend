@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 10418 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 10425 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -1744,6 +1744,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Aucune notice dans ce périmètre": "No record in this scope",
     "Aucune notice ne peut être publiée : une notice doit être": "No record can be published: a record must be",
     "Aucune notice trouvée": "No record found",
+    "Aucune numérisation n’est commandée ni en cours dans votre périmètre.": "No digitization is ordered or in progress in your scope.",
     "Aucune numérisation n’est commandée ni en cours dans votre périmètre. Les commandes se passent depuis la fiche d’un bien, onglet « Numérisation ».": "No digitization is ordered or in progress in your scope. Orders are placed from an item’s record, “Digitization” tab.",
     "Aucune opération à reprendre": "No operation to resume",
     "Aucune opération accessible sur cette page.": "No operation accessible on this page.",
@@ -2738,8 +2739,11 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Commandée": "Ordered",
     "Commander la numérisation": "Order the digitization",
     "Commander une numérisation": "Order a digitization",
+    "commandes": "orders",
+    "Commandes": "Orders",
     "Commandes closes": "Closed orders",
     "Commandes de reproduction": "Reproduction orders",
+    "Commandes ouvertes": "Open orders",
     "comme": "as",
     "Comme le niveau national": "Same as the national level",
     "Commencer la rédaction": "Start drafting",
@@ -4443,6 +4447,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Étape de départ": "Starting step",
     "Étape de l’entrée": "Entry stage",
     "Étape de la campagne": "Campaign stage",
+    "Étape de la commande": "Order stage",
     "Étape de la demande": "Request stage",
     "Étape de traitement": "Processing step",
     "Étape destination": "Destination step",
@@ -6502,6 +6507,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Les cellules vides et les enfants absents sont conservés. Les listes fournies remplacent les listes correspondantes ; une liste vide dans les enrichissements retire ses éléments. La confidentialité existante est conservée.": "Empty cells and absent children are kept. The lists supplied replace the corresponding lists; an empty list in the enrichments removes its items. The existing confidentiality is kept.",
     "Les chiffres de l’institution ou de l’unité choisie dans le périmètre de travail, sous-unités comprises : ce que vous avez le droit de lire, rien de plus.": "The figures for the institution or unit chosen in the working scope, sub-units included: what you are allowed to read, nothing more.",
     "Les chiffres de votre institution ou de votre unité, sous-unités comprises.": "The figures for your institution or your unit, sub-units included.",
+    "Les commandes se passent depuis la fiche d’un bien, onglet « Numérisation ».": "Orders are placed from an item’s record, “Digitization” tab.",
     "Les comptes créés sans choix de groupe y entrent. Il remplace l’éventuel groupe par défaut actuel de la même portée.": "Accounts created without a group choice join it. It replaces the current default group, if any, of the same scope.",
     "Les comptes d’administration et les comptes nationaux se créent un par un.": "Administration accounts and national accounts are created one by one.",
     "Les comptes de connexion, les secrets et la configuration des services nécessitent une procédure de reprise séparée. Le contrôle de restauration vérifie les données et les fichiers ; il ne confirme pas le redémarrage complet de la plateforme.": "Sign-in accounts, secrets and service configuration require a separate recovery procedure. The restore check verifies data and files; it does not confirm the complete restart of the platform.",
@@ -10104,6 +10110,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Validation de format": "Format validation",
     "Validation documentaire": "Document validation",
     "Validation du fichier": "Validating the file",
+    "Validation en cours": "Validation in progress",
     "Validation PDF/A": "PDF/A validation",
     "Validation requise": "Validation required",
     "Validations en attente": "Pending validations",

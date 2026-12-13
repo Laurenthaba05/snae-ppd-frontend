@@ -260,30 +260,80 @@ it('sans le droit de lire la numérisation, le suivi du traitement ne s’ouvre 
     expect(within(dialog).queryByRole('button', { name: 'Ouvrir dans le suivi du traitement' })).toBeNull();
 });
 
-it('la liste de la page montre les commandes à prendre en charge d’abord et ouvre la fiche d’une commande', async () => {
+const rows = () => screen.getAllByRole('listitem').filter(li => li.classList.contains('catalog-item'));
+const pills = () => within(screen.getByRole('group', { name: 'Étape de la commande' }));
+
+it('la liste est une ligne par commande : le bien, le retard en rouge, le suivi du traitement, la date de commande et l’étape', async () => {
     fixture.heritage.digitizations.mockResolvedValue(page([
         row(),
-        row({ id: ID + 'n2', numero: 'NUM-2026-000002', statut: 'EN_COURS', etape: 'NUMERISATION', elementStatut: 'NUMERISATION', bienIdentifiant: 'PAT-000002', bienIntitule: 'Registre', cote: 'ARCH-002', enRetard: true, joursRetard: 4, retourPrevu: '2026-10-01', reprise: true })]));
+        row({ id: ID + 'n2', numero: 'NUM-2026-000002', statut: 'EN_COURS', etape: 'NUMERISATION', elementStatut: 'CONTROLE_QUALITE', bienIdentifiant: 'PAT-000002',
+            bienIntitule: 'Registre', cote: 'ARCH-002', enRetard: true, joursRetard: 4, retourPrevu: '2026-10-02', reprise: true, commandePar: null })]));
     render(<DigitizationOrdersPanel />);
     expect(await screen.findByText('2 commandes')).toBeTruthy();
-    const rows = [...document.querySelectorAll('tbody tr')].map(tr => tr.textContent ?? '');
-    expect(rows[0]).toMatch(/NUM-2026-000001.*PAT-000001.*ARCH-001.*—.*À prendre en charge/);
-    expect(rows[1]).toMatch(/NUM-2026-000002.*nouvelle numérisation.*PAT-000002.*ARCH-002.*En retard de 4 jours.*Numérisation.*Numérisation en cours.*En retard/);
+    const [waiting, late] = rows().map(li => within(li));
+    expect(waiting!.getByRole('button', { name: 'Atlas du cercle de Kankan' })).toBeTruthy();
+    expect(waiting!.getByText('NUM-2026-000001 · PAT-000001 · Original ARCH-001')).toBeTruthy();
+    expect(waiting!.getByText('5 novembre 2026')).toBeTruthy();
+    expect(waiting!.getByText('1 octobre 2026, par Awa Camara')).toBeTruthy();
+    expect(waiting!.getByText('À prendre en charge', { selector: '.badge' })).toBeTruthy();
+    expect(waiting!.queryByText('Suivi du traitement')).toBeNull();
+    expect(waiting!.queryByText(/En retard/)).toBeNull();
+    expect(waiting!.queryByText('Nouvelle numérisation')).toBeNull();
+    expect(late!.getByText('En retard de 4 jours', { selector: '.catalog-warn.bad' })).toBeTruthy();
+    expect(late!.getByText('Nouvelle numérisation', { selector: '.catalog-warn.quiet' })).toBeTruthy();
+    expect(late!.getByText('Suivi du traitement')).toBeTruthy();
+    expect(late!.getByText('Contrôle qualité')).toBeTruthy();
+    expect(late!.getByText('2 octobre 2026')).toBeTruthy();
+    expect(late!.getByText('1 octobre 2026')).toBeTruthy();
+    expect(late!.getByText('Numérisation en cours', { selector: '.badge' })).toBeTruthy();
     expect(fixture.heritage.digitizations).toHaveBeenCalledWith(expect.objectContaining({ statut: 'OUVERTES', page: 0, size: 20 }), expect.anything());
-    fireEvent.click(screen.getByRole('button', { name: 'NUM-2026-000001' }));
+    fireEvent.click(waiting!.getByRole('button', { name: 'Atlas du cercle de Kankan' }));
     await waitFor(() => expect(fixture.heritage.digitization).toHaveBeenCalledWith(ID + 'n1', expect.anything()));
 });
 
-it('les filtres de la liste distinguent les commandes à prendre en charge et mes commandes', async () => {
+it('le repère de la ligne est rouge en retard, ambre tant que la commande attend quelqu’un, neutre quand l’atelier travaille', async () => {
+    fixture.heritage.digitizations.mockResolvedValue(page([row({ etape: 'NUMERISATION', enRetard: true, joursRetard: 2 }), row({ id: ID + 'n2', etape: 'SORTIE_A_AUTORISER' }),
+        row({ id: ID + 'n3' }), row({ id: ID + 'n4', etape: 'ORIGINAL_A_REMETTRE' }), row({ id: ID + 'n5', etape: 'A_RECEPTIONNER' }),
+        row({ id: ID + 'n6', etape: 'NUMERISATION' }), row({ id: ID + 'n7', etape: 'RECEPTIONNEE', statut: 'RECEPTIONNEE' })]));
+    render(<DigitizationOrdersPanel />);
+    await screen.findByText('7 commandes');
+    const marks = rows().map(li => li.querySelector('.catalog-avatar')!.className);
+    expect(marks[0]).toContain('bad');
+    for (const index of [1, 2, 3, 4]) expect(marks[index], 'ligne ' + index).toContain('warn');
+    expect(marks[5]).not.toMatch(/bad|warn/);
+    expect(marks[6]).not.toMatch(/bad|warn/);
+});
+
+it('les pastilles distinguent les commandes ouvertes, celles à prendre en charge et chaque statut, et « Toutes » relâche', async () => {
+    fixture.heritage.digitizations.mockResolvedValue(page([row()]));
+    render(<DigitizationOrdersPanel />);
+    await screen.findByText('1 commande');
+    expect(pills().getAllByRole('button').map(b => b.textContent)).toEqual(['Commandes ouvertes', 'À prendre en charge', 'Commandée', 'Prise en charge',
+        'Réceptionnée', 'Annulée', 'Toutes']);
+    expect(pills().getByRole('button', { name: 'Commandes ouvertes' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(pills().getByRole('button', { name: 'À prendre en charge' }));
+    await waitFor(() => expect(fixture.heritage.digitizations).toHaveBeenLastCalledWith(expect.objectContaining({ statut: 'A_PRENDRE_EN_CHARGE', mine: '', page: 0 }), expect.anything()));
+    fireEvent.click(pills().getByRole('button', { name: 'Réceptionnée' }));
+    await waitFor(() => expect(fixture.heritage.digitizations).toHaveBeenLastCalledWith(expect.objectContaining({ statut: 'RECEPTIONNEE' }), expect.anything()));
+    fireEvent.click(pills().getByRole('button', { name: 'Toutes' }));
+    await waitFor(() => expect(fixture.heritage.digitizations).toHaveBeenLastCalledWith(expect.objectContaining({ statut: '' }), expect.anything()));
+});
+
+it('le menu de la barre distingue toutes les commandes et les miennes', async () => {
     render(<DigitizationOrdersPanel />);
     await screen.findByText('Aucune commande');
-    const select = screen.getByLabelText('Étape') as HTMLSelectElement;
-    expect([...select.options].map(o => o.value).slice(0, 3)).toEqual(['', 'OUVERTES', 'A_PRENDRE_EN_CHARGE']);
-    fireEvent.change(select, { target: { value: 'A_PRENDRE_EN_CHARGE' } });
-    await waitFor(() => expect(fixture.heritage.digitizations).toHaveBeenLastCalledWith(expect.objectContaining({ statut: 'A_PRENDRE_EN_CHARGE', mine: '' }), expect.anything()));
-    fireEvent.click(screen.getByLabelText('Mes commandes'));
-    await waitFor(() => expect(fixture.heritage.digitizations).toHaveBeenLastCalledWith(expect.objectContaining({ mine: 'true' }), expect.anything()));
+    const select = screen.getByLabelText('Commandes') as HTMLSelectElement;
+    expect([...select.options].map(o => o.value)).toEqual(['', 'true']);
+    fireEvent.change(select, { target: { value: 'true' } });
+    await waitFor(() => expect(fixture.heritage.digitizations).toHaveBeenLastCalledWith(expect.objectContaining({ statut: 'OUVERTES', mine: 'true' }), expect.anything()));
     expect(await screen.findByText('Aucune commande ne correspond à ces critères.')).toBeTruthy();
+});
+
+it('la recherche attend une pause de saisie, et repart à la première page', async () => {
+    render(<DigitizationOrdersPanel />);
+    await screen.findByText('Aucune commande');
+    fireEvent.change(screen.getByLabelText('Rechercher une commande de numérisation'), { target: { value: '  NUM-2026 ' } });
+    await waitFor(() => expect(fixture.heritage.digitizations).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'NUM-2026', page: 0 }), expect.anything()));
 });
 
 it('sans commande dans le périmètre, la liste explique où les passer', async () => {
