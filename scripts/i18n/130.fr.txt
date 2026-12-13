@@ -1,0 +1,6 @@
+1	original à suivre
+2	originaux à suivre
+3	Traitement en cours
+4	Constat ancien
+5	Urgente
+6	Manipulation interdite

@@ -43,7 +43,7 @@ export const statusLabel = (s: string | null | undefined): string => s ? (TREATM
 export const stateTone = (state: ConditionState | null): 'ok' | 'warn' | 'bad' | '' => state === 'STABLE' ? 'ok' : state === 'FRAGILE' ? 'warn' : state === 'INTERVENTION_REQUISE' ? 'bad' : '';
 export const handlingTone = (h: Handling | null): 'ok' | 'warn' | 'bad' | '' => h === 'LIBRE' ? 'ok' : h === 'PRECAUTIONS' ? 'warn' : h === 'INTERDITE' ? 'bad' : '';
 
-const ATTENTION_ORDER: ConservationAttention[] = ['INTERVENTION_REQUISE', 'TRAITEMENT_A_VALIDER', 'TRAITEMENT_A_DEMARRER', 'TRAITEMENT_EN_COURS', 'FRAGILE', 'CONSTAT_ANCIEN', 'SANS_CONSTAT'];
+export const ATTENTION_ORDER: ConservationAttention[] = ['INTERVENTION_REQUISE', 'TRAITEMENT_A_VALIDER', 'TRAITEMENT_A_DEMARRER', 'TRAITEMENT_EN_COURS', 'FRAGILE', 'CONSTAT_ANCIEN', 'SANS_CONSTAT'];
 /** Le point d'attention le plus grave d'une liste, ou null. */
 export const worstAttention = (list: readonly ConservationAttention[]): ConservationAttention | null => ATTENTION_ORDER.find(a => list.includes(a)) ?? null;
 export const attentionTone = (a: ConservationAttention | null): 'ok' | 'warn' | 'bad' | '' =>

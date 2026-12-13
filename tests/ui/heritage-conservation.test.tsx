@@ -317,21 +317,65 @@ const row = (n: number, extra: Partial<ConservationQueueRow> = {}): Conservation
     etat: 'INTERVENTION_REQUISE', manipulation: 'INTERDITE', urgence: 'URGENTE', constateLe: '2026-10-02', traitementId: null, traitementNumero: null, traitementStatut: null, attention: ['INTERVENTION_REQUISE'], ...extra });
 const queue = (items: ConservationQueueRow[], total = items.length): ConservationQueuePage => ({ items, page: 0, size: 20, total, hasMore: false });
 
-it('la liste « à traiter » montre l’état, la manipulation, le traitement et les points d’attention, et filtre', async () => {
-    fixture.heritage.conservationQueue.mockResolvedValue(queue([row(1), row(2, { etat: 'FRAGILE', manipulation: 'PRECAUTIONS', urgence: 'AUCUNE', attention: ['FRAGILE'], traitementId: ID + 't2', traitementNumero: 'TRT-2026-000002', traitementStatut: 'EN_COURS' }),
+const rows = () => screen.getAllByRole('listitem').filter(li => li.classList.contains('catalog-item'));
+const pills = () => within(screen.getByRole('group', { name: 'Point d’attention' }));
+
+it('la liste est une ligne par original : le bien, ses points d’attention en couleur, son état, son dernier constat et son traitement', async () => {
+    fixture.heritage.conservationQueue.mockResolvedValue(queue([row(1), row(2, { etat: 'FRAGILE', manipulation: 'PRECAUTIONS', urgence: 'AUCUNE', attention: ['FRAGILE', 'TRAITEMENT_EN_COURS'], traitementId: ID + 't2', traitementNumero: 'TRT-2026-000002', traitementStatut: 'EN_COURS' }),
         row(3, { etat: null, manipulation: null, urgence: null, constateLe: null, attention: ['SANS_CONSTAT'] })], 3));
     render(<ConservationQueuePanel />);
-    expect(await screen.findByRole('button', { name: 'PAT-000001' })).toBeTruthy();
-    const table = within(screen.getByRole('table'));
-    expect(table.getByText('À traiter', { selector: '.badge' })).toBeTruthy();
-    expect(table.getAllByText('Fragile', { selector: '.badge' }).length).toBe(2);
-    expect(table.getByText('Jamais constaté', { selector: '.badge' })).toBeTruthy();
-    expect(table.getByText('TRT-2026-000002')).toBeTruthy();
-    expect(table.getByText('Urgente')).toBeTruthy();
-    expect(table.getByText('Jamais')).toBeTruthy();
+    await screen.findByRole('button', { name: 'Registre 1' });
+    const [damaged, fragile, never] = rows().map(li => within(li));
+    expect(damaged!.getByText('À traiter', { selector: '.catalog-warn.bad' })).toBeTruthy();
+    expect(damaged!.getByText('PAT-000001 · Original ARCH-001')).toBeTruthy();
+    expect(damaged!.getByText('Intervention requise', { selector: '.badge' })).toBeTruthy();
+    expect(damaged!.getByText('Urgente')).toBeTruthy();
+    expect(damaged!.getByText('Manipulation interdite')).toBeTruthy();
+    expect(damaged!.getByText('2 octobre 2026')).toBeTruthy();
+    expect(fragile!.getByText('Fragile', { selector: '.catalog-warn.warn' })).toBeTruthy();
+    expect(fragile!.getByText('Traitement en cours', { selector: '.catalog-warn.quiet' })).toBeTruthy();
+    expect(fragile!.getByText('Fragile', { selector: '.badge' })).toBeTruthy();
+    expect(fragile!.getByText('TRT-2026-000002 · En cours')).toBeTruthy();
+    expect(fragile!.getByText('Avec précautions')).toBeTruthy();
+    expect(fragile!.queryByText('Aucune urgence')).toBeNull();
+    expect(never!.getByText('Jamais constaté', { selector: '.catalog-warn.quiet' })).toBeTruthy();
+    expect(never!.getByText('Non évalué')).toBeTruthy();
+    expect(never!.getByText('Jamais')).toBeTruthy();
+    expect(never!.queryByText('Manipulation')).toBeNull();
     expect(screen.getByText('3 originaux à suivre')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Point d’attention'), { target: { value: 'TRAITEMENT_A_VALIDER' } });
+});
+
+it('les points d’attention d’un original se montrent du plus grave au moins grave, et le repère prend la couleur du plus grave', async () => {
+    fixture.heritage.conservationQueue.mockResolvedValue(queue([row(1, { attention: ['SANS_CONSTAT', 'FRAGILE', 'INTERVENTION_REQUISE'] }), row(2, { attention: ['CONSTAT_ANCIEN'] })]));
+    render(<ConservationQueuePanel />);
+    await screen.findByRole('button', { name: 'Registre 1' });
+    const [first, second] = rows();
+    expect([...first!.querySelectorAll('.catalog-warn')].map(e => e.textContent)).toEqual(['À traiter', 'Fragile', 'Jamais constaté']);
+    expect(first!.querySelector('.catalog-avatar')!.className).toContain('bad');
+    expect(second!.querySelector('.catalog-avatar')!.className).not.toMatch(/bad|warn/);
+});
+
+it('les pastilles de point d’attention filtrent d’un clic, « Tous » relâche, et le choix repart à la première page', async () => {
+    fixture.heritage.conservationQueue.mockResolvedValue(queue([row(1)]));
+    render(<ConservationQueuePanel />);
+    await screen.findByRole('button', { name: 'Registre 1' });
+    expect(pills().getAllByRole('button').map(b => b.textContent)).toEqual(['Tous', 'À traiter', 'Traitement à valider', 'Traitement à démarrer',
+        'Traitement en cours', 'Fragile', 'Constat ancien', 'Jamais constaté']);
+    expect(pills().getByRole('button', { name: 'Tous' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(pills().getByRole('button', { name: 'Traitement à valider' }));
     await waitFor(() => expect(fixture.heritage.conservationQueue).toHaveBeenLastCalledWith(expect.objectContaining({ attention: 'TRAITEMENT_A_VALIDER', page: 0 }), expect.anything()));
+    expect(pills().getByRole('button', { name: 'Traitement à valider' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(pills().getByRole('button', { name: 'Tous' }));
+    await waitFor(() => expect(fixture.heritage.conservationQueue).toHaveBeenLastCalledWith(expect.objectContaining({ attention: '' }), expect.anything()));
+});
+
+it('la recherche attend une pause de saisie, et un filtre sans résultat le dit autrement', async () => {
+    fixture.heritage.conservationQueue.mockResolvedValue(queue([]));
+    render(<ConservationQueuePanel />);
+    await screen.findByText('Rien à suivre');
+    fireEvent.change(screen.getByLabelText('Rechercher un original'), { target: { value: '  registre ' } });
+    await waitFor(() => expect(fixture.heritage.conservationQueue).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'registre', page: 0 }), expect.anything()));
+    expect(await screen.findByText('Aucun original ne correspond à ces critères.')).toBeTruthy();
 });
 
 it('sans original à suivre, la liste le dit ; ouvrir un bien de la liste montre la fiche de conservation de ses originaux', async () => {
@@ -343,7 +387,7 @@ it('sans original à suivre, la liste le dit ; ouvrir un bien de la liste montre
     fixture.heritage.conservationQueue.mockResolvedValue(queue([row(1)]));
     fixture.heritage.assetConservation.mockResolvedValue(conservation([damaged()], 'INTERVENTION_REQUISE'));
     render(<ConservationQueuePanel />);
-    fireEvent.click(await screen.findByRole('button', { name: 'PAT-000001' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Registre 1' }));
     const dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByText('PAT-000001', { selector: 'h2' })).toBeTruthy();
     expect(within(dialog).getByText('Registre des naissances')).toBeTruthy();

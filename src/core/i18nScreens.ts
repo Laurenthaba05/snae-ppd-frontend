@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 10392 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 10398 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -2938,6 +2938,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Consigner une sortie ou un mouvement": "Record a withdrawal or a movement",
     "Consignes pour l’atelier": "Instructions for the workshop",
     "Constat": "Finding",
+    "Constat ancien": "Outdated finding",
     "Constat d’état": "Condition report",
     "Constat d’état à la réception": "Condition report at receipt",
     "Constat d’état de départ": "Departure condition report",
@@ -6819,6 +6820,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Manifeste IIIF": "IIIF manifest",
     "Manipulation": "Handling",
     "Manipulation *": "Handling *",
+    "Manipulation interdite": "Handling forbidden",
     "Manipuler avec précautions ; envisager un traitement préventif.": "Handle with care; consider preventive treatment.",
     "manquante(s)": "missing",
     "Manquantes": "Missing",
@@ -7501,6 +7503,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Original ?": "Original?",
     "Original à remettre": "Original to hand over",
     "Original à rendre": "Original to return",
+    "original à suivre": "original to track",
     "Original ajouté": "Original added",
     "Original manquant : signalement et traçabilité": "Original missing: flag and traceability",
     "Original modifié": "Original modified",
@@ -7514,6 +7517,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Original, copie, extrait…": "Original, copy, extract…",
     "Originaux": "Originals",
     "Originaux (": "Originals (",
+    "originaux à suivre": "originals to track",
     "Originaux choisis": "Originals chosen",
     "Originaux concernés": "Originals concerned",
     "Originaux du dossier": "Originals of the file",
@@ -9612,6 +9616,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Traitement à démarrer": "Treatment to start",
     "Traitement à valider": "Treatment to validate",
     "Traitement de conservation": "Preservation treatment",
+    "Traitement en cours": "Treatment in progress",
     "Traitement en cours : l’objet ne se manipule pas.": "Treatment in progress: the object must not be handled.",
     "Traitement expiré": "Treatment expired",
     "Traitement prévu": "Planned treatment",
@@ -10045,6 +10050,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Unités de stockage": "Storage units",
     "unités reprises": "units taken over",
     "Urgence": "Urgency",
+    "Urgente": "Urgent",
     "URI de l’identifiant": "Identifier URI",
     "URI du justificatif": "Supporting document URI",
     "URL": "URL",

@@ -1,0 +1,6 @@
+1	original to track
+2	originals to track
+3	Treatment in progress
+4	Outdated finding
+5	Urgent
+6	Handling forbidden

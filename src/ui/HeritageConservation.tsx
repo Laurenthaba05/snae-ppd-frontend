@@ -1,22 +1,26 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSession } from '../auth/session';
 import { Badge, Busy, Empty, ErrorNotice, Field, Modal, Notice, Pagination, formatDate, useResource } from './components';
 import { PickerDialog } from './HeritageAssets';
 import { ageText, dayText } from '../core/placement';
 import { label } from '../core/heritageAssets';
 import {
-    ATTENTION_LABELS, ATTENTION_NEXT_STEPS, CONTEXT_CHOICES, CONTEXT_LABELS, HANDLING_LABELS, STATE_HINTS, STATE_LABELS, TREATMENT_STATUS_LABELS, TREATMENT_TYPE_LABELS, URGENCY_LABELS, alterationLabels,
+    ATTENTION_NEXT_STEPS, CONTEXT_CHOICES, CONTEXT_LABELS, HANDLING_LABELS, STATE_HINTS, STATE_LABELS, TREATMENT_STATUS_LABELS, TREATMENT_TYPE_LABELS, URGENCY_LABELS, alterationLabels,
     attentionLabel, attentionTone, emptyProposalForm, emptyReportForm, emptyTransitionForm, handlingChoices, handlingTone, needsForm, proposalBody, proposalOf, proposalProblems, reportBody, reportProblems,
     stateLabel, statusLabel, transitionNeeds, treatmentBody, treatmentDays, treatmentTransitionLabel, treatmentTransitionProblems, worstAttention
 } from '../core/conservation';
 import type { ProposalForm, ReportForm, TreatmentTransitionForm } from '../core/conservation';
+import { attentionTabs } from '../core/conservationList';
+import { FilterBar } from './FilterBar';
+import { StatusTabs } from './CatalogList';
+import { ConservationRow } from './HeritageConservationRow';
+import { useDebouncedValue } from './useDebouncedValue';
 import type {
-    AssetConservation, ConditionReport, ConditionState, ConservationAttention, ConservationQueuePage, HeritageAsset, HeritageReference, OriginalConservation, Page, RecordDocument, Treatment, TreatmentJournalEntry,
+    AssetConservation, ConditionReport, ConditionState, ConservationQueuePage, HeritageAsset, HeritageReference, OriginalConservation, Page, RecordDocument, Treatment, TreatmentJournalEntry,
     TreatmentTransitionOption, TreatmentType
 } from '../core/types';
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
-const ATTENTIONS = Object.keys(ATTENTION_LABELS) as ConservationAttention[];
 
 /** Les altérations du référentiel (valeurs d'exemple, administrables), chargées une fois pour l'écran. */
 export function useAlterations() {
@@ -302,39 +306,47 @@ function ConservationDialog({ bienId, onClose, onChanged }: { bienId: string; on
 
 // ---------- liste des originaux qui demandent de l'attention
 
+/** Ce que dit la liste vide : des critères trop stricts, ou rien qui demande d'attention. */
+const emptyText = (filtered: boolean): string => filtered ? 'Aucun original ne correspond à ces critères.'
+    : 'Aucun original ne demande d’attention dans votre périmètre.';
+
 export function ConservationQueuePanel() {
     const { heritage, epoch } = useSession();
-    const [form, setForm] = useState({ attention: '', q: '' });
-    const [applied, setApplied] = useState(form);
+    const [filters, setFilters] = useState({ attention: '', q: '' });
+    const query = useDebouncedValue(filters.q.trim());
+    const applied = { attention: filters.attention, q: query };
     const [page, setPage] = useState(0);
     const [revision, setRevision] = useState(0);
     const [opened, setOpened] = useState<string | null>(null);
-    const listQ = useResource<ConservationQueuePage>(s => heritage!.conservationQueue({ ...applied, page, size: 20 }, s), JSON.stringify(['conservation-queue', applied, page, revision, epoch]));
-    const apply = (next: typeof form) => { setForm(next); setApplied(next); setPage(0); };
+    useEffect(() => setPage(0), [query]);
+    const listQ = useResource<ConservationQueuePage>(s => heritage!.conservationQueue({ ...applied, page, size: 20 }, s),
+        JSON.stringify(['conservation-queue', applied, page, revision, epoch]));
     const items = listQ.data?.items ?? [];
+    const total = listQ.data?.total ?? 0;
     return <>
-        <div className="panel">
+        <section className="panel" aria-label="Conservation">
             <div className="section-heading"><h3>Conservation</h3></div>
-            <p className="wf-note">Les originaux qui demandent de l’attention, les plus graves d’abord : à traiter, traitements à valider ou à démarrer, en cours, fragiles, constats anciens ou jamais faits. L’état matériel se constate à des dates successives, il ne se saisit pas.</p>
-            <form className="asset-filters" onSubmit={e => { e.preventDefault(); apply(form); }} role="search" aria-label="Rechercher un original">
-                <Field label="Recherche"><input value={form.q} onChange={e => setForm({ ...form, q: e.target.value })} placeholder="Cote, identifiant ou intitulé du bien" /></Field>
-                <Field label="Point d’attention"><select value={form.attention} onChange={e => apply({ ...form, attention: e.target.value })}><option value="">Tous</option>{ATTENTIONS.map(a => <option key={a} value={a}>{ATTENTION_LABELS[a]}</option>)}</select></Field>
-                <button type="submit" className="btn small secondary">Rechercher</button>
-            </form>
-            {listQ.loading ? <Busy /> : listQ.error ? <ErrorNotice error={listQ.error} onRetry={listQ.refresh} /> : items.length ? <>
-                <p className="wf-note" role="status">{listQ.data!.total} {listQ.data!.total > 1 ? 'originaux' : 'original'} à suivre</p>
-                <div className="table-scroll"><table><thead><tr><th>Bien</th><th>Original</th><th>État</th><th>Manipulation</th><th>Dernier constat</th><th>Traitement</th><th>Attention</th></tr></thead>
-                    <tbody>{items.map(r => <tr key={r.archiveId}>
-                        <td className="nowrap"><button type="button" className="text-link" onClick={() => setOpened(r.bienId)}>{r.bienIdentifiant}</button><small className="cell-sub">{r.bienIntitule}</small></td>
-                        <td className="nowrap">{r.cote}</td>
-                        <td>{r.etat ? <Badge value={r.etat} label={STATE_LABELS[r.etat]} /> : '—'}{r.urgence && r.urgence !== 'AUCUNE' && <small className="cell-sub">{URGENCY_LABELS[r.urgence]}</small>}</td>
-                        <td>{r.manipulation ? HANDLING_LABELS[r.manipulation] : '—'}</td>
-                        <td>{r.constateLe ? dayText(r.constateLe) : 'Jamais'}</td>
-                        <td className="nowrap">{r.traitementNumero ? <>{r.traitementNumero}<small className="cell-sub">{statusLabel(r.traitementStatut)}</small></> : '—'}</td>
-                        <td>{r.attention.map(a => <Badge key={a} value={'A_' + a} label={attentionLabel(a)} />)}</td></tr>)}</tbody></table></div>
-                <Pagination page={page} hasMore={listQ.data?.hasMore ?? false} onChange={setPage} count={items.length} />
-            </> : <Empty title="Rien à suivre" description={applied.attention || applied.q ? 'Aucun original ne correspond à ces critères.' : 'Aucun original ne demande d’attention dans votre périmètre.'} />}
-        </div>
+            <p className="list-intro is-inside">
+                Les originaux qui demandent de l’attention, les plus graves d’abord : à traiter, traitements à valider
+                ou à démarrer, en cours, fragiles, constats anciens ou jamais faits.
+                L’état matériel se constate à des dates successives, il ne se saisit pas.
+            </p>
+            <FilterBar search={{ name: 'Rechercher un original', placeholder: 'Cote, identifiant ou intitulé du bien', value: filters.q,
+                onChange: q => setFilters(current => ({ ...current, q })) }}
+                filters={[]} chips={[]} onSet={() => undefined} onClear={() => undefined} />
+            <div className="list-status-bar"><StatusTabs tabs={attentionTabs()} value={filters.attention} label="Point d’attention"
+                onChange={attention => { setFilters(current => ({ ...current, attention })); setPage(0); }} /></div>
+            {listQ.loading ? <Busy /> : listQ.error
+                ? <div className="panel-padding"><ErrorNotice error={listQ.error} onRetry={listQ.refresh} /></div> : items.length ? <>
+                    <p className="list-count" role="status">{total} {total > 1 ? 'originaux à suivre' : 'original à suivre'}</p>
+                    <ul className="catalog-list">
+                        {items.map(row => <ConservationRow key={row.archiveId} row={row} onOpen={() => setOpened(row.bienId)} />)}
+                    </ul>
+                    <div className="catalog-foot">
+                        <Pagination page={page} hasMore={listQ.data?.hasMore ?? false} onChange={setPage} count={items.length} />
+                    </div>
+                </> : <Empty title="Rien à suivre" description={emptyText(Boolean(applied.attention || applied.q))} />}
+        </section>
         {opened && <ConservationDialog bienId={opened} onClose={() => setOpened(null)} onChanged={() => setRevision(r => r + 1)} />}
     </>;
 }
