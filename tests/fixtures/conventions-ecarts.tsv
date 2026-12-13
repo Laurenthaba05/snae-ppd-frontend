@@ -164,7 +164,7 @@ pages/DesignPreview.tsx	28	0
 pages/Digitization.tsx	65	0
 pages/EntityForm.tsx	14	1
 pages/Governance.tsx	7	0
-pages/Heritage.tsx	52	0
+pages/Heritage.tsx	27	0
 pages/Journeys.tsx	6	0
 pages/Login.tsx	22	0
 pages/Metadata.tsx	88	0
@@ -268,7 +268,6 @@ ui/HeritageEntries.tsx	130	0
 ui/HeritageMovements.tsx	72	0
 ui/HeritagePlacement.tsx	49	0
 ui/HeritageRecolement.tsx	73	0
-ui/HeritageReferenceCatalog.tsx	14	0
 ui/i18n.tsx	3	0
 ui/icons.tsx	7	0
 ui/IdentityScopeActions.tsx	15	0

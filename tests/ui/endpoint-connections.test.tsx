@@ -23,7 +23,7 @@ import { ResourceDetailsButton, ResourceDetailsDialog } from '../../src/ui/Resou
 import { RecordDescriptionDialog } from '../../src/ui/RecordDescription';
 import { CancelWorkflowDialog } from '../../src/ui/WorkflowDialogs';
 import { LotAdvanceDialog } from '../../src/ui/LotAdvanceDialog';
-import { HeritageReferenceCatalog, HeritageReferenceDialog } from '../../src/ui/HeritageReferenceCatalog';
+import { HeritageReferenceDialog } from '../../src/ui/HeritageReferenceDialog';
 const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const document = { id, title: 'Titre initial', description: 'Description conservée', documentDate: '2026-10-01', versionLock: 4, businessStatus: 'BROUILLON', archivalStatus: 'BROUILLON', destroyed: false } as RecordDocument;
 const dossier = { ...document, subject: 'Objet conservé' } as Dossier;
@@ -195,10 +195,12 @@ it('modifie seulement les champs changés d’une référence, avec effacement e
     await waitFor(() => expect(f.heritage.command).toHaveBeenCalledTimes(1));
     expect(f.heritage.command).toHaveBeenCalledWith('/references/CATEGORIE/PHOTO', { description: '' }, expect.any(String), 'PUT');
 });
-it('cache les modifications du référentiel aux lecteurs non habilités', async () => {
-    render(<HeritageReferenceCatalog />);
-    await screen.findByText('Photographies');
-    expect(screen.queryByRole('button', { name: 'Modifier Photographies' })).toBeNull();
+it('lit seulement une référence quand on n’a pas le droit de la modifier : champs fermés, rien à enregistrer', async () => {
+    render(<HeritageReferenceDialog reference={reference} readOnly {...callbacks()} />);
+    expect(screen.queryByRole('button', { name: 'Enregistrer la référence' })).toBeNull();
+    expect((screen.getByLabelText('Libellé') as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText('Description') as HTMLTextAreaElement).disabled).toBe(true);
+    expect(screen.getAllByRole('button', { name: 'Fermer' }).length).toBeGreaterThan(0);
     expect(f.heritage.command).not.toHaveBeenCalled();
 });
 

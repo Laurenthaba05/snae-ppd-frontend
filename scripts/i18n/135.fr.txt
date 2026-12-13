@@ -1,0 +1,16 @@
+1	Aucun résultat pour cette recherche.
+2	Aucune valeur dans cette liste.
+3	Chercher un événement
+4	Chercher un événement…
+5	Chercher un lieu
+6	Chercher un lieu…
+7	Chercher un sujet
+8	Chercher un sujet…
+9	Chercher une valeur
+10	Chercher une valeur…
+11	Jusqu’au
+12	Les listes que proposent les fiches des biens et des documents : lieux, événements historiques, sujets, puis les listes de valeurs.
+13	Seuls les champs modifiés seront envoyés.
+14	Une référence
+15	Une référence retirée reste lisible sur les fiches existantes.
+16	valeurs

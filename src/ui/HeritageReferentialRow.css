@@ -1,0 +1,6 @@
+/* Un référentiel : la description d'un lieu, d'un événement ou d'un sujet, sur deux lignes au plus */
+.ref-note{
+    margin:4px 0 0;font-size:13px;color:#4b5563;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden
+}
+.ref-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;background:#f3f4f6;padding:1px 6px;border-radius:4px}
