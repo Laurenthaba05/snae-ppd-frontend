@@ -1,0 +1,22 @@
+1	{n} provenance à établir
+2	{n} provenances à établir
+3	{n} sans date
+4	{n} sans original
+5	{n} sans résumé
+6	{n} valeur non évaluée
+7	{n} valeurs non évaluées
+8	à décider
+9	à relancer
+10	Ce qui reste à compléter
+11	Clôturé le
+12	Compléments à obtenir
+13	Déposant non renseigné
+14	Étape de l’entrée
+15	Fiche du lot
+16	reçue le
+17	Registre du
+18	Sans décision depuis {n} jours
+19	Sans décision depuis 30 jours
+20	Don
+21	Transfert
+22	En examen

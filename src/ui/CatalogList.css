@@ -37,6 +37,10 @@
 .catalog-side{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px 10px}
 .catalog-where{font-size:13px;color:#52635a}
 .catalog-chevron{flex:none;color:#9aa8a0}
+/* Les pastilles d'état et l'introduction d'une liste s'alignent sur sa barre de recherche */
+.list-status-bar{padding:0 20px}
+.list-intro{margin:0 0 14px;font-size:13.5px;color:#52635a}
+.list-intro.is-inside{margin:0;padding:0 20px 14px}
 .catalog-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:0 20px;border-top:1px solid var(--line)}
 .catalog-foot .pagination{flex:1;min-width:260px;border:0;padding-left:0;padding-right:0}
 .catalog-size{display:flex;align-items:center;gap:8px;font-size:13px;color:#5d6e7e}

@@ -432,8 +432,9 @@ export function HeritageAssetsPanel({ initialAssetId }: { initialAssetId?: strin
             <AssetBar filters={filters} categories={categories} onQuery={q => setFilters(current => ({ ...current, q }))}
                 onSet={(key, value) => change({ [key]: value })} onClear={() => change({ categorie: '', statutPriseEnCharge: '', etatMateriel: '' })}
                 onCreate={canCreate ? () => setCreating(true) : undefined} />
-            <div className="asset-status-bar"><StatusTabs tabs={descriptionTabs(d)} value={filters.statutDescription}
-                onChange={statutDescription => change({ statutDescription })} label="État de la description" /></div>
+            {(!d || d.total > 0 || filters.statutDescription) && <div className="list-status-bar">
+                <StatusTabs tabs={descriptionTabs(d)} value={filters.statutDescription} label="État de la description"
+                    onChange={statutDescription => change({ statutDescription })} /></div>}
             {alerts.length > 0 && <ul className="asset-alerts" aria-label="Points d’attention">
                 {alerts.map(alert => <li key={alert.key} className={alert.key === 'lost' ? 'bad' : ''}><AlertText alert={alert} /></li>)}
             </ul>}

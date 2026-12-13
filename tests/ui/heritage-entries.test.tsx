@@ -52,20 +52,89 @@ beforeEach(() => {
 
 const top = () => { const all = screen.getAllByRole('dialog'); return all[all.length - 1]!; };
 
-it('la liste montre les entrées avec leur étape et leur décision, et un clic sur une étape filtre', async () => {
-    fixture.heritage.entries.mockResolvedValue(page([summary(1), summary(2, { statut: 'FORMALISEE', decisionType: 'DEPOT', modeReception: 'DEPOT', deposant: null })]));
+/** Les lignes d'entrées, sans les pastilles d'étape qui sont aussi des boutons. */
+const entryRows = async () => {
+    await screen.findAllByRole('button', { name: /Famille Camara|Déposant non renseigné/ });
+    return screen.getAllByRole('listitem').filter(li => li.classList.contains('catalog-item'));
+};
+
+it('la liste montre une entrée par ligne : qui remet, numéro, type, date, biens, décision et étape', async () => {
+    fixture.heritage.entries.mockResolvedValue(page([summary(1), summary(2, { statut: 'FORMALISEE', decisionType: 'DEPOT', modeReception: 'DEPOT', deposant: null, nombreBiens: 1 })]));
     render(<HeritageEntriesPanel />);
-    expect(await screen.findByRole('button', { name: 'ENT-2026-000001' })).toBeTruthy();
-    const table = within(screen.getByRole('table'));
-    expect(table.getByText('Dépôt proposé')).toBeTruthy();
-    expect(table.getByText('Dépôt')).toBeTruthy();
-    expect(table.getByText('Formalisée')).toBeTruthy();
-    const overview = await screen.findByRole('list', { name: 'Vue d’ensemble des entrées' });
-    expect(within(overview).getByText('4 entrées')).toBeTruthy();
-    expect(within(overview).getByText('2 en examen')).toBeTruthy();
-    expect(within(overview).getByText('1 en attente depuis plus de 30 jours')).toBeTruthy();
-    fireEvent.click(within(overview).getByRole('button', { name: '1 complément requis' }));
+    const rows = await entryRows();
+    expect(rows).toHaveLength(2);
+    const first = within(rows[0]!);
+    expect(first.getByRole('button', { name: 'Famille Camara' })).toBeTruthy();
+    expect(first.getByText(/^ENT-2026-000001 · Don · reçue le 1 octobre 2026 · 2 biens$/)).toBeTruthy();
+    expect(first.getByText('En examen')).toBeTruthy();
+    const second = within(rows[1]!);
+    expect(second.getByRole('button', { name: 'Déposant non renseigné' })).toBeTruthy();
+    expect(second.getByText(/^ENT-2026-000002 · Dépôt proposé · reçue le 1 octobre 2026 · 1 bien$/)).toBeTruthy();
+    expect(second.getByText('Dépôt')).toBeTruthy();
+    expect(second.getByText('Formalisée')).toBeTruthy();
+    expect(second.queryByText(/Sans décision depuis/)).toBeNull();
+});
+
+it('le parcours se lit sur la ligne : segments franchis, étape courante dite aux lecteurs d’écran', async () => {
+    fixture.heritage.entries.mockResolvedValue(page([summary(1), summary(2, { statut: 'FORMALISEE', decisionType: 'DEPOT' })]));
+    render(<HeritageEntriesPanel />);
+    const rows = await entryRows();
+    const mini = (row: HTMLElement) => within(row).getByRole('img');
+    expect(mini(rows[0]!).getAttribute('aria-label')).toBe('Parcours de l’entrée : Examen');
+    expect([...mini(rows[0]!).children].map(i => i.className)).toEqual(['done', 'current', 'todo', 'todo']);
+    expect([...mini(rows[1]!).children].map(i => i.className)).toEqual(['done', 'done', 'done', 'done']);
+});
+
+it('une entrée qui attend une décision depuis plus de 30 jours le dit sur sa ligne, une décidée jamais', async () => {
+    const old = new Date(Date.now() - 45 * 86_400_000).toISOString();
+    fixture.heritage.entries.mockResolvedValue(page([summary(1, { updatedAt: old }), summary(2, { statut: 'FORMALISEE', updatedAt: old }), summary(3, { updatedAt: new Date().toISOString() })]));
+    render(<HeritageEntriesPanel />);
+    const rows = await entryRows();
+    expect(within(rows[0]!).getByText('Sans décision depuis 45 jours')).toBeTruthy();
+    expect(within(rows[1]!).queryByText(/Sans décision/)).toBeNull();
+    expect(within(rows[2]!).queryByText(/Sans décision/)).toBeNull();
+});
+
+const stages = async () => within(await screen.findByRole('group', { name: 'Étape de l’entrée' }));
+
+it('les chiffres en tête et les pastilles disent où en sont les entrées, et une pastille filtre', async () => {
+    render(<HeritageEntriesPanel />);
+    const figures = await screen.findByText('Compléments à obtenir');
+    expect(figures.closest('.page-figure')!.textContent).toContain('1');
+    expect(screen.getByText('À examiner').closest('.page-figure')!.textContent).toContain('3');
+    expect(screen.getByText('Sans décision depuis 30 jours').closest('.page-figure')!.textContent).toContain('1');
+    const tabs = await stages();
+    await waitFor(() => expect(tabs.getByRole('button', { name: /^Toutes/ }).textContent).toBe('Toutes4'));
+    expect(tabs.getByRole('button', { name: /En examen/ }).textContent).toBe('En examen2');
+    expect(tabs.queryByRole('button', { name: /Acceptée/ })).toBeNull();
+    fireEvent.click(tabs.getByRole('button', { name: /Complément requis/ }));
     await waitFor(() => expect(fixture.heritage.entries).toHaveBeenLastCalledWith(expect.objectContaining({ statut: 'COMPLEMENT_REQUIS', page: 0 }), expect.anything()));
+    expect(screen.getByText('Aucune entrée ne correspond à ces critères.')).toBeTruthy();
+});
+
+it('une pastille choisie reste visible même sans entrée, pour pouvoir la relâcher', async () => {
+    fixture.heritage.entriesSummary.mockResolvedValue(dashboard({ parStatut: { EN_EXAMEN: 2 } }));
+    render(<HeritageEntriesPanel />);
+    const tabs = await stages();
+    await waitFor(() => expect(tabs.getByRole('button', { name: /En examen/ })).toBeTruthy());
+    expect(tabs.queryByRole('button', { name: /Formalisée/ })).toBeNull();
+});
+
+it('une collection vide n’a pas de chiffres en tête, et le texte d’introduction reste', async () => {
+    fixture.heritage.entriesSummary.mockResolvedValue(dashboard({ total: 0, parStatut: {}, sansDecisionDepuisJours: 0 }));
+    render(<HeritageEntriesPanel />);
+    await screen.findByText('Aucune entrée');
+    expect(screen.queryByText('Compléments à obtenir')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Étape de l’entrée' })).toBeNull();
+    expect(screen.getByText(/Recevoir un bien ne vaut ni acquisition/)).toBeTruthy();
+});
+
+it('la recherche attend une pause de saisie, et le type de réception filtre d’un choix', async () => {
+    render(<HeritageEntriesPanel />);
+    fireEvent.change(await screen.findByLabelText('Rechercher une entrée'), { target: { value: '  camara ' } });
+    await waitFor(() => expect(fixture.heritage.entries).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'camara', page: 0 }), expect.anything()));
+    fireEvent.change(screen.getByLabelText('Type de réception'), { target: { value: 'PRET_ENTRANT' } });
+    await waitFor(() => expect(fixture.heritage.entries).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'camara', mode: 'PRET_ENTRANT' }), expect.anything()));
 });
 
 it('sans la permission de gestion, aucun bouton de réception ni de lot', async () => {
@@ -104,7 +173,7 @@ async function openEntry(view: HeritageEntry) {
     fixture.heritage.entries.mockResolvedValue(page([summary(1)]));
     fixture.heritage.entry.mockResolvedValue(view);
     render(<HeritageEntriesPanel />);
-    fireEvent.click(await screen.findByRole('button', { name: 'ENT-2026-000001' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Famille Camara' }));
     return await screen.findByRole('dialog');
 }
 
@@ -285,22 +354,58 @@ it('le reçu dit ce que la remise n’est pas et propose l’impression', async 
     expect(within(top()).getByRole('button', { name: /Copier le texte/ })).toBeTruthy();
 });
 
-it('les lots de reprise montrent ce qui reste à compléter et se clôturent avec la version lue', async () => {
-    fixture.heritage.reprises.mockResolvedValue([lot(), lot({ id: ID + 'f2', libelle: 'Registre de 1952', statut: 'CLOTUREE', biens: 3, sansDate: 0, sansResume: 0 })]);
+/** Les lignes de lots : la liste des lots est la seconde liste de la page. */
+const lotRow = async (title: string) => {
+    const button = await screen.findByRole('button', { name: title });
+    return button.closest('li')!;
+};
+
+it('un lot est une ligne : les manques de travail se disent sur la ligne ouverte, tout le détail dans la fiche, un lot clos se tait', async () => {
+    fixture.heritage.reprises.mockResolvedValue([lot(), lot({ id: ID + 'f2', libelle: 'Registre de 1952', statut: 'CLOTUREE', biens: 3, sansDate: 0, sansResume: 0, clotureeLe: '2026-11-02T10:00:00Z' })]);
     render(<HeritageEntriesPanel />);
-    const row = (await screen.findByText('Registre d’inventaire de 1978')).closest('tr')!;
-    expect(within(row).getByText('Registre de 1 juin 1978')).toBeTruthy();
-    expect(within(row).getAllByText('12').length).toBe(3);
-    expect(within(row).getByText('9')).toBeTruthy();
-    const closed = screen.getByText('Registre de 1952').closest('tr')!;
-    expect(within(closed).queryByRole('button', { name: 'Clôturer' })).toBeNull();
-    expect(within(closed).getAllByText('—').length).toBeGreaterThan(1);
-    fireEvent.click(within(row).getByRole('button', { name: 'Clôturer' }));
+    const open = await lotRow('Registre d’inventaire de 1978');
+    expect(within(open).getByText(/^Registre du 1 juin 1978 · 12 biens$/)).toBeTruthy();
+    expect(within(open).getByText('12 provenances à établir')).toBeTruthy();
+    expect(within(open).getByText('4 sans date')).toBeTruthy();
+    expect(within(open).getByText('7 sans résumé')).toBeTruthy();
+    expect(within(open).queryByText(/valeurs non évaluées/)).toBeNull();
+    expect(within(open).queryByText(/sans original/)).toBeNull();
+    const closed = await lotRow('Registre de 1952');
+    expect(within(closed).queryByText(/à établir/)).toBeNull();
+    fireEvent.click(within(open).getByRole('button', { name: 'Registre d’inventaire de 1978' }));
+    const fiche = within(await screen.findByRole('region', { name: 'Fiche du lot' }));
+    const gaps = within(fiche.getByRole('list', { name: 'Ce qui reste à compléter' }));
+    expect(gaps.getByText('12 valeurs non évaluées')).toBeTruthy();
+    expect(gaps.getByText('9 sans original')).toBeTruthy();
+    expect(gaps.getByText('12 biens')).toBeTruthy();
+    fireEvent.click(within(closed).getByRole('button', { name: 'Registre de 1952' }));
+    const closedFiche = within(await screen.findAllByRole('region', { name: 'Fiche du lot' }).then(all => all[all.length - 1]!));
+    expect(closedFiche.queryByRole('button', { name: 'Importer un registre' })).toBeNull();
+    expect(closedFiche.queryByRole('button', { name: 'Clôturer le lot' })).toBeNull();
+    expect(closedFiche.getByText(/Clôturé le/)).toBeTruthy();
+});
+
+it('un lot ouvert se clôture avec la version lue, depuis sa fiche', async () => {
+    fixture.heritage.reprises.mockResolvedValue([lot()]);
+    render(<HeritageEntriesPanel />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Registre d’inventaire de 1978' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Clôturer le lot' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(/plus aucun bien ne peut être ajouté/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Clôturer le lot' }));
     await waitFor(() => expect(fixture.heritage.command).toHaveBeenCalledTimes(1));
     expect(fixture.heritage.command.mock.calls[0]!.slice(0, 2)).toEqual(['/reprises/' + ID + 'f1/close', { expectedVersion: 3 }]);
+});
+
+it('une seule fiche de lot est ouverte à la fois, et un second clic la referme', async () => {
+    fixture.heritage.reprises.mockResolvedValue([lot(), lot({ id: ID + 'f2', libelle: 'Registre de 1952' })]);
+    render(<HeritageEntriesPanel />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Registre d’inventaire de 1978' }));
+    await screen.findByRole('region', { name: 'Fiche du lot' });
+    fireEvent.click(screen.getByRole('button', { name: 'Registre de 1952' }));
+    await waitFor(() => expect(screen.getAllByRole('region', { name: 'Fiche du lot' })).toHaveLength(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Registre de 1952' }));
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Fiche du lot' })).toBeNull());
 });
 
 it('un nouveau lot est créé avec une clé stable puis l’import du registre s’ouvre', async () => {
@@ -324,6 +429,7 @@ const upload = (file: File) => fireEvent.change(document.querySelector('input[ty
 async function openImport() {
     fixture.heritage.reprises.mockResolvedValue([lot()]);
     render(<HeritageEntriesPanel />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Registre d’inventaire de 1978' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Importer un registre' }));
     return await screen.findByRole('dialog');
 }

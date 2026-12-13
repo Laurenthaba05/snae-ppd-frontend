@@ -111,6 +111,7 @@ it('une collection vide n’a pas de chiffres en tête, seulement l’invitation
     await screen.findByText('Aucun bien patrimonial');
     expect(screen.queryByText('Biens inventoriés')).toBeNull();
     expect(screen.queryByRole('list', { name: 'Points d’attention' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'État de la description' })).toBeNull();
 });
 
 it('les pastilles disent le nombre de chaque état, « Tous » relâche le filtre', async () => {

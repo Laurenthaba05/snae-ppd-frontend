@@ -1,0 +1,22 @@
+1	{1} provenance to establish
+2	{1} provenances to establish
+3	{1} undated
+4	{1} without original
+5	{1} without summary
+6	{1} unvalued
+7	{1} unvalued
+8	to decide
+9	to follow up
+10	Still to complete
+11	Closed on
+12	Follow-ups to obtain
+13	Depositor not provided
+14	Entry stage
+15	Batch record
+16	received on
+17	Register of
+18	No decision for {1} days
+19	No decision for 30 days
+20	Donation
+21	Transfer
+22	Under review

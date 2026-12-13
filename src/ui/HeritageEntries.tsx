@@ -1,7 +1,6 @@
 import { ArchiveRecordPicker } from './ArchiveRecordPicker';
 import { IntakeLinkPicker } from './IntakeLinkPicker';
-import { ResourceDetailsButton } from './ResourceDetails';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSession } from '../auth/session';
 import { useWorkspace } from './workspace';
 import { can } from '../core/policy';
@@ -12,22 +11,26 @@ import { Icon } from './icons';
 import { printHtml } from './printHtml';
 import { FieldInput, PickerDialog, displayValue, fromDraft, toDraft } from './HeritageAssets';
 import type { Draft } from './HeritageAssets';
-import { NATURE_LABELS, PRISE_EN_CHARGE_LABELS, changedFields, dateText, label } from '../core/heritageAssets';
+import { NATURE_LABELS, PRISE_EN_CHARGE_LABELS, changedFields, label } from '../core/heritageAssets';
 import {
-    DECISION_LABELS, ENTRY_FIELD_GROUPS, ENTRY_FIELD_LABELS, ENTRY_JOURNAL_LABELS, ENTRY_MODE_LABELS, ENTRY_ROLE_LABELS, ENTRY_STATUS_LABELS, MAX_REPRISE_ROWS, TERMINAL,
+    DECISION_LABELS, ENTRY_FIELD_GROUPS, ENTRY_FIELD_LABELS, ENTRY_JOURNAL_LABELS, ENTRY_MODE_LABELS, ENTRY_ROLE_LABELS, MAX_REPRISE_ROWS, TERMINAL,
     decisionChoices, emptyTransitionForm, entryJournalValue, entryLabel, entrySteps, entryTone, entryTransitionLabel, needsForm, parseRepriseTable, receiptHtml, receiptLines,
     receptionFields, repriseTemplate, transitionBody, transitionNeeds, transitionProblems
 } from '../core/heritageEntries';
 import type { RepriseRow, TransitionForm } from '../core/heritageEntries';
 import type {
-    AssetFields, EntryDashboard, EntryJournalEntry, EntryPage, EntryReceipt, EntryStatus, EntrySummary, EntryTransitionOption, HeritageAssetPage, HeritageEntry, HeritageReference, HeritageReprise, Page, RecordDocument
+    AssetFields, EntryDashboard, EntryJournalEntry, EntryPage, EntryReceipt, EntryStatus, EntryTransitionOption, HeritageAssetPage, HeritageEntry, HeritageReference, HeritageReprise, Page, RecordDocument
 } from '../core/types';
 import { display } from '../core/format';
+import { entryFigures, entryTabs, isoDay } from '../core/heritageEntryList';
+import { PageFigures } from './PageFigures';
+import { StatusTabs } from './CatalogList';
+import { EntryBar, EntryRow } from './HeritageEntryRow';
+import { LotRow } from './HeritageRepriseRow';
+import { useDebouncedValue } from './useDebouncedValue';
 import { errorText } from '../core/errors';
 
-const STATUS_CHIPS: EntryStatus[] = ['RECUE', 'EN_EXAMEN', 'COMPLEMENT_REQUIS', 'SITUATION_A_CLARIFIER', 'ACCEPTEE', 'REFUSEE'];
 const todayIso = () => new Date().toISOString().slice(0, 10);
-const isoDay = (iso: string | null | undefined) => iso ? dateText('EXACTE', iso, iso) : '—';
 
 /** Les étapes du parcours : réception, examen, décision, formalisation ou restitution. */
 function Steps({ status }: { status: EntryStatus }) {
@@ -549,68 +552,83 @@ function ReprisePanel({ categories, canManage }: { categories: HeritageReference
     const [creating, setCreating] = useState(false);
     const [importing, setImporting] = useState<HeritageReprise | null>(null);
     const [closing, setClosing] = useState<HeritageReprise | null>(null);
+    const [openId, setOpenId] = useState<string | null>(null);
     const q = useResource<HeritageReprise[]>(s => heritage!.reprises(s), 'heritage-reprises:' + revision + ':' + epoch);
     const refresh = () => setRevision(r => r + 1);
     const lots = q.data ?? [];
-    return <div className="panel">
-        <div className="section-heading"><h3>Reprises d’inventaire</h3>{canManage && <button type="button" className="btn small secondary" onClick={() => setCreating(true)}>Nouveau lot</button>}</div>
-        <p className="wf-note">Une collection déjà présente depuis longtemps n’entre pas par une réception : elle se reprend depuis son registre d’inventaire. Les anciennes références sont conservées, et ce qui manque est compté plutôt qu’inventé.</p>
-        {q.loading ? <Busy /> : q.error ? <ErrorNotice error={q.error} onRetry={q.refresh} /> : lots.length ? <div className="table-scroll"><table><thead><tr><th>Lot</th><th>Statut</th><th>Biens</th><th>Sans date</th><th>Sans résumé</th><th>Provenance à établir</th><th>Valeur non évaluée</th><th>Sans original localisé</th><th><span className="sr-only">Actions</span></th></tr></thead>
-            <tbody>{lots.map(lot => <tr key={lot.id}>
-                <td>{lot.libelle}<ResourceDetailsButton resource="heritageReprise" id={lot.id} title={lot.libelle} />{lot.dateReference && <small className="cell-sub">Registre de {isoDay(lot.dateReference)}</small>}</td>
-                <td><Badge value={lot.statut} /></td><td>{lot.biens}</td><td>{lot.sansDate || '—'}</td><td>{lot.sansResume || '—'}</td><td>{lot.provenanceAEtablir || '—'}</td><td>{lot.valeurNonEvaluee || '—'}</td><td>{lot.sansOriginal || '—'}</td>
-                <td>{canManage && lot.statut === 'OUVERTE' && <span className="table-actions"><button type="button" className="btn small secondary" onClick={() => setImporting(lot)}>Importer un registre</button><button type="button" className="btn small secondary" onClick={() => setClosing(lot)}>Clôturer</button></span>}</td></tr>)}</tbody></table></div>
-            : <Empty title="Aucun lot de reprise" description={canManage ? 'Créez un lot pour reprendre un registre d’inventaire existant.' : 'Aucun lot dans votre périmètre.'} />}
+    return <section className="panel" aria-label="Reprises d’inventaire">
+        <div className="section-heading"><h3>Reprises d’inventaire</h3>
+            {canManage && <button type="button" className="btn primary" onClick={() => setCreating(true)}>Nouveau lot</button>}</div>
+        <p className="list-intro is-inside">
+            Une collection déjà présente depuis longtemps n’entre pas par une réception :
+            elle se reprend depuis son registre d’inventaire.
+            Les anciennes références sont conservées, et ce qui manque est compté plutôt qu’inventé.
+        </p>
+        {q.loading ? <Busy /> : q.error ? <div className="panel-padding"><ErrorNotice error={q.error} onRetry={q.refresh} /></div>
+            : lots.length ? <ul className="catalog-list">
+                {lots.map(lot => <LotRow key={lot.id} lot={lot} open={openId === lot.id} canManage={canManage}
+                onToggle={() => setOpenId(current => current === lot.id ? null : lot.id)}
+                onImport={() => setImporting(lot)} onClose={() => setClosing(lot)} />)}
+            </ul>
+            : <Empty title="Aucun lot de reprise" description={canManage
+                ? 'Créez un lot pour reprendre un registre d’inventaire existant.' : 'Aucun lot dans votre périmètre.'} />}
         {creating && <CreateRepriseDialog onClose={() => setCreating(false)} onCreated={lot => { refresh(); setImporting(lot); }} />}
         {importing && <RepriseImportDialog lot={importing} categories={categories} onClose={() => setImporting(null)} onDone={refresh} />}
         {closing && <CloseRepriseDialog lot={closing} onClose={() => setClosing(null)} onDone={refresh} />}
-    </div>;
+    </section>;
 }
 
 // ---------- liste
 
+/** Ce que dit la liste vide : des critères trop stricts, une première réception à faire, ou rien dans le périmètre. */
+const emptyText = (filtered: boolean, canManage: boolean): string => filtered ? 'Aucune entrée ne correspond à ces critères.'
+    : canManage ? 'Enregistrez la première réception : une remise de bien commence toujours ici.'
+        : 'Aucune entrée dans votre périmètre.';
+
 export function HeritageEntriesPanel() {
     const { me, heritage, epoch } = useSession();
     const { scope } = useWorkspace();
-    const [form, setForm] = useState({ q: '', statut: '', mode: '' });
-    const [applied, setApplied] = useState(form);
+    const [filters, setFilters] = useState({ q: '', statut: '', mode: '' });
+    const query = useDebouncedValue(filters.q.trim());
+    const applied = { ...filters, q: query };
     const [page, setPage] = useState(0);
     const [revision, setRevision] = useState(0);
     const [creating, setCreating] = useState(false);
     const [opened, setOpened] = useState<string | null>(null);
-    const listQ = useResource<EntryPage>(s => heritage!.entries({ ...applied, page, size: 20 }, s), JSON.stringify(['heritage-entries', applied, page, revision, epoch]));
+    // L'instant de la lecture : fixé avec elle, pour que « depuis combien de jours » ne change pas à chaque rendu.
+    const readAt = useRef(Date.now());
+    useEffect(() => setPage(0), [query]);
+    const listQ = useResource<EntryPage>(s => { readAt.current = Date.now(); return heritage!.entries({ ...applied, page, size: 20 }, s); },
+        JSON.stringify(['heritage-entries', applied, page, revision, epoch]));
     const dashQ = useResource<EntryDashboard>(s => heritage!.entriesSummary(s), 'heritage-entries-summary:' + revision + ':' + epoch);
     const catQ = useResource<HeritageReference[]>(s => heritage!.references('CATEGORIE', s), 'heritage-categories:' + epoch);
     const categories = catQ.data ?? [];
     const canManage = can(me, 'HERITAGE_ENTRY_MANAGE', scope);
     const refresh = () => setRevision(r => r + 1);
-    const apply = (next: typeof form) => { setForm(next); setApplied(next); setPage(0); };
+    const change = (patch: Partial<typeof filters>) => { setFilters(current => ({ ...current, ...patch })); setPage(0); };
     const d = dashQ.data;
     const items = listQ.data?.items ?? [];
     return <>
-        <div className="panel">
-            <div className="section-heading"><h3>Entrées et provenance</h3>{canManage && <button className="btn small secondary" onClick={() => setCreating(true)}>Nouvelle réception</button>}</div>
-            <p className="wf-note">Recevoir un bien ne vaut ni acquisition, ni dépôt, ni prêt : chaque entrée suit un examen, puis une décision prise par une autre personne que celle qui a enregistré la réception.</p>
-            {d && <ul className="scan-chips asset-dashboard" aria-label="Vue d’ensemble des entrées">
-                <li>{d.total} entrée{d.total > 1 ? 's' : ''}</li>
-                {STATUS_CHIPS.map(s => (d.parStatut[s] ?? 0) > 0 || applied.statut === s ? <li key={s} className={s === 'COMPLEMENT_REQUIS' || s === 'SITUATION_A_CLARIFIER' ? 'warn' : ''}><button type="button" className="chip-link" onClick={() => apply({ ...form, statut: applied.statut === s ? '' : s })}>{d.parStatut[s] ?? 0} {ENTRY_STATUS_LABELS[s].toLowerCase()}</button></li> : null)}
-                {d.sansDecisionDepuisJours > 0 && <li className="warn">{d.sansDecisionDepuisJours} en attente depuis plus de 30 jours</li>}
-            </ul>}
-            <form className="asset-filters" onSubmit={e => { e.preventDefault(); apply(form); }} role="search" aria-label="Rechercher une entrée">
-                <Field label="Recherche"><input value={form.q} onChange={e => setForm({ ...form, q: e.target.value })} placeholder="Numéro, déposant, motif" /></Field>
-                <Field label="Étape"><select value={form.statut} onChange={e => apply({ ...form, statut: e.target.value })}><option value="">Toutes</option>{Object.entries(ENTRY_STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
-                <Field label="Type de réception"><select value={form.mode} onChange={e => apply({ ...form, mode: e.target.value })}><option value="">Tous</option>{Object.entries(ENTRY_MODE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
-                <button type="submit" className="btn small secondary">Rechercher</button>
-            </form>
-            {listQ.loading ? <Busy /> : listQ.error ? <ErrorNotice error={listQ.error} onRetry={listQ.refresh} /> : items.length ? <>
-                <div className="table-scroll"><table><thead><tr><th>Numéro</th><th>Type</th><th>Déposant ou source</th><th>Reçue le</th><th>Biens</th><th>Étape</th><th>Décision</th><th>Modifiée</th></tr></thead>
-                    <tbody>{items.map((e: EntrySummary) => <tr key={e.id}>
-                        <td><button type="button" className="text-link" onClick={() => setOpened(e.id)}>{e.numero}</button></td>
-                        <td>{label(ENTRY_MODE_LABELS, e.modeReception)}</td><td>{e.deposant ?? '—'}</td><td>{isoDay(e.dateReception)}</td><td>{e.nombreBiens}</td>
-                        <td><Badge value={e.statut} label={entryLabel(e.statut)} /></td><td>{e.decisionType ? DECISION_LABELS[e.decisionType] : '—'}</td><td>{formatDate(e.updatedAt)}</td></tr>)}</tbody></table></div>
-                <Pagination page={page} hasMore={listQ.data?.hasMore ?? false} onChange={setPage} count={items.length} />
-            </> : <Empty title="Aucune entrée" description={Object.values(applied).some(Boolean) ? 'Aucune entrée ne correspond à ces critères.' : canManage ? 'Enregistrez la première réception : une remise de bien commence toujours ici.' : 'Aucune entrée dans votre périmètre.'} />}
-        </div>
+        {d && d.total > 0 && <PageFigures figures={entryFigures(d)} />}
+        <p className="list-intro">
+            Recevoir un bien ne vaut ni acquisition, ni dépôt, ni prêt : chaque entrée suit un examen, puis une décision
+            prise par une autre personne que celle qui a enregistré la réception.
+        </p>
+        <section className="panel" aria-label="Entrées et provenance">
+            <EntryBar q={filters.q} mode={filters.mode} onQuery={q => setFilters(current => ({ ...current, q }))}
+                onMode={mode => change({ mode })} onCreate={canManage ? () => setCreating(true) : undefined} />
+            {(!d || d.total > 0 || filters.statut) && <div className="list-status-bar"><StatusTabs tabs={entryTabs(d, filters.statut)}
+                value={filters.statut} onChange={statut => change({ statut })} label="Étape de l’entrée" /></div>}
+            {listQ.loading ? <Busy /> : listQ.error
+                ? <div className="panel-padding"><ErrorNotice error={listQ.error} onRetry={listQ.refresh} /></div> : items.length ? <>
+                <ul className="catalog-list">
+                    {items.map(e => <EntryRow key={e.id} entry={e} now={readAt.current} onOpen={() => setOpened(e.id)} />)}
+                </ul>
+                <div className="catalog-foot">
+                    <Pagination page={page} hasMore={listQ.data?.hasMore ?? false} onChange={setPage} count={items.length} />
+                </div>
+            </> : <Empty title="Aucune entrée" description={emptyText(Object.values(applied).some(Boolean), canManage)} />}
+        </section>
         <ReprisePanel categories={categories} canManage={canManage} />
         {creating && <ReceptionDialog onClose={() => setCreating(false)} onCreated={entry => { refresh(); setOpened(entry.id); }} />}
         {opened && <EntryDialog id={opened} categories={categories} onClose={() => setOpened(null)} onChanged={refresh} />}
