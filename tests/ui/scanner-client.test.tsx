@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { ScannerClient, requestPairingMail } from '../../src/api/acquisition';
+import { AcquisitionApi, ScannerClient, requestPairingMail, requestPairingRelay } from '../../src/api/acquisition';
 const token = 'test-only-'.padEnd(43, 'x');
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 it('refuse une adresse distante, les identifiants URL et les chemins arbitraires', async () => {
@@ -83,4 +83,56 @@ it('dit où est allé le courriel du code : local seulement si le connecteur le 
     }
     answer(async () => { throw new Error('pas du json'); });
     expect(await requestPairingMail('https://127.0.0.1:8765', 'agent@snae.example')).toBe('remote');
+});
+
+// ---- la remise du code au serveur
+const REF = 'reference-du-connecteur-0001';
+const answerWith = (response: { ok: boolean; body: unknown }) => {
+    const fetcher = vi.fn().mockResolvedValue({ ok: response.ok, json: async () => response.body }); vi.stubGlobal('fetch', fetcher);
+    return fetcher;
+};
+
+it('la remise du code ne demande que la référence : sans identité, sans cookie, sans corps utile', async () => {
+    const fetcher = answerWith({ ok: true, body: { ref: REF } });
+    expect(await requestPairingRelay('https://127.0.0.1:8765')).toBe(REF);
+    const [url, init] = fetcher.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://127.0.0.1:8765/pairing/request');
+    expect(init).toMatchObject({ method: 'POST', credentials: 'omit', redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer' });
+    expect(init.body).toBe('{}');
+    expect(JSON.stringify(init.headers)).not.toMatch(/authorization/i);
+});
+
+it('un connecteur sans remise au serveur répond « absent » : null, pour essayer son courrier', async () => {
+    for (const error of ['PAIRING_RELAY_DISABLED', 'CONNECTOR_ACCESS_DENIED']) {
+        answerWith({ ok: false, body: { error } });
+        expect(await requestPairingRelay('https://127.0.0.1:8765')).toBeNull();
+    }
+});
+
+it('les autres refus du connecteur ne sont pas pris pour une absence', async () => {
+    for (const [error, message] of [['PAIRING_RELAY_FAILED', /joindre le serveur SNAE/], ['PAIRING_RELAY_BUSY', /trop de demandes/],
+        ['PAIRING_RELAY_RATE_LIMITED', /Patientez/], ['TOKEN_EXPIRED', /expiré/], ['AUTRE', /Connecteur : AUTRE/]] as const) {
+        answerWith({ ok: false, body: { error } });
+        await expect(requestPairingRelay('https://127.0.0.1:8765')).rejects.toThrow(message);
+    }
+    answerWith({ ok: false, body: null });
+    await expect(requestPairingRelay('https://127.0.0.1:8765')).rejects.toThrow('Connecteur : CONNECTOR_ERROR');
+});
+
+it('une référence mal formée est refusée, et une adresse de connecteur interdite n’appelle rien', async () => {
+    for (const body of [{ ref: 'court' }, { ref: 12 }, { ref: 'a b c d e f g h i j k l m n o' }, {}, null]) {
+        answerWith({ ok: true, body });
+        await expect(requestPairingRelay('https://127.0.0.1:8765')).rejects.toThrow('Réponse du connecteur invalide.');
+    }
+    const fetcher = answerWith({ ok: true, body: { ref: REF } });
+    await expect(requestPairingRelay('https://evil.example:8765')).rejects.toThrow();
+    expect(fetcher).not.toHaveBeenCalled();
+});
+
+it('le serveur reçoit la référence avec la session de la personne, et rien d’autre', async () => {
+    const request = vi.fn().mockResolvedValue({ sent: true, delivery: 'local' });
+    const result = await new AcquisitionApi({ request } as never).pairingMail(REF);
+    expect(result).toEqual({ sent: true, delivery: 'local' });
+    expect(request).toHaveBeenCalledWith('/scanner-pairing/mail', expect.objectContaining({ method: 'POST', body: { ref: REF } }));
+    expect(JSON.stringify(request.mock.calls[0])).not.toMatch(/code|email/i);
 });

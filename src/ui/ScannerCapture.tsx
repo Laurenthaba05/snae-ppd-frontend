@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { AcquisitionApi, ScannerClient, requestPairingMail, scannerErrors } from '../api/acquisition';
+import { AcquisitionApi, ScannerClient, requestPairingMail, requestPairingRelay, scannerErrors } from '../api/acquisition';
 import type { Capabilities, ScannerDetection, ScannerJob, ScannerProfile, ScannerSettings } from '../api/acquisition';
 import { forgetScannerLink, peekScannerLink } from '../core/scannerLink';
 import type { Ingestion } from '../core/types';
@@ -169,7 +169,11 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
     // « Code envoyé » ne reste affiché que si la dernière demande a abouti : un échec ne doit pas laisser croire que le code est parti
     const sendCode = async () => {
         setMailed(null);
-        const delivery = await requestPairingMail(base.trim(), email, lifetime.current.signal);
+        const signal = lifetime.current.signal;
+        // la voie normale : le connecteur remet son code au serveur, qui l'envoie par le courrier de l'application ;
+        // à défaut (connecteur plus ancien ou sans ce réglage), le courrier propre au connecteur
+        const ref = await requestPairingRelay(base.trim(), signal);
+        const delivery = ref ? (await api.pairingMail(ref, signal)).delivery : await requestPairingMail(base.trim(), email, signal);
         setMailed({ to: email, delivery });
     };
     const connect = async (code: string = token, address: string = base) => {

@@ -6,7 +6,7 @@ import { ApiError } from '../../src/core/http';
 const f = vi.hoisted(() => ({
     scope: { institutionId: '00000000-0000-4000-8000-000000000001', departmentId: null },
     permissions: ['FILE_INGEST', 'ACQUISITION_EXTRACT'],
-    request: vi.fn(), upload: vi.fn(), ingestion: vi.fn(), versions: vi.fn(), files: vi.fn(), extract: vi.fn(), built: vi.fn(),
+    request: vi.fn(), upload: vi.fn(), ingestion: vi.fn(), versions: vi.fn(), files: vi.fn(), extract: vi.fn(), built: vi.fn(), pairingMail: vi.fn(),
     email: 'agent@snae.example' as string | null,
 }));
 vi.mock('../../src/auth/session', () => ({ useSession: () => ({
@@ -32,7 +32,7 @@ const id = '00000000-0000-4000-8000-000000000012';
 const ready: ScannerJob = { id, state: 'READY', createdAt: '2026-10-15T10:00:00Z', expiresAt: '2026-10-15T10:30:00Z' };
 const profile = { id: 'bureau', name: 'Scanner de recette', sources: ['glass'], resolutions: [300, 600], pageSizes: ['a4', 'a3'], colorModes: ['color', 'gray'] };
 const capabilities: Capabilities = { importsEnabled: true, extractionEnabled: true, workerEnabled: true, maxImportBytes: 1, maxImportRows: 1 };
-const props = () => ({ api: { extract: f.extract } as never, capabilities });
+const props = () => ({ api: { extract: f.extract, pairingMail: f.pairingMail } as never, capabilities });
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name, exact: true }));
 async function connect() {
     fireEvent.change(screen.getByLabelText('Code de jumelage temporaire'), { target: { value: 'test-pairing-only' } }); click('Connecter');
@@ -55,7 +55,7 @@ async function destination() {
     fireEvent.change(screen.getByLabelText('Version documentaire'), { target: { value: 'version-recette' } });
 }
 beforeEach(() => {
-    for (const mock of [f.request, f.upload, f.ingestion, f.versions, f.files, f.extract, f.built, pages.count, pages.render]) mock.mockReset();
+    for (const mock of [f.request, f.upload, f.ingestion, f.versions, f.files, f.extract, f.built, f.pairingMail, pages.count, pages.render]) mock.mockReset();
     sessionStorage.clear(); f.email = 'agent@snae.example';
     pages.count.mockResolvedValue(2);
     pages.render.mockImplementation(async (_blob: Blob, _dpi: number, onPage: (done: number) => void) => {
@@ -325,7 +325,9 @@ it('si la connexion par le lien échoue, le champ garde l’adresse du connecteu
     expect((screen.getByLabelText('Adresse du connecteur') as HTMLInputElement).value).toBe('http://127.0.0.1:8766');
     click('Obtenir le code');
     await screen.findByText(/Code envoyé à/);
-    expect((fetcher.mock.calls[0] as unknown as [string])[0]).toBe('http://127.0.0.1:8766/pairing/mail');
+    expect(fetcher.mock.calls.map(call => (call as unknown as [string])[0])).toEqual([
+        'http://127.0.0.1:8766/pairing/request', 'http://127.0.0.1:8766/pairing/mail',
+    ]);
 });
 
 it('un code de lien refusé par le connecteur se voit, et laisse la saisie à la main', async () => {
@@ -410,14 +412,24 @@ it('un connecteur qui n’annonce pas la détection n’est jamais interrogé su
 });
 
 // ---- le bouton « Obtenir le code » : le code part par e-mail vers l'adresse du compte connecté
-const mailAnswer = (answer: { ok: boolean; error?: string; delivery?: string } | Error) => {
-    const fetcher = vi.fn(async () => {
+type RelayAnswer = 'absent' | { ref: string } | { error: string } | Error;
+const REF = 'reference-du-connecteur-0001';
+const mailAnswer = (answer: { ok: boolean; error?: string; delivery?: string } | Error, relay?: RelayAnswer) => {
+    const asked = relay ?? (answer instanceof Error ? answer : 'absent');
+    const fetcher = vi.fn(async (url: string) => {
+        if (String(url).endsWith('/pairing/request')) {
+            if (asked instanceof Error) throw asked;
+            if (asked === 'absent') return { ok: false, json: async () => ({ error: 'PAIRING_RELAY_DISABLED' }) };
+            return 'ref' in asked ? { ok: true, json: async () => ({ ref: asked.ref }) } : { ok: false, json: async () => ({ error: asked.error }) };
+        }
         if (answer instanceof Error) throw answer;
         return { ok: answer.ok, json: async () => (answer.ok ? { sent: true, delivery: answer.delivery ?? 'remote' } : { error: answer.error }) };
     });
     vi.stubGlobal('fetch', fetcher);
     return fetcher;
 };
+const callsTo = (fetcher: ReturnType<typeof mailAnswer>, suffix: string) =>
+    fetcher.mock.calls.filter(call => String((call as unknown as [string])[0]).endsWith(suffix)) as unknown as Array<[string, RequestInit]>;
 
 it('le bouton envoie le code à l’adresse du compte connecté, sans code de jumelage ni cookies, et dit où il est parti', async () => {
     const fetcher = mailAnswer({ ok: true });
@@ -425,8 +437,8 @@ it('le bouton envoie le code à l’adresse du compte connecté, sans code de ju
     expect(screen.getByText(/envoie le code à votre adresse e-mail/).textContent).toContain('agent@snae.example');
     click('Obtenir le code');
     expect((await screen.findByText(/Code envoyé à/)).textContent).toMatch(/Code envoyé à agent@snae\.example\. Ouvrez votre boîte e-mail/);
-    expect(fetcher).toHaveBeenCalledTimes(1);
-    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(callsTo(fetcher, '/pairing/mail')).toHaveLength(1);
+    const [url, init] = callsTo(fetcher, '/pairing/mail')[0];
     expect(url).toBe('http://127.0.0.1:8765/pairing/mail');
     expect(init).toMatchObject({ method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' } });
     expect(JSON.parse(String(init.body))).toEqual({ email: 'agent@snae.example' });
@@ -504,8 +516,81 @@ it('un courriel resté sur ce poste est annoncé comme tel : il n’arrivera dan
 });
 
 it('un connecteur plus ancien, qui ne dit pas où va le courriel, est traité comme un envoi réel', async () => {
-    const fetcher = vi.fn(async () => ({ ok: true, json: async () => ({ sent: true }) })); vi.stubGlobal('fetch', fetcher);
+    // un connecteur d'avant la remise au serveur refuse la route inconnue : 403, comme tout appel sans code
+    const fetcher = vi.fn(async (url: string) => String(url).endsWith('/pairing/request')
+        ? { ok: false, json: async () => ({ error: 'CONNECTOR_ACCESS_DENIED' }) } : { ok: true, json: async () => ({ sent: true }) });
+    vi.stubGlobal('fetch', fetcher);
     render(<ScannerCapture {...props()} />);
     click('Obtenir le code');
     expect((await screen.findByText(/Code envoyé à/)).textContent).toMatch(/Ouvrez votre boîte e-mail/);
+});
+
+// ---- la voie normale : le connecteur remet son code au serveur SNAE, qui l'envoie par le courrier de l'application
+it('le serveur envoie le code : le connecteur ne rend qu’une référence, la page la présente au serveur avec sa session', async () => {
+    const fetcher = mailAnswer({ ok: true }, { ref: REF });
+    f.pairingMail.mockResolvedValue({ sent: true, delivery: 'remote' });
+    render(<ScannerCapture {...props()} />);
+    click('Obtenir le code');
+    expect((await screen.findByText(/Code envoyé à/)).textContent).toMatch(/Code envoyé à agent@snae\.example\. Ouvrez votre boîte e-mail/);
+    expect(f.pairingMail).toHaveBeenCalledTimes(1);
+    expect(f.pairingMail).toHaveBeenCalledWith(REF, expect.any(AbortSignal));
+    const [[url, init]] = callsTo(fetcher, '/pairing/request');
+    expect(url).toBe('http://127.0.0.1:8765/pairing/request');
+    expect(init).toMatchObject({ method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    expect(JSON.parse(String(init.body))).toEqual({});
+    expect(JSON.stringify(init.headers)).not.toMatch(/authorization/i);
+    expect(callsTo(fetcher, '/pairing/mail')).toHaveLength(0);
+});
+
+it('un courrier d’application resté sur la machine locale est annoncé comme tel', async () => {
+    mailAnswer({ ok: true }, { ref: REF });
+    f.pairingMail.mockResolvedValue({ sent: true, delivery: 'local' });
+    render(<ScannerCapture {...props()} />);
+    click('Obtenir le code');
+    expect((await screen.findByText(/Code déposé dans le récepteur de courriel de développement/)).textContent).toMatch(/pour agent@snae\.example/);
+    expect(screen.queryByText(/Code envoyé à/)).toBeNull();
+});
+
+it('le serveur qui refuse l’envoi dit pourquoi, sans rien afficher comme envoyé', async () => {
+    mailAnswer({ ok: true }, { ref: REF });
+    for (const [error, message] of [
+        [new ApiError(503, 'SCANNER_PAIRING_MAIL_NOT_CONFIGURED', 'Le courrier de l’application n’est pas réglé : le code ne peut pas être envoyé.'), /pas réglé/],
+        [new ApiError(404, 'SCANNER_PAIRING_UNKNOWN', 'Cette demande de code n’existe plus (cinq minutes au plus).'), /n’existe plus/],
+        [new ApiError(429, 'SCANNER_PAIRING_RATE_LIMITED', 'Un code vient déjà de vous être envoyé. Patientez avant d’en demander un autre.'), /Patientez/],
+        [new ApiError(422, 'SCANNER_PAIRING_NO_ADDRESS', 'Votre compte n’a pas d’adresse e-mail : le code ne peut pas vous être envoyé.'), /pas d’adresse e-mail/],
+    ] as const) {
+        f.pairingMail.mockReset(); f.pairingMail.mockRejectedValue(error);
+        const { unmount } = render(<ScannerCapture {...props()} />);
+        click('Obtenir le code');
+        expect((await screen.findByRole('alert')).textContent).toMatch(message);
+        expect(screen.queryByText(/Code envoyé à|Code déposé/)).toBeNull();
+        expect((screen.getByRole('button', { name: 'Obtenir le code', exact: true }) as HTMLButtonElement).disabled).toBe(false);
+        unmount();
+    }
+});
+
+it('une remise refusée par le connecteur se voit et ne retombe pas sur son courrier', async () => {
+    for (const [code, message] of [
+        ['PAIRING_RELAY_FAILED', /pas pu joindre le serveur SNAE/], ['PAIRING_RELAY_BUSY', /trop de demandes de jumelage/],
+        ['PAIRING_RELAY_RATE_LIMITED', /Patientez quelques secondes/], ['TOKEN_EXPIRED', /a expiré/],
+    ] as const) {
+        const fetcher = mailAnswer({ ok: true }, { error: code });
+        const { unmount } = render(<ScannerCapture {...props()} />);
+        click('Obtenir le code');
+        expect((await screen.findByRole('alert')).textContent).toMatch(message);
+        expect(callsTo(fetcher, '/pairing/mail')).toHaveLength(0);
+        expect(f.pairingMail).not.toHaveBeenCalled();
+        unmount();
+    }
+});
+
+it('une référence que le connecteur rend sous une mauvaise forme n’est jamais envoyée au serveur', async () => {
+    for (const ref of ['', 'court', 'avec des espaces dedans ......', 12, null] as const) {
+        const fetcher = vi.fn(async () => ({ ok: true, json: async () => ({ ref }) })); vi.stubGlobal('fetch', fetcher);
+        const { unmount } = render(<ScannerCapture {...props()} />);
+        click('Obtenir le code');
+        expect((await screen.findByRole('alert')).textContent).toMatch(/Réponse du connecteur invalide/);
+        expect(f.pairingMail).not.toHaveBeenCalled();
+        unmount();
+    }
 });

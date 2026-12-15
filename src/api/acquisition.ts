@@ -33,6 +33,11 @@ export class AcquisitionApi {
     return this.transport.request<Page<AcquisitionEvent>>('/acquisition/history/'+type+'/'+uuid(id)+'?page='+page+'&size=20',{signal});
   }
   capabilities(signal?:AbortSignal){return this.transport.request<Capabilities>('/acquisition/capabilities',{signal});}
+  /** Le serveur envoie à la personne connectée, à sa seule adresse, le code que son connecteur lui a remis sous cette référence. */
+  pairingMail(ref:string,signal?:AbortSignal){
+    const options={method:'POST' as const,body:{ref},signal,idempotencyKey:'scanner-pairing:'+ref};
+    return this.transport.request<PairingMailResult>('/scanner-pairing/mail',options);
+  }
   userRoles(institutionId:string,signal?:AbortSignal){return this.transport.request<ImportableRole[]>('/acquisition/imports/user-roles?institutionId='+uuid(institutionId),{signal});}
   /** Sans délai maximal : chaque compte demande un échange avec le fournisseur d'identité. */
   commitUsers(item:ImportPreview){return this.transport.request<UserImportPreview>(`/acquisition/imports/${uuid(item.id)}/commit`,{method:'POST',body:{expectedSha256:item.sourceSha256},idempotencyKey:'commit:'+item.id,patient:true});}
@@ -72,6 +77,11 @@ export const scannerErrors: Record<string, string> = {
   PAIRING_MAIL_RECIPIENT_REFUSED: 'Ce connecteur n’envoie pas de code à cette adresse e-mail. Lisez le code dans sa fenêtre.',
   PAIRING_MAIL_RATE_LIMITED: 'Un code vient d’être envoyé. Patientez une minute avant d’en demander un autre (dix par heure au plus).',
   PAIRING_MAIL_FAILED: 'Le connecteur n’a pas pu envoyer l’e-mail. Vérifiez son réglage du courrier ou lisez le code dans sa fenêtre.',
+  PAIRING_RELAY_DISABLED: 'La remise du code au serveur n’est pas activée sur ce connecteur. Lisez le code dans sa fenêtre.',
+  PAIRING_RELAY_RATE_LIMITED: 'Un code vient d’être demandé. Patientez quelques secondes avant d’en demander un autre.',
+  PAIRING_RELAY_BUSY: 'Le serveur SNAE reçoit trop de demandes de jumelage. Réessayez dans un instant.',
+  PAIRING_RELAY_FAILED:
+    'Le connecteur n’a pas pu joindre le serveur SNAE. Vérifiez le réseau et son réglage, ou lisez le code dans sa fenêtre.',
   TOKEN_EXPIRED: 'Le code de ce connecteur a expiré. Relancez le connecteur pour en obtenir un nouveau.'
 };
 const connectorUnreachable = 'Connecteur inaccessible. Vérifiez son démarrage, son adresse, le certificat, l’origine autorisée et la permission réseau local du navigateur.';
@@ -87,28 +97,33 @@ export function connectorOrigin(base: string): string {
 }
 /** Où est allé le courriel du code : `local` = serveur de courrier de ce poste (aucune vraie boîte), `remote` = parti vraiment. */
 export type MailDelivery = 'local' | 'remote';
+export interface PairingMailResult { sent: boolean; delivery: MailDelivery }
+/** Un refus du connecteur, avec le code qu'il a donné : de quoi décider d'un repli sans lire la phrase. */
+class ConnectorRefusal extends Error {
+  constructor(readonly code: string) { super(scannerErrors[code] ?? 'Connecteur : ' + code); }
+}
 /**
- * Demande au connecteur d'envoyer son code de jumelage par e-mail à la personne connectée. La page n'a pas encore le code : la
- * demande n'en porte donc aucun (le connecteur contrôle l'hôte et l'origine), et la réponse ne le contient jamais.
+ * Une demande au connecteur avant jumelage : la page n'a pas encore le code, donc rien n'est signé (le connecteur contrôle l'hôte
+ * et l'origine) et aucune réponse ne le contient jamais.
  */
-export async function requestPairingMail(base: string, email: string, signal?: AbortSignal): Promise<MailDelivery> {
+async function pairingRequest(
+  base: string, path: '/pairing/mail' | '/pairing/request', body: object, signal?: AbortSignal
+): Promise<unknown> {
   const origin = connectorOrigin(base);
   const controller = new AbortController();
   const abort = () => controller.abort();
   if (signal?.aborted) abort(); else signal?.addEventListener('abort', abort, {once: true});
   const timer = setTimeout(abort, 25000);
   try {
-    const r = await fetch(origin + '/pairing/mail', {
+    const r = await fetch(origin + path, {
       method: 'POST', mode: 'cors', credentials: 'omit', redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer',
-      signal: controller.signal, headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email})
+      signal: controller.signal, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
     });
     if (!r.ok) {
       const problem = await r.json().catch(() => ({error: 'CONNECTOR_ERROR'}));
-      const code = String(problem.error);
-      throw new Error(scannerErrors[code] ?? 'Connecteur : ' + code);
+      throw new ConnectorRefusal(String(problem?.error ?? 'CONNECTOR_ERROR'));
     }
-    const answer = await r.json().catch(() => null) as { delivery?: unknown } | null;
-    return answer?.delivery === 'local' ? 'local' : 'remote';
+    return await r.json().catch(() => null);
   } catch (e) {
     if (signal?.aborted) throw e;
     if (controller.signal.aborted)
@@ -116,6 +131,30 @@ export async function requestPairingMail(base: string, email: string, signal?: A
     if (e instanceof TypeError) throw new Error(connectorUnreachable, { cause: e });
     throw e;
   } finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
+}
+/**
+ * Demande au connecteur d'envoyer son code de jumelage par e-mail à la personne connectée, avec son propre serveur de courrier.
+ * La voie normale est `requestPairingRelay` : le courrier de l'application, réglé une fois pour tous les postes.
+ */
+export async function requestPairingMail(base: string, email: string, signal?: AbortSignal): Promise<MailDelivery> {
+  const answer = await pairingRequest(base, '/pairing/mail', {email}, signal) as { delivery?: unknown } | null;
+  return answer?.delivery === 'local' ? 'local' : 'remote';
+}
+/** Ce qu'un connecteur sans la remise au serveur répond à `/pairing/request` : ni activée (404), ni connue de lui (403 sans code). */
+const relayAbsent = new Set(['PAIRING_RELAY_DISABLED', 'CONNECTOR_ACCESS_DENIED']);
+/**
+ * Fait remettre le code du connecteur au serveur SNAE, qui l'enverra à la personne connectée : le connecteur ne rend que la référence
+ * de cette remise, jamais le code. `null` si ce connecteur ne sait pas le faire (on peut alors essayer son propre courrier).
+ */
+export async function requestPairingRelay(base: string, signal?: AbortSignal): Promise<string | null> {
+  try {
+    const answer = await pairingRequest(base, '/pairing/request', {}, signal) as { ref?: unknown } | null;
+    if (typeof answer?.ref !== 'string' || !/^[A-Za-z0-9_-]{22,64}$/.test(answer.ref)) throw new Error('Réponse du connecteur invalide.');
+    return answer.ref;
+  } catch (e) {
+    if (e instanceof ConnectorRefusal && relayAbsent.has(e.code)) return null;
+    throw e;
+  }
 }
 /** Ce que le connecteur voit des scanners branchés : `UNKNOWN` avant le premier contrôle, `ERROR` si le contrôle n'a pas abouti. */
 export interface ScannerDetection {
