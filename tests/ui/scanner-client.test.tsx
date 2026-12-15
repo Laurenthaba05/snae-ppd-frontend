@@ -39,7 +39,7 @@ it('lit la liste des scanners vus par le connecteur, avec le seul code de jumela
 
 it('demande le code par e-mail sans code de jumelage ni cookies, vers le seul connecteur local', async () => {
     const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ sent: true }) }); vi.stubGlobal('fetch', fetcher);
-    await requestPairingMail('https://127.0.0.1:8765', 'agent@snae.example');
+    expect(await requestPairingMail('https://127.0.0.1:8765', 'agent@snae.example')).toBe('remote');
     expect(fetcher).toHaveBeenCalledTimes(1);
     const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://127.0.0.1:8765/pairing/mail');
@@ -72,4 +72,15 @@ it('un connecteur arrêté, trop lent ou une annulation de l’écran sont disti
     const leaving = new AbortController();
     const cancelled = expect(requestPairingMail('https://127.0.0.1:8765', 'agent@snae.example', leaving.signal)).rejects.toThrow('aborted');
     leaving.abort(); await cancelled;
+});
+it('dit où est allé le courriel du code : local seulement si le connecteur le dit', async () => {
+    const answer = (json: () => Promise<unknown>) => vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json }));
+    answer(async () => ({ sent: true, delivery: 'local' }));
+    expect(await requestPairingMail('https://127.0.0.1:8765', 'agent@snae.example')).toBe('local');
+    for (const body of [{ sent: true, delivery: 'remote' }, { sent: true }, { sent: true, delivery: 'LOCAL' }, { sent: true, delivery: 1 }, null]) {
+        answer(async () => body);
+        expect(await requestPairingMail('https://127.0.0.1:8765', 'agent@snae.example')).toBe('remote');
+    }
+    answer(async () => { throw new Error('pas du json'); });
+    expect(await requestPairingMail('https://127.0.0.1:8765', 'agent@snae.example')).toBe('remote');
 });

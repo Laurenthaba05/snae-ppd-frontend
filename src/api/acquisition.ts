@@ -85,11 +85,13 @@ export function connectorOrigin(base: string): string {
     throw new Error('Le connecteur doit utiliser HTTPS hors développement local HTTP.');
   return u.origin;
 }
+/** Où est allé le courriel du code : `local` = serveur de courrier de ce poste (aucune vraie boîte), `remote` = parti vraiment. */
+export type MailDelivery = 'local' | 'remote';
 /**
  * Demande au connecteur d'envoyer son code de jumelage par e-mail à la personne connectée. La page n'a pas encore le code : la
  * demande n'en porte donc aucun (le connecteur contrôle l'hôte et l'origine), et la réponse ne le contient jamais.
  */
-export async function requestPairingMail(base: string, email: string, signal?: AbortSignal): Promise<void> {
+export async function requestPairingMail(base: string, email: string, signal?: AbortSignal): Promise<MailDelivery> {
   const origin = connectorOrigin(base);
   const controller = new AbortController();
   const abort = () => controller.abort();
@@ -105,6 +107,8 @@ export async function requestPairingMail(base: string, email: string, signal?: A
       const code = String(problem.error);
       throw new Error(scannerErrors[code] ?? 'Connecteur : ' + code);
     }
+    const answer = await r.json().catch(() => null) as { delivery?: unknown } | null;
+    return answer?.delivery === 'local' ? 'local' : 'remote';
   } catch (e) {
     if (signal?.aborted) throw e;
     if (controller.signal.aborted)

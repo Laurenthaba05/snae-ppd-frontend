@@ -410,10 +410,10 @@ it('un connecteur qui n’annonce pas la détection n’est jamais interrogé su
 });
 
 // ---- le bouton « Obtenir le code » : le code part par e-mail vers l'adresse du compte connecté
-const mailAnswer = (answer: { ok: boolean; error?: string } | Error) => {
+const mailAnswer = (answer: { ok: boolean; error?: string; delivery?: string } | Error) => {
     const fetcher = vi.fn(async () => {
         if (answer instanceof Error) throw answer;
-        return { ok: answer.ok, json: async () => (answer.ok ? { sent: true } : { error: answer.error }) };
+        return { ok: answer.ok, json: async () => (answer.ok ? { sent: true, delivery: answer.delivery ?? 'remote' } : { error: answer.error }) };
     });
     vi.stubGlobal('fetch', fetcher);
     return fetcher;
@@ -491,4 +491,21 @@ it('« Code envoyé » disparaît dès qu’une nouvelle demande échoue : l’�
     expect((await screen.findByRole('alert')).textContent).toMatch(/Connecteur inaccessible/);
     expect(screen.queryByText(/Code envoyé à/)).toBeNull();
     expect(screen.getByText(/envoie le code à votre adresse e-mail/)).toBeTruthy();
+});
+
+it('un courriel resté sur ce poste est annoncé comme tel : il n’arrivera dans aucune vraie boîte', async () => {
+    mailAnswer({ ok: true, delivery: 'local' });
+    render(<ScannerCapture {...props()} />);
+    click('Obtenir le code');
+    const note = await screen.findByText(/Code déposé dans le récepteur de courriel de développement/);
+    expect(note.textContent).toMatch(/pour agent@snae\.example\. Il n’arrivera pas dans votre vraie boîte e-mail/);
+    expect(screen.queryByText(/Ouvrez votre boîte e-mail/)).toBeNull();
+    expect(screen.queryByText(/Code envoyé à/)).toBeNull();
+});
+
+it('un connecteur plus ancien, qui ne dit pas où va le courriel, est traité comme un envoi réel', async () => {
+    const fetcher = vi.fn(async () => ({ ok: true, json: async () => ({ sent: true }) })); vi.stubGlobal('fetch', fetcher);
+    render(<ScannerCapture {...props()} />);
+    click('Obtenir le code');
+    expect((await screen.findByText(/Code envoyé à/)).textContent).toMatch(/Ouvrez votre boîte e-mail/);
 });

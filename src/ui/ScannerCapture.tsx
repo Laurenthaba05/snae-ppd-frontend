@@ -14,6 +14,7 @@ import { ScanSeriesFiling } from './ScanSeriesFiling';
 import { ScanSeriesList, SeriesFileStatus } from './ScanSeriesList';
 import { ScannerDetectionStatus } from './ScannerDetection';
 import { PairingMailNote } from './ScannerPairingMail';
+import type { MailedCode } from './ScannerPairingMail';
 import { useScanSeries } from './useScanSeries';
 import { ArchiveRecordPicker } from './ArchiveRecordPicker';
 import { Busy, ErrorNotice, Field, Notice, useResource } from './components';
@@ -56,7 +57,7 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
     // la détection du scanner existe seulement si le connecteur l'annonce ; `detection` est la dernière réponse reçue
     const [detecting, setDetecting] = useState(false), [detection, setDetection] = useState<ScannerDetection | null>(null);
     // le code demandé par e-mail : l'adresse est celle de la personne connectée, jamais une adresse saisie ici
-    const [mailedTo, setMailedTo] = useState<string | null>(null), email = me?.user.email?.trim() ?? '';
+    const [mailed, setMailed] = useState<MailedCode | null>(null), email = me?.user.email?.trim() ?? '';
     const lock = useRef(false), lifetime = useRef(new AbortController()), requestId = useRef<string | null>(null);
     const profile = profiles.find(p => p.id === settings.profileId);
     const active = jobs.some(j => j.state === 'SCANNING') || job?.state === 'SCANNING';
@@ -167,9 +168,9 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
     };
     // « Code envoyé » ne reste affiché que si la dernière demande a abouti : un échec ne doit pas laisser croire que le code est parti
     const sendCode = async () => {
-        setMailedTo(null);
-        await requestPairingMail(base.trim(), email, lifetime.current.signal);
-        setMailedTo(email);
+        setMailed(null);
+        const delivery = await requestPairingMail(base.trim(), email, lifetime.current.signal);
+        setMailed({ to: email, delivery });
     };
     const connect = async (code: string = token, address: string = base) => {
         const c = new ScannerClient(address.trim(), code.trim());
@@ -182,7 +183,7 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
         await readJobs(c);
         if (lifetime.current.signal.aborted) return;
         setClient(c); setProfiles(available.items); selectProfile(available.items[0]!); setToken(''); setUncertain(false);
-        setDetection(null); setDetecting(health.detection === true); setMailedTo(null);
+        setDetection(null); setDetecting(health.detection === true); setMailed(null);
     };
     const launch = async () => {
         requestId.current ??= crypto.randomUUID();
@@ -207,7 +208,7 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
             </div><div className="acq-actions">{client ? <><span role="status">Connecteur local connecté · {profiles.length} profil(s)</span><button className="btn secondary" onClick={() => { setClient(null); setToken(''); setProfiles([]); setJobs([]); clearSelection(); setUncertain(false); requestId.current = null; setDetecting(false); setDetection(null); }}>Déconnecter</button></> : <button className="btn primary" disabled={!token.trim()} onClick={() => void run(() => connect())}>Connecter</button>}
                 {!client && <button type="button" className="btn secondary" disabled={!email}
                     onClick={() => void run(sendCode)}>Obtenir le code</button>}</div></fieldset>
-            {!client && <PairingMailNote email={email} mailedTo={mailedTo} />}
+            {!client && <PairingMailNote email={email} mailed={mailed} />}
             {client && detecting && <ScannerDetectionStatus detection={detection} />}
             <p>Le code de jumelage est distinct de votre mot de passe. Les copies temporaires peuvent être retrouvées après reconnexion, pendant 30 minutes.</p>
         </section>
