@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 10499 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 10504 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -4339,6 +4339,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Endpoint global Mes tâches absent": "Global My tasks endpoint missing",
     "Enregistré": "Recorded",
     "Enregistré avec le retour : voir l’onglet « Conservation » du bien.": "Recorded with the return: see the “Preservation” tab of the item.",
+    "Enregistré sous :": "Saved as:",
     "Enregistre une publication selon le canal choisi. Aucun portail public anonyme n’est fourni par ce contrat.": "Records a publication according to the chosen channel. No anonymous public portal is provided by this contract.",
     "Enregistrement": "Registration",
     "Enregistrement de la règle": "Rule registration",
@@ -4815,6 +4816,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Fiches du patrimoine": "Heritage records",
     "fichier": "file",
     "Fichier": "File",
+    "Fichier :": "File:",
     "Fichier *": "File *",
     "Fichier / document": "File / document",
     "Fichier à archiver": "File to archive",
@@ -6286,6 +6288,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Le nom du signataire est obligatoire.": "The signer’s name is required.",
     "Le nom est obligatoire (200 caractères au plus).": "The name is required (200 characters at most).",
     "Le nom est obligatoire.": "The name is required.",
+    "Le nom ne change plus après l’envoi.": "The name can no longer be changed after upload.",
     "Le nombre de pages attendues se donne entre 1 et 100000.": "The number of expected pages is given between 1 and 100000.",
     "Le nombre de pièces est un entier positif.": "The number of items is a positive integer.",
     "Le nombre maximal de tentatives de dépôt est atteint : une revue est requise.": "The maximum number of deposit attempts has been reached: a review is required.",
@@ -7226,6 +7229,8 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Nom de la série": "Series name",
     "Nom du champ": "Field name",
     "nom du departement": "department name",
+    "Nom du fichier": "File name",
+    "Nom du fichier (facultatif)": "File name (optional)",
     "Nom du fonds": "Fonds name",
     "Nom du lot": "Batch name",
     "Nom du registre : il qualifie les anciennes références conservées (ex. « Registre d’inventaire de 1978 »).": "Register name: it qualifies the former references kept (e.g. “1978 inventory register”).",

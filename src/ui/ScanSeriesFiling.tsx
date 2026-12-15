@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { Capabilities } from '../api/acquisition';
 import { useSession } from '../auth/session';
 import { blankForm, documentBody, type AddForm } from '../core/addDocument';
+import { pdfFileName } from '../core/fileName';
 import { can, canAnywhere } from '../core/policy';
 import {
     commonTitleNeeded, documentPlan, eachDocumentNote, filingProblem, oneDocumentLabel, seriesSummary, seriesTotals, type FilingMode,
@@ -11,10 +12,14 @@ import { AddDocumentFields, type PaperFields, type SetField } from './AddDocumen
 import { ErrorNotice, Notice } from './components';
 import { Icon } from './icons';
 import { ScanSeriesRun, type RunDocument } from './ScanSeriesRun';
+import { ScanSeriesFileName } from './ScanSeriesFileName';
 import { ScanSeriesTitles } from './ScanSeriesTitles';
 import type { SeriesFile, SeriesScan } from './useScanSeries';
 import { useWorkspace } from './workspace';
 import './ScanSeries.css';
+
+/** Le même fichier sous un autre nom : le contenu n'est pas copié. */
+const named = (file: File, name: string): File => (file.name === name ? file : new File([file], name, { type: file.type }));
 
 type Run = { documents: RunDocument[]; form: AddForm; validate: boolean; text: boolean; originalId: string | null };
 
@@ -44,6 +49,8 @@ export function ScanSeriesFiling({ scans, file, capabilities, onStarted, onReope
     const [run, setRun] = useState<Run | null>(null);
     // le titre propre à chaque scan suit le scan (par son identifiant), même si la série change d'ordre
     const [titles, setTitles] = useState<Record<string, string>>({});
+    // le nom du fichier d'un document unique ; vide : il prend le titre (en un document par scan, chaque fichier prend son titre)
+    const [fileName, setFileName] = useState('');
     const set: SetField = (field, value) => setForm(previous => ({ ...previous, [field]: value }));
     const target = { institutionId: form.institutionId || scope.institutionId, departmentId: form.departmentId || scope.departmentId };
     const mayValidate = can(me, 'FILE_VALIDATE_MASTER', target);
@@ -72,7 +79,8 @@ export function ScanSeriesFiling({ scans, file, capabilities, onStarted, onReope
             if (problem) throw new Error(problem);
             if (waiting || !assembled) throw new Error('Le document est en cours d’assemblage : patientez un instant.');
             const documents = documentPlan(mode, scans.length, form.title.trim(), own).map(item => ({
-                title: item.title, file: item.scans.length > 1 ? assembled : scans[item.scans[0]!]!.file,
+                title: item.title,
+                file: named(item.scans.length > 1 ? assembled : scans[item.scans[0]!]!.file, pdfFileName(item.title, each ? '' : fileName)),
             }));
             setRun({ documents, form, validate: validate && mayValidate, text, originalId: original?.id ?? null });
             onStarted();
@@ -105,8 +113,10 @@ export function ScanSeriesFiling({ scans, file, capabilities, onStarted, onReope
             <AddDocumentFields form={form} set={set} file={shown} onFile={() => undefined} validate={validate} onValidate={setValidate}
                 mayValidate={mayValidate} disabled={false} paper={paper} fileSummary={seriesSummary(scans)}
                 titleLabel={each ? 'Titre commun' : undefined}
-                titleExtra={each && <ScanSeriesTitles scans={scans} common={form.title} titles={titles}
-                    onChange={(id, value) => setTitles(previous => ({ ...previous, [id]: value }))} />} />
+                titleExtra={each
+                    ? <ScanSeriesTitles scans={scans} common={form.title} titles={titles}
+                        onChange={(id, value) => setTitles(previous => ({ ...previous, [id]: value }))} />
+                    : <ScanSeriesFileName title={form.title} value={fileName} onChange={setFileName} />} />
         </div>
         {!!error && <ErrorNotice error={error} />}
         <div className="modal-actions">

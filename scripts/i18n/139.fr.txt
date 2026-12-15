@@ -1,0 +1,5 @@
+1	Enregistré sous :
+2	Fichier :
+3	Le nom ne change plus après l’envoi.
+4	Nom du fichier
+5	Nom du fichier (facultatif)

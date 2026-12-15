@@ -103,7 +103,7 @@ it('un seul scan : pas de choix de rangement, et le fichier du scan est envoyé 
     await screen.findByText('Le document est ajouté.');
     expect(sentTo('/documents')).toHaveLength(1);
     expect(sentTo('/documents')[0]![1]).toMatchObject({ title: 'Note de service', reference: 'REF-1', typeDocumentId: TYPE, origin: 'NUMERISE' });
-    expect(fixture.records.uploadContent.mock.calls[0]![1].name).toBe('scan-a.pdf');
+    expect(fixture.records.uploadContent.mock.calls[0]![1].name).toBe('Note de service.pdf');
     expect(fixture.records.uploadContent.mock.calls[0]![2]).toBe('MAITRE_CONSERVATION');
 });
 
@@ -114,7 +114,9 @@ it('un seul document de plusieurs scans : le fichier assemblé est créé, envoy
     await screen.findByText('Le document est ajouté.');
     expect(view.onStarted).toHaveBeenCalledTimes(1);
     expect(sentTo('/documents')).toHaveLength(1);
-    expect(fixture.records.uploadContent.mock.calls[0]![1]).toBe(assembled);
+    const sent = fixture.records.uploadContent.mock.calls[0]![1] as File;
+    expect(sent.name).toBe('Contrat.pdf');
+    expect(await sent.text()).toBe('assemblé');
     expect(sentTo('/files/' + fileOf(uid(1, 1)) + '/validate-master')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
     expect(screen.getByText('Terminer ' + uid(1, 1) + ' / Contrat')).toBeTruthy();
@@ -139,7 +141,8 @@ it('un document par scan demande le dossier, puis crée les documents l’un apr
     expect(bodies.map(body => body.title)).toEqual(['Contrat (1/3)', 'Contrat (2/3)', 'Contrat (3/3)']);
     expect(bodies.map(body => body.reference)).toEqual(['REF-1', 'REF-1-2', 'REF-1-3']);
     expect(bodies.every(body => body.dossierId === DOSSIER)).toBe(true);
-    expect(fixture.records.uploadContent.mock.calls.map(call => call[1].name)).toEqual(['scan-a.pdf', 'scan-b.pdf', 'scan-c.pdf']);
+    expect(fixture.records.uploadContent.mock.calls.map(call => call[1].name)).toEqual(['Contrat (1-3).pdf', 'Contrat (2-3).pdf', 'Contrat (3-3).pdf']);
+    expect(await (fixture.records.uploadContent.mock.calls[1]![1] as File).text()).toBe('pdf b');
     // chaque document est entièrement fini avant que le suivant soit créé
     const order = fixture.records.command.mock.calls.map(call => String(call[0]));
     expect(order.filter(path => path === '/documents' || path.endsWith('/validate-master')).map(path => path.split('/').pop())).toEqual(
@@ -297,4 +300,33 @@ it('le titre écrit pour un scan le suit quand la série change d’ordre, et n�
     expect(field(/Titre du scan 2/).value).toBe('Écrit pour A');
     fireEvent.click(screen.getByLabelText(/Un seul document de 6 pages/));
     expect(screen.queryByLabelText(/Titre du scan/)).toBeNull();
+});
+
+it('un seul document : le fichier prend le titre ; la personne peut écrire un autre nom, montré tel qu’il sera enregistré', async () => {
+    render3();
+    await fillOut('Marché 4471/2026 : achat', 'REF-1');
+    expect(screen.getByText('Marché 4471-2026 achat.pdf')).toBeTruthy();
+    expect(screen.getByText('Le nom ne change plus après l’envoi.')).toBeTruthy();
+    const name = screen.getByLabelText(/^Nom du fichier/) as HTMLInputElement;
+    expect(name.placeholder).toBe('Marché 4471-2026 achat');
+    fireEvent.change(name, { target: { value: 'Facture 4471.PDF' } });
+    expect(screen.getByText('Facture 4471.pdf')).toBeTruthy();
+    submit();
+    await screen.findByText('Le document est ajouté.');
+    expect((fixture.records.uploadContent.mock.calls[0]![1] as File).name).toBe('Facture 4471.pdf');
+    expect(sentTo('/documents')[0]![1]).toMatchObject({ title: 'Marché 4471/2026 : achat' });
+});
+
+it('un document par scan : chaque ligne montre le fichier tiré de son titre, et il part sous ce nom', async () => {
+    render3();
+    fireEvent.click(screen.getByLabelText(/Un document par scan/));
+    expect(screen.queryByLabelText(/^Nom du fichier/)).toBeNull();
+    await fillOut('Dossier', 'REF-1');
+    fireEvent.change(field(/Titre du scan 2/), { target: { value: 'Annexe n° 2 / plan' } });
+    expect(screen.getByText('Dossier (1-3).pdf')).toBeTruthy();
+    expect(screen.getByText('Annexe n° 2 - plan.pdf')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Choisir le dossier' }));
+    submit();
+    await screen.findByText('Les 3 documents sont ajoutés.');
+    expect(fixture.records.uploadContent.mock.calls.map(call => call[1].name)).toEqual(['Dossier (1-3).pdf', 'Annexe n° 2 - plan.pdf', 'Dossier (3-3).pdf']);
 });
