@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { AcquisitionApi, ScannerClient, scannerErrors } from '../api/acquisition';
+import { AcquisitionApi, ScannerClient, requestPairingMail, scannerErrors } from '../api/acquisition';
 import type { Capabilities, ScannerDetection, ScannerJob, ScannerProfile, ScannerSettings } from '../api/acquisition';
 import { forgetScannerLink, peekScannerLink } from '../core/scannerLink';
 import type { Ingestion } from '../core/types';
@@ -13,6 +13,7 @@ import { countPages } from './scanPages';
 import { ScanSeriesFiling } from './ScanSeriesFiling';
 import { ScanSeriesList, SeriesFileStatus } from './ScanSeriesList';
 import { ScannerDetectionStatus } from './ScannerDetection';
+import { PairingMailNote } from './ScannerPairingMail';
 import { useScanSeries } from './useScanSeries';
 import { ArchiveRecordPicker } from './ArchiveRecordPicker';
 import { Busy, ErrorNotice, Field, Notice, useResource } from './components';
@@ -54,6 +55,8 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
     const [pollError, setPollError] = useState<unknown>(null), [confirmDelete, setConfirmDelete] = useState(false);
     // la détection du scanner existe seulement si le connecteur l'annonce ; `detection` est la dernière réponse reçue
     const [detecting, setDetecting] = useState(false), [detection, setDetection] = useState<ScannerDetection | null>(null);
+    // le code demandé par e-mail : l'adresse est celle de la personne connectée, jamais une adresse saisie ici
+    const [mailedTo, setMailedTo] = useState<string | null>(null), email = me?.user.email?.trim() ?? '';
     const lock = useRef(false), lifetime = useRef(new AbortController()), requestId = useRef<string | null>(null);
     const profile = profiles.find(p => p.id === settings.profileId);
     const active = jobs.some(j => j.state === 'SCANNING') || job?.state === 'SCANNING';
@@ -158,6 +161,12 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
         setReceipt(result);
         if (auto && canExtract) await requestExtraction(result);
     };
+    // « Code envoyé » ne reste affiché que si la dernière demande a abouti : un échec ne doit pas laisser croire que le code est parti
+    const sendCode = async () => {
+        setMailedTo(null);
+        await requestPairingMail(base.trim(), email, lifetime.current.signal);
+        setMailedTo(email);
+    };
     const connect = async (code: string = token) => {
         const c = new ScannerClient(base.trim(), code.trim());
         const health = await c.request<{ protocolVersion?: number; detection?: boolean }>(
@@ -169,7 +178,7 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
         await readJobs(c);
         if (lifetime.current.signal.aborted) return;
         setClient(c); setProfiles(available.items); selectProfile(available.items[0]!); setToken(''); setUncertain(false);
-        setDetection(null); setDetecting(health.detection === true);
+        setDetection(null); setDetecting(health.detection === true); setMailedTo(null);
     };
     const launch = async () => {
         requestId.current ??= crypto.randomUUID();
@@ -183,7 +192,7 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
     return <div className="scanner-capture">
         <ol className="scanner-steps" aria-label="Étapes de numérisation"><li>Connecter le poste</li><li>Numériser et vérifier</li><li>Ranger et archiver</li></ol>
         <details className="acq-panel"><summary>Préparer le scanner — à faire une seule fois</summary>
-            <ol><li>Brancher l’appareil et installer son pilote, puis NAPS2.</li><li>Créer un profil NAPS2 et tester une page. Déclarer uniquement les sources et résolutions réellement prises en charge dans le connecteur SNAE.</li><li>Lancer le connecteur sur ce PC. Quand il voit le scanner branché, il ouvre cette page et se connecte tout seul ; sinon, saisir ci-dessous son code temporaire. Le code reste uniquement en mémoire dans cet écran.</li></ol>
+            <ol><li>Brancher l’appareil et installer son pilote, puis NAPS2.</li><li>Créer un profil NAPS2 et tester une page. Déclarer uniquement les sources et résolutions réellement prises en charge dans le connecteur SNAE.</li><li>Lancer le connecteur sur ce PC. Quand il voit le scanner branché, il ouvre cette page et se connecte tout seul ; sinon, cliquer sur « Obtenir le code » (il vous est envoyé par e-mail) ou saisir ci-dessous le code affiché par le connecteur. Le code reste uniquement en mémoire dans cet écran.</li></ol>
             <p>Le parc décrit les appareils. Les profils de qualité définissent les exigences de conservation. Le profil local NAPS2 pilote l’appareil.</p>
             <p>Le connecteur doit autoriser l’origine <code>{location.origin}</code>. Une connexion réussie au connecteur ne prouve pas que le scanner est branché.</p>
         </details>
@@ -191,7 +200,10 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
             <fieldset disabled={busy}><div className="acq-grid">
                 <Field label="Adresse du connecteur"><input aria-label="Adresse du connecteur" value={base} disabled={!!client} onChange={e => setBase(e.target.value)} /></Field>
                 {!client && <Field label="Code de jumelage temporaire"><input aria-label="Code de jumelage temporaire" type="password" autoComplete="off" value={token} onChange={e => setToken(e.target.value)} /></Field>}
-            </div><div className="acq-actions">{client ? <><span role="status">Connecteur local connecté · {profiles.length} profil(s)</span><button className="btn secondary" onClick={() => { setClient(null); setToken(''); setProfiles([]); setJobs([]); clearSelection(); setUncertain(false); requestId.current = null; setDetecting(false); setDetection(null); }}>Déconnecter</button></> : <button className="btn primary" disabled={!token.trim()} onClick={() => void run(() => connect())}>Connecter</button>}</div></fieldset>
+            </div><div className="acq-actions">{client ? <><span role="status">Connecteur local connecté · {profiles.length} profil(s)</span><button className="btn secondary" onClick={() => { setClient(null); setToken(''); setProfiles([]); setJobs([]); clearSelection(); setUncertain(false); requestId.current = null; setDetecting(false); setDetection(null); }}>Déconnecter</button></> : <button className="btn primary" disabled={!token.trim()} onClick={() => void run(() => connect())}>Connecter</button>}
+                {!client && <button type="button" className="btn secondary" disabled={!email}
+                    onClick={() => void run(sendCode)}>Obtenir le code</button>}</div></fieldset>
+            {!client && <PairingMailNote email={email} mailedTo={mailedTo} />}
             {client && detecting && <ScannerDetectionStatus detection={detection} />}
             <p>Le code de jumelage est distinct de votre mot de passe. Les copies temporaires peuvent être retrouvées après reconnexion, pendant 30 minutes.</p>
         </section>

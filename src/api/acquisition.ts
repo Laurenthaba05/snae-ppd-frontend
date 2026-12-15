@@ -67,8 +67,52 @@ export const scannerErrors: Record<string, string> = {
   SCAN_NOT_FOUND: 'Ce scan a expiré ou a été effacé du poste.',
   SCAN_REQUEST_EXPIRED: 'Cette demande a déjà été traitée et sa copie a expiré ou été effacée. Actualisez les scans du poste.',
   SCAN_REQUEST_CONFLICT: 'La même demande ne peut pas être relancée avec des réglages différents.',
-  SCANNER_SESSION_LIMIT: 'La limite de cette session est atteinte. Terminez les dépôts avant de redémarrer le connecteur.'
+  SCANNER_SESSION_LIMIT: 'La limite de cette session est atteinte. Terminez les dépôts avant de redémarrer le connecteur.',
+  PAIRING_MAIL_DISABLED: 'L’envoi du code par e-mail n’est pas activé sur ce connecteur. Lisez le code dans la fenêtre du connecteur.',
+  PAIRING_MAIL_RECIPIENT_REFUSED: 'Ce connecteur n’envoie pas de code à cette adresse e-mail. Lisez le code dans sa fenêtre.',
+  PAIRING_MAIL_RATE_LIMITED: 'Un code vient d’être envoyé. Patientez une minute avant d’en demander un autre (dix par heure au plus).',
+  PAIRING_MAIL_FAILED: 'Le connecteur n’a pas pu envoyer l’e-mail. Vérifiez son réglage du courrier ou lisez le code dans sa fenêtre.',
+  TOKEN_EXPIRED: 'Le code de ce connecteur a expiré. Relancez le connecteur pour en obtenir un nouveau.'
 };
+const connectorUnreachable = 'Connecteur inaccessible. Vérifiez son démarrage, son adresse, le certificat, l’origine autorisée et la permission réseau local du navigateur.';
+/** Le connecteur est sur ce poste : 127.0.0.1 avec un port, en HTTPS (HTTP seulement depuis une interface locale en HTTP). */
+export function connectorOrigin(base: string): string {
+  const u = new URL(base);
+  if (u.hostname !== '127.0.0.1' || u.username || u.password || u.pathname !== '/' || u.search || u.hash || !u.port)
+    throw new Error('Connecteur local 127.0.0.1 avec port requis.');
+  const localUi = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
+  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && localUi && location.protocol === 'http:'))
+    throw new Error('Le connecteur doit utiliser HTTPS hors développement local HTTP.');
+  return u.origin;
+}
+/**
+ * Demande au connecteur d'envoyer son code de jumelage par e-mail à la personne connectée. La page n'a pas encore le code : la
+ * demande n'en porte donc aucun (le connecteur contrôle l'hôte et l'origine), et la réponse ne le contient jamais.
+ */
+export async function requestPairingMail(base: string, email: string, signal?: AbortSignal): Promise<void> {
+  const origin = connectorOrigin(base);
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal?.aborted) abort(); else signal?.addEventListener('abort', abort, {once: true});
+  const timer = setTimeout(abort, 25000);
+  try {
+    const r = await fetch(origin + '/pairing/mail', {
+      method: 'POST', mode: 'cors', credentials: 'omit', redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer',
+      signal: controller.signal, headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email})
+    });
+    if (!r.ok) {
+      const problem = await r.json().catch(() => ({error: 'CONNECTOR_ERROR'}));
+      const code = String(problem.error);
+      throw new Error(scannerErrors[code] ?? 'Connecteur : ' + code);
+    }
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    if (controller.signal.aborted)
+      throw new Error('Le connecteur n’a pas répondu à temps. Vérifiez qu’il est démarré, puis réessayez.', { cause: e });
+    if (e instanceof TypeError) throw new Error(connectorUnreachable, { cause: e });
+    throw e;
+  } finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
+}
 /** Ce que le connecteur voit des scanners branchés : `UNKNOWN` avant le premier contrôle, `ERROR` si le contrôle n'a pas abouti. */
 export interface ScannerDetection {
   status: 'UNKNOWN' | 'PRESENT' | 'ABSENT' | 'ERROR';
@@ -79,14 +123,8 @@ export interface ScannerDetection {
 export class ScannerClient {
   readonly base: string;
   constructor(base: string, private readonly token: string) {
-    const u = new URL(base);
-    if (u.hostname !== '127.0.0.1' || u.username || u.password || u.pathname !== '/' || u.search || u.hash || !u.port)
-      throw new Error('Connecteur local 127.0.0.1 avec port requis.');
-    const localUi = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
-    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && localUi && location.protocol === 'http:'))
-      throw new Error('Le connecteur doit utiliser HTTPS hors développement local HTTP.');
+    this.base = connectorOrigin(base);
     if (!/^[A-Za-z0-9_-]{40,100}$/.test(token)) throw new Error('Code de jumelage invalide.');
-    this.base = u.origin;
   }
   async request<T>(path: string, body?: unknown, method: 'GET' | 'POST' | 'DELETE' = 'GET', binary = false, signal?: AbortSignal): Promise<T> {
     if (!/^\/(health|profiles|devices|scans(?:\/[a-f0-9-]{36}(?:\/content)?)?)$/.test(path))
@@ -109,7 +147,7 @@ export class ScannerClient {
     } catch (e) {
       if (signal?.aborted) throw e;
       if (controller.signal.aborted) throw new Error('Le connecteur ne répond plus. Actualisez les scans du poste avant de relancer une demande.', { cause: e });
-      if (e instanceof TypeError) throw new Error('Connecteur inaccessible. Vérifiez son démarrage, son adresse, le certificat, l’origine autorisée et la permission réseau local du navigateur.', { cause: e });
+      if (e instanceof TypeError) throw new Error(connectorUnreachable, { cause: e });
       throw e;
     } finally {clearTimeout(timer); signal?.removeEventListener('abort', abort);}
   }

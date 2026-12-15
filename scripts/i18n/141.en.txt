@@ -1,0 +1,12 @@
+1	. Open your mailbox, copy the code and paste it into the “Temporary pairing code” field. It is valid for eight hours at most.
+2	This connector does not send a code to this e-mail address. Read the code in its window.
+3	Code sent to
+4	Sending the code by e-mail is not enabled on this connector. Read the code in the connector window.
+5	Start the connector on this PC. When it sees the scanner plugged in, it opens this page and connects by itself; otherwise, click “Get the code” (it is sent to you by e-mail) or enter below the code shown by the connector. The code stays only in memory on this screen.
+6	The “Get the code” button sends the code to your e-mail address:
+7	This connector’s code has expired. Restart the connector to get a new one.
+8	The connector could not send the e-mail. Check its mail setting or read the code in its window.
+9	The connector did not answer in time. Check that it is running, then try again.
+10	Get the code
+11	A code has just been sent. Wait a minute before asking for another (ten per hour at most).
+12	Your account has no e-mail address: read the code in the connector window.

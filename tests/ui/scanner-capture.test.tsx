@@ -7,10 +7,11 @@ const f = vi.hoisted(() => ({
     scope: { institutionId: '00000000-0000-4000-8000-000000000001', departmentId: null },
     permissions: ['FILE_INGEST', 'ACQUISITION_EXTRACT'],
     request: vi.fn(), upload: vi.fn(), ingestion: vi.fn(), versions: vi.fn(), files: vi.fn(), extract: vi.fn(), built: vi.fn(),
+    email: 'agent@snae.example' as string | null,
 }));
 vi.mock('../../src/auth/session', () => ({ useSession: () => ({
     records: { uploadContent: f.upload, ingestion: f.ingestion, versions: f.versions, files: f.files },
-    me: { user: { status: 'ACTIF', accountType: 'USER' }, grants: f.permissions.map(permission => ({ permission, scope: 'NATIONAL', expiresAt: null })) }
+    me: { user: { status: 'ACTIF', accountType: 'USER', email: f.email }, grants: f.permissions.map(permission => ({ permission, scope: 'NATIONAL', expiresAt: null })) }
 }) }));
 vi.mock('../../src/ui/workspace', () => ({ useWorkspace: () => ({ scope: f.scope }) }));
 vi.mock('../../src/ui/PdfPreview', () => ({ default: () => <p>Lecteur PDF de recette</p> }));
@@ -55,7 +56,7 @@ async function destination() {
 }
 beforeEach(() => {
     for (const mock of [f.request, f.upload, f.ingestion, f.versions, f.files, f.extract, f.built, pages.count, pages.render]) mock.mockReset();
-    sessionStorage.clear();
+    sessionStorage.clear(); f.email = 'agent@snae.example';
     pages.count.mockResolvedValue(2);
     pages.render.mockImplementation(async (_blob: Blob, _dpi: number, onPage: (done: number) => void) => {
         onPage(1);
@@ -383,4 +384,88 @@ it('un connecteur qui n’annonce pas la détection n’est jamais interrogé su
     await connect();
     expect(f.request.mock.calls.some(call => call[0] === '/devices')).toBe(false);
     expect(screen.queryByText(/Scanner détecté|Aucun scanner détecté|Recherche du scanner/)).toBeNull();
+});
+
+// ---- le bouton « Obtenir le code » : le code part par e-mail vers l'adresse du compte connecté
+const mailAnswer = (answer: { ok: boolean; error?: string } | Error) => {
+    const fetcher = vi.fn(async () => {
+        if (answer instanceof Error) throw answer;
+        return { ok: answer.ok, json: async () => (answer.ok ? { sent: true } : { error: answer.error }) };
+    });
+    vi.stubGlobal('fetch', fetcher);
+    return fetcher;
+};
+
+it('le bouton envoie le code à l’adresse du compte connecté, sans code de jumelage ni cookies, et dit où il est parti', async () => {
+    const fetcher = mailAnswer({ ok: true });
+    render(<ScannerCapture {...props()} />);
+    expect(screen.getByText(/envoie le code à votre adresse e-mail/).textContent).toContain('agent@snae.example');
+    click('Obtenir le code');
+    expect((await screen.findByText(/Code envoyé à/)).textContent).toMatch(/Code envoyé à agent@snae\.example\. Ouvrez votre boîte e-mail/);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('http://127.0.0.1:8765/pairing/mail');
+    expect(init).toMatchObject({ method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' } });
+    expect(JSON.parse(String(init.body))).toEqual({ email: 'agent@snae.example' });
+    expect(JSON.stringify(init.headers)).not.toMatch(/authorization/i);
+    expect(f.built).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Code de jumelage temporaire'), { target: { value: 'test-pairing-only' } }); click('Connecter');
+    await screen.findByText(/Connecteur local connecté/);
+    expect(screen.queryByText(/Code envoyé à/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Obtenir le code', exact: true })).toBeNull();
+});
+
+it('le connecteur dit pourquoi il n’envoie pas le code, et la saisie à la main reste possible', async () => {
+    for (const [code, message] of [
+        ['PAIRING_MAIL_DISABLED', /pas activé sur ce connecteur/], ['PAIRING_MAIL_RECIPIENT_REFUSED', /n’envoie pas de code à cette adresse/],
+        ['PAIRING_MAIL_RATE_LIMITED', /Patientez une minute/], ['PAIRING_MAIL_FAILED', /pas pu envoyer l’e-mail/], ['TOKEN_EXPIRED', /a expiré/],
+    ] as const) {
+        mailAnswer({ ok: false, error: code });
+        const { unmount } = render(<ScannerCapture {...props()} />);
+        click('Obtenir le code');
+        expect((await screen.findByRole('alert')).textContent).toMatch(message);
+        expect(screen.queryByText(/Code envoyé à/)).toBeNull();
+        expect((screen.getByRole('button', { name: 'Obtenir le code', exact: true }) as HTMLButtonElement).disabled).toBe(false);
+        expect(screen.getByLabelText('Code de jumelage temporaire')).toBeTruthy();
+        unmount();
+    }
+});
+
+it('un connecteur qui n’est pas démarré se voit, sans rien afficher comme envoyé', async () => {
+    mailAnswer(new TypeError('Failed to fetch'));
+    render(<ScannerCapture {...props()} />);
+    click('Obtenir le code');
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Connecteur inaccessible/);
+    expect(screen.queryByText(/Code envoyé à/)).toBeNull();
+});
+
+it('un compte sans adresse e-mail ne peut pas demander le code : le bouton est éteint et l’écran renvoie à la fenêtre du connecteur', () => {
+    f.email = null;
+    const fetcher = mailAnswer({ ok: true });
+    render(<ScannerCapture {...props()} />);
+    expect((screen.getByRole('button', { name: 'Obtenir le code', exact: true }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/Votre compte n’a pas d’adresse e-mail/)).toBeTruthy();
+    expect(fetcher).not.toHaveBeenCalled();
+});
+
+it('une adresse de connecteur interdite n’envoie rien : le code ne part que vers ce poste', async () => {
+    const fetcher = mailAnswer({ ok: true });
+    render(<ScannerCapture {...props()} />);
+    fireEvent.change(screen.getByLabelText('Adresse du connecteur'), { target: { value: 'https://evil.example:8765' } });
+    click('Obtenir le code');
+    expect((await screen.findByRole('alert')).textContent).toMatch(/127\.0\.0\.1 avec port requis/);
+    expect(fetcher).not.toHaveBeenCalled();
+});
+
+it('« Code envoyé » disparaît dès qu’une nouvelle demande échoue : l’écran ne montre jamais un succès et une erreur ensemble', async () => {
+    mailAnswer({ ok: true });
+    render(<ScannerCapture {...props()} />);
+    click('Obtenir le code');
+    await screen.findByText(/Code envoyé à/);
+    mailAnswer(new TypeError('Failed to fetch'));
+    fireEvent.change(screen.getByLabelText('Adresse du connecteur'), { target: { value: 'http://127.0.0.1:8766' } });
+    click('Obtenir le code');
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Connecteur inaccessible/);
+    expect(screen.queryByText(/Code envoyé à/)).toBeNull();
+    expect(screen.getByText(/envoie le code à votre adresse e-mail/)).toBeTruthy();
 });

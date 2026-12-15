@@ -1,0 +1,12 @@
+1	. Ouvrez votre boîte e-mail, copiez le code et collez-le dans le champ « Code de jumelage temporaire ». Il est valable huit heures au plus.
+2	Ce connecteur n’envoie pas de code à cette adresse e-mail. Lisez le code dans sa fenêtre.
+3	Code envoyé à
+4	L’envoi du code par e-mail n’est pas activé sur ce connecteur. Lisez le code dans la fenêtre du connecteur.
+5	Lancer le connecteur sur ce PC. Quand il voit le scanner branché, il ouvre cette page et se connecte tout seul ; sinon, cliquer sur « Obtenir le code » (il vous est envoyé par e-mail) ou saisir ci-dessous le code affiché par le connecteur. Le code reste uniquement en mémoire dans cet écran.
+6	Le bouton « Obtenir le code » envoie le code à votre adresse e-mail :
+7	Le code de ce connecteur a expiré. Relancez le connecteur pour en obtenir un nouveau.
+8	Le connecteur n’a pas pu envoyer l’e-mail. Vérifiez son réglage du courrier ou lisez le code dans sa fenêtre.
+9	Le connecteur n’a pas répondu à temps. Vérifiez qu’il est démarré, puis réessayez.
+10	Obtenir le code
+11	Un code vient d’être envoyé. Patientez une minute avant d’en demander un autre (dix par heure au plus).
+12	Votre compte n’a pas d’adresse e-mail : lisez le code dans la fenêtre du connecteur.
