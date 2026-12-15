@@ -72,10 +72,14 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
     // le lien que le connecteur ouvre quand un scanner est branché : le code est déjà dans l'onglet, la connexion se fait toute seule.
     // Il n'est oublié qu'une fois l'essai terminé ; si l'écran est reconstruit avant, le prochain l'essaie encore (cinq minutes au plus).
     useEffect(() => {
-        const code = peekScannerLink(window.sessionStorage, Date.now());
-        if (!code) return;
-        setToken(code);
-        void run(() => connect(code)).finally(() => { if (!lifetime.current.signal.aborted) forgetScannerLink(window.sessionStorage); });
+        const link = peekScannerLink(window.sessionStorage, Date.now());
+        if (!link) return;
+        // l'adresse vient du connecteur lui-même : le champ la montre, et la connexion s'y fait (sinon l'adresse habituelle)
+        if (link.address) setBase(link.address);
+        setToken(link.code);
+        void run(() => connect(link.code, link.address ?? undefined)).finally(() => {
+            if (!lifetime.current.signal.aborted) forgetScannerLink(window.sessionStorage);
+        });
         // une seule fois, à l'ouverture de l'écran : `connect` change à chaque affichage et ne doit pas relancer la connexion
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -167,8 +171,8 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
         await requestPairingMail(base.trim(), email, lifetime.current.signal);
         setMailedTo(email);
     };
-    const connect = async (code: string = token) => {
-        const c = new ScannerClient(base.trim(), code.trim());
+    const connect = async (code: string = token, address: string = base) => {
+        const c = new ScannerClient(address.trim(), code.trim());
         const health = await c.request<{ protocolVersion?: number; detection?: boolean }>(
             '/health', undefined, 'GET', false, lifetime.current.signal);
         if (health.protocolVersion !== 2) throw new Error('Mettez à jour le connecteur local pour bénéficier de la reprise des scans (protocole 2).');

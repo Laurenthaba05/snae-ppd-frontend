@@ -286,7 +286,8 @@ it('dit en clair qu’un scan illisible n’entre pas dans la série, et qu’un
 
 // ---- le lien que le connecteur ouvre quand un scanner est branché, et la détection du scanner
 const LINK_CODE = 'L'.repeat(43);
-const saveLink = (code = LINK_CODE, at = Date.now()) => sessionStorage.setItem(SCANNER_LINK_KEY, JSON.stringify({ code, at }));
+const saveLink = (code = LINK_CODE, at = Date.now(), address: string | null = null) =>
+    sessionStorage.setItem(SCANNER_LINK_KEY, JSON.stringify({ code, address, at }));
 const withDetection = (answer: () => unknown) => f.request.mockImplementation(async (path: string, _body: unknown, method: string = 'GET') => {
     if (path === '/health') return { protocolVersion: 2, detection: true };
     if (path === '/profiles') return { items: [profile] };
@@ -303,6 +304,28 @@ it('le lien ouvert par le connecteur connecte l’écran tout seul, sans rien sa
     expect(f.built).toHaveBeenCalledWith('http://127.0.0.1:8765', LINK_CODE);
     expect(screen.queryByLabelText('Code de jumelage temporaire')).toBeNull();
     expect(sessionStorage.getItem(SCANNER_LINK_KEY)).toBeNull();
+});
+
+it('le lien donne aussi l’adresse du connecteur : le champ la montre et la connexion s’y fait, sans rien saisir', async () => {
+    saveLink(LINK_CODE, Date.now(), 'http://127.0.0.1:8766');
+    render(<ScannerCapture {...props()} />);
+    await screen.findByText(/Connecteur local connecté/);
+    expect(f.built).toHaveBeenCalledTimes(1);
+    expect(f.built).toHaveBeenCalledWith('http://127.0.0.1:8766', LINK_CODE);
+    expect((screen.getByLabelText('Adresse du connecteur') as HTMLInputElement).value).toBe('http://127.0.0.1:8766');
+    expect(sessionStorage.getItem(SCANNER_LINK_KEY)).toBeNull();
+});
+
+it('si la connexion par le lien échoue, le champ garde l’adresse du connecteur pour redemander le code', async () => {
+    saveLink(LINK_CODE, Date.now(), 'http://127.0.0.1:8766');
+    f.request.mockImplementation(async () => { throw new Error('Code de jumelage expiré ou incorrect.'); });
+    const fetcher = mailAnswer({ ok: true });
+    render(<ScannerCapture {...props()} />);
+    await screen.findByRole('alert');
+    expect((screen.getByLabelText('Adresse du connecteur') as HTMLInputElement).value).toBe('http://127.0.0.1:8766');
+    click('Obtenir le code');
+    await screen.findByText(/Code envoyé à/);
+    expect((fetcher.mock.calls[0] as unknown as [string])[0]).toBe('http://127.0.0.1:8766/pairing/mail');
 });
 
 it('un code de lien refusé par le connecteur se voit, et laisse la saisie à la main', async () => {
