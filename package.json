@@ -52,7 +52,7 @@
   },
   "packageManager": "npm@11.19.0",
   "overrides": {
-    "minimatch": "11.0.1",
+    "minimatch": "11.0.8",
     "undici": "8.12.2"
   }
 }
