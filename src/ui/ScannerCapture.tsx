@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AcquisitionApi, ScannerClient, scannerErrors } from '../api/acquisition';
-import type { Capabilities, ScannerJob, ScannerProfile, ScannerSettings } from '../api/acquisition';
+import type { Capabilities, ScannerDetection, ScannerJob, ScannerProfile, ScannerSettings } from '../api/acquisition';
+import { forgetScannerLink, peekScannerLink } from '../core/scannerLink';
 import type { Ingestion } from '../core/types';
 import { can } from '../core/policy';
 import { ApiError } from '../core/http';
@@ -11,6 +12,7 @@ import { addProblem } from '../core/scanSeries';
 import { countPages } from './scanPages';
 import { ScanSeriesFiling } from './ScanSeriesFiling';
 import { ScanSeriesList, SeriesFileStatus } from './ScanSeriesList';
+import { ScannerDetectionStatus } from './ScannerDetection';
 import { useScanSeries } from './useScanSeries';
 import { ArchiveRecordPicker } from './ArchiveRecordPicker';
 import { Busy, ErrorNotice, Field, Notice, useResource } from './components';
@@ -50,6 +52,8 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
     const [extractionWaiting, setExtractionWaiting] = useState(false);
     const [uploadStarted, setUploadStarted] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState<unknown>(null);
     const [pollError, setPollError] = useState<unknown>(null), [confirmDelete, setConfirmDelete] = useState(false);
+    // la détection du scanner existe seulement si le connecteur l'annonce ; `detection` est la dernière réponse reçue
+    const [detecting, setDetecting] = useState(false), [detection, setDetection] = useState<ScannerDetection | null>(null);
     const lock = useRef(false), lifetime = useRef(new AbortController()), requestId = useRef<string | null>(null);
     const profile = profiles.find(p => p.id === settings.profileId);
     const active = jobs.some(j => j.state === 'SCANNING') || job?.state === 'SCANNING';
@@ -62,6 +66,31 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
     const versions = useResource(s => target.documentId && records ? records.versions(target.documentId, s) : Promise.resolve([]), String(target.documentId));
 
     useEffect(() => { lifetime.current = new AbortController(); return () => lifetime.current.abort(); }, []);
+    // le lien que le connecteur ouvre quand un scanner est branché : le code est déjà dans l'onglet, la connexion se fait toute seule.
+    // Il n'est oublié qu'une fois l'essai terminé ; si l'écran est reconstruit avant, le prochain l'essaie encore (cinq minutes au plus).
+    useEffect(() => {
+        const code = peekScannerLink(window.sessionStorage, Date.now());
+        if (!code) return;
+        setToken(code);
+        void run(() => connect(code)).finally(() => { if (!lifetime.current.signal.aborted) forgetScannerLink(window.sessionStorage); });
+        // une seule fois, à l'ouverture de l'écran : `connect` change à chaque affichage et ne doit pas relancer la connexion
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+    // Une lecture à la fois, la suivante dix secondes après la réponse. Une erreur de lecture s'affiche, elle ne coupe pas le poste.
+    useEffect(() => {
+        if (!client || !detecting) return;
+        const controller = new AbortController();
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const read = async () => {
+            try {
+                const next = await client.request<ScannerDetection>('/devices', undefined, 'GET', false, controller.signal);
+                if (!controller.signal.aborted) setDetection(next);
+            } catch { if (!controller.signal.aborted) setDetection({ status: 'ERROR', items: [], checkedAt: null }); }
+            if (!controller.signal.aborted) timer = setTimeout(() => void read(), 10000);
+        };
+        void read();
+        return () => { controller.abort(); clearTimeout(timer); };
+    }, [client, detecting]);
     useEffect(() => { if (!uploadStarted) setTarget({ documentId: null, versionId: '' }); }, [scope.institutionId, scope.departmentId]);
     useEffect(() => {
         if (!pdf) { setUrl(''); return; }
@@ -129,9 +158,10 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
         setReceipt(result);
         if (auto && canExtract) await requestExtraction(result);
     };
-    const connect = async () => {
-        const c = new ScannerClient(base.trim(), token.trim());
-        const health = await c.request<{ protocolVersion?: number }>('/health', undefined, 'GET', false, lifetime.current.signal);
+    const connect = async (code: string = token) => {
+        const c = new ScannerClient(base.trim(), code.trim());
+        const health = await c.request<{ protocolVersion?: number; detection?: boolean }>(
+            '/health', undefined, 'GET', false, lifetime.current.signal);
         if (health.protocolVersion !== 2) throw new Error('Mettez à jour le connecteur local pour bénéficier de la reprise des scans (protocole 2).');
         const available = await c.request<{ items: ScannerProfile[] }>('/profiles', undefined, 'GET', false, lifetime.current.signal);
         if (!available.items.length || available.items.some(p => !p.sources?.length || !p.resolutions?.length || !p.pageSizes?.length || !p.colorModes?.length))
@@ -139,6 +169,7 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
         await readJobs(c);
         if (lifetime.current.signal.aborted) return;
         setClient(c); setProfiles(available.items); selectProfile(available.items[0]!); setToken(''); setUncertain(false);
+        setDetection(null); setDetecting(health.detection === true);
     };
     const launch = async () => {
         requestId.current ??= crypto.randomUUID();
@@ -152,7 +183,7 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
     return <div className="scanner-capture">
         <ol className="scanner-steps" aria-label="Étapes de numérisation"><li>Connecter le poste</li><li>Numériser et vérifier</li><li>Ranger et archiver</li></ol>
         <details className="acq-panel"><summary>Préparer le scanner — à faire une seule fois</summary>
-            <ol><li>Brancher l’appareil et installer son pilote, puis NAPS2.</li><li>Créer un profil NAPS2 et tester une page. Déclarer uniquement les sources et résolutions réellement prises en charge dans le connecteur SNAE.</li><li>Lancer le connecteur sur ce PC et saisir ci-dessous son code temporaire. Le code reste uniquement en mémoire dans cet écran.</li></ol>
+            <ol><li>Brancher l’appareil et installer son pilote, puis NAPS2.</li><li>Créer un profil NAPS2 et tester une page. Déclarer uniquement les sources et résolutions réellement prises en charge dans le connecteur SNAE.</li><li>Lancer le connecteur sur ce PC. Quand il voit le scanner branché, il ouvre cette page et se connecte tout seul ; sinon, saisir ci-dessous son code temporaire. Le code reste uniquement en mémoire dans cet écran.</li></ol>
             <p>Le parc décrit les appareils. Les profils de qualité définissent les exigences de conservation. Le profil local NAPS2 pilote l’appareil.</p>
             <p>Le connecteur doit autoriser l’origine <code>{location.origin}</code>. Une connexion réussie au connecteur ne prouve pas que le scanner est branché.</p>
         </details>
@@ -160,7 +191,8 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
             <fieldset disabled={busy}><div className="acq-grid">
                 <Field label="Adresse du connecteur"><input aria-label="Adresse du connecteur" value={base} disabled={!!client} onChange={e => setBase(e.target.value)} /></Field>
                 {!client && <Field label="Code de jumelage temporaire"><input aria-label="Code de jumelage temporaire" type="password" autoComplete="off" value={token} onChange={e => setToken(e.target.value)} /></Field>}
-            </div><div className="acq-actions">{client ? <><span role="status">Connecteur local connecté · {profiles.length} profil(s)</span><button className="btn secondary" onClick={() => { setClient(null); setToken(''); setProfiles([]); setJobs([]); clearSelection(); setUncertain(false); requestId.current = null; }}>Déconnecter</button></> : <button className="btn primary" disabled={!token.trim()} onClick={() => void run(connect)}>Connecter</button>}</div></fieldset>
+            </div><div className="acq-actions">{client ? <><span role="status">Connecteur local connecté · {profiles.length} profil(s)</span><button className="btn secondary" onClick={() => { setClient(null); setToken(''); setProfiles([]); setJobs([]); clearSelection(); setUncertain(false); requestId.current = null; setDetecting(false); setDetection(null); }}>Déconnecter</button></> : <button className="btn primary" disabled={!token.trim()} onClick={() => void run(() => connect())}>Connecter</button>}</div></fieldset>
+            {client && detecting && <ScannerDetectionStatus detection={detection} />}
             <p>Le code de jumelage est distinct de votre mot de passe. Les copies temporaires peuvent être retrouvées après reconnexion, pendant 30 minutes.</p>
         </section>
         {client && <>

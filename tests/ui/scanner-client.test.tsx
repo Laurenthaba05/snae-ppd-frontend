@@ -29,3 +29,10 @@ it('interrompt une requête et traduit un délai dépassé sans relancer le POST
     const request = new ScannerClient('https://127.0.0.1:8765', token).request('/scans', {}, 'POST');
     const assertion = expect(request).rejects.toThrow('Actualisez les scans'); await vi.advanceTimersByTimeAsync(20001); await assertion; expect(fetcher).toHaveBeenCalledTimes(1);
 });
+it('lit la liste des scanners vus par le connecteur, avec le seul code de jumelage, et refuse les chemins voisins', async () => {
+    const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ status: 'ABSENT', items: [], checkedAt: null }) }); vi.stubGlobal('fetch', fetcher);
+    const client = new ScannerClient('https://127.0.0.1:8765', token);
+    expect(await client.request('/devices')).toEqual({ status: 'ABSENT', items: [], checkedAt: null });
+    expect(fetcher).toHaveBeenCalledWith('https://127.0.0.1:8765/devices', expect.objectContaining({ credentials: 'omit', headers: { Authorization: 'Bearer ' + token } }));
+    for (const path of ['/devices/1', '/device', '/devices?x=1', '/devices/']) await expect(client.request(path)).rejects.toThrow('Chemin');
+});

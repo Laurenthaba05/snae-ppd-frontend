@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 10504 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 10509 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -1618,6 +1618,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Aucun rôle en cours pour ce compte.": "No current role for this account.",
     "Aucun rôle ne peut être donné par import dans cette institution avec vos droits.": "No role can be given by import in this institution with your rights.",
     "Aucun scan temporaire.": "No temporary scan.",
+    "Aucun scanner détecté. Branchez-le et allumez-le : cette ligne se met à jour toute seule.": "No scanner detected. Plug it in and switch it on: this line updates by itself.",
     "Aucun scanner en service : ajoutez-en depuis « Scanners »": "No scanner in service: add some from “Scanners”",
     "Aucun scanner enregistré. Ajoutez le matériel de l’atelier pour pouvoir l’associer aux lots de numérisation.": "No scanner recorded. Add the workshop equipment to be able to associate it with the digitization batches.",
     "Aucun schéma de métadonnées": "No metadata schema",
@@ -5750,6 +5751,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "La destruction contrôlée d’un document, prouvée par un certificat.": "The controlled destruction of a document, proven by a certificate.",
     "La destruction ne peut pas précéder le visa.": "Destruction cannot precede the visa.",
     "La destruction physique et le transfert final sont volontairement bloqués par le backend actuel.": "Physical destruction and final transfer are deliberately blocked by the current backend.",
+    "La détection du scanner n’a pas répondu. Vous pouvez tout de même lancer une numérisation.": "Scanner detection did not respond. You can still start a scan.",
     "La devise": "The currency",
     "La devise est un code de trois lettres (GNF, EUR…).": "The currency is a three-letter code (GNF, EUR…).",
     "La devise est un code de trois lettres.": "The currency is a three-letter code.",
@@ -5963,6 +5965,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Laissez vide si elle n’est pas connue. Formes lues : 1930 · 1925-1935 · vers 1930 · années 1930 · XIXe siècle · 12/03/1952 · inconnue. Tout autre texte est conservé tel quel et reste à qualifier.": "Leave empty if it is not known. Recognized forms: 1930 · 1925-1935 · circa 1930 · 1930s · 19th century · 12/03/1952 · unknown. Any other text is kept as is and remains to be qualified.",
     "Lancée le": "Launched on",
     "Lancer le connecteur sur ce PC et saisir ci-dessous son code temporaire. Le code reste uniquement en mémoire dans cet écran.": "Launch the connector on this PC and enter its temporary code below. The code stays only in memory on this screen.",
+    "Lancer le connecteur sur ce PC. Quand il voit le scanner branché, il ouvre cette page et se connecte tout seul ; sinon, saisir ci-dessous son code temporaire. Le code reste uniquement en mémoire dans cet écran.": "Start the connector on this PC. When it sees the scanner plugged in, it opens this page and connects by itself; otherwise, enter its temporary code below. The code stays only in memory on this screen.",
     "Lancer le récolement": "Start the inventory check",
     "Lancer le scanner": "Start the scanner",
     "Lancez le calcul, ou attendez le prochain passage automatique.": "Run the calculation, or wait for the next automatic pass.",
@@ -8373,6 +8376,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Recherche de ce qui vous attend…": "Looking for what is waiting for you…",
     "Recherche des dossiers…": "Searching files…",
     "Recherche des positions OCR…": "Searching OCR positions…",
+    "Recherche du scanner…": "Looking for the scanner…",
     "Recherche en cours…": "Search in progress…",
     "Recherche plein texte sur les documents et dossiers, filtrée par vos habilitations et le niveau de confidentialité.": "Full-text search across documents and files, filtered by your permissions and the confidentiality level.",
     "Recherche plein texte sur les documents, les dossiers et les archives physiques, filtrée par vos habilitations et le niveau de confidentialité.": "Full-text search across documents, files and physical archives, filtered by your permissions and the confidentiality level.",
@@ -9141,6 +9145,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Sauvetage *": "Salvage *",
     "Scanner": "Scanner",
     "Scanner d’autres pages": "Scan more pages",
+    "Scanner détecté :": "Scanner detected:",
     "Scanner non disponible": "Scanner not available",
     "Scanner ou saisir un code (SNAE:E:…)": "Scan or enter a code (SNAE:E:…)",
     "Scanner une autre série": "Scan another series",

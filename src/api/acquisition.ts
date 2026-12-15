@@ -69,6 +69,12 @@ export const scannerErrors: Record<string, string> = {
   SCAN_REQUEST_CONFLICT: 'La même demande ne peut pas être relancée avec des réglages différents.',
   SCANNER_SESSION_LIMIT: 'La limite de cette session est atteinte. Terminez les dépôts avant de redémarrer le connecteur.'
 };
+/** Ce que le connecteur voit des scanners branchés : `UNKNOWN` avant le premier contrôle, `ERROR` si le contrôle n'a pas abouti. */
+export interface ScannerDetection {
+  status: 'UNKNOWN' | 'PRESENT' | 'ABSENT' | 'ERROR';
+  items: Array<{ name: string; driver: string }>;
+  checkedAt: string | null;
+}
 /** Distinct ephemeral pairing token: never the application JWT, never persisted. */
 export class ScannerClient {
   readonly base: string;
@@ -83,7 +89,8 @@ export class ScannerClient {
     this.base = u.origin;
   }
   async request<T>(path: string, body?: unknown, method: 'GET' | 'POST' | 'DELETE' = 'GET', binary = false, signal?: AbortSignal): Promise<T> {
-    if (!/^\/(health|profiles|scans(?:\/[a-f0-9-]{36}(?:\/content)?)?)$/.test(path)) throw new Error('Chemin du connecteur interdit.');
+    if (!/^\/(health|profiles|devices|scans(?:\/[a-f0-9-]{36}(?:\/content)?)?)$/.test(path))
+      throw new Error('Chemin du connecteur interdit.');
     const controller = new AbortController();
     const abort = () => controller.abort();
     if (signal?.aborted) abort(); else signal?.addEventListener('abort', abort, {once: true});

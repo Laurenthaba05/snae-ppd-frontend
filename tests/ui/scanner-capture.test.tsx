@@ -6,7 +6,7 @@ import { ApiError } from '../../src/core/http';
 const f = vi.hoisted(() => ({
     scope: { institutionId: '00000000-0000-4000-8000-000000000001', departmentId: null },
     permissions: ['FILE_INGEST', 'ACQUISITION_EXTRACT'],
-    request: vi.fn(), upload: vi.fn(), ingestion: vi.fn(), versions: vi.fn(), files: vi.fn(), extract: vi.fn(),
+    request: vi.fn(), upload: vi.fn(), ingestion: vi.fn(), versions: vi.fn(), files: vi.fn(), extract: vi.fn(), built: vi.fn(),
 }));
 vi.mock('../../src/auth/session', () => ({ useSession: () => ({
     records: { uploadContent: f.upload, ingestion: f.ingestion, versions: f.versions, files: f.files },
@@ -23,9 +23,10 @@ vi.mock('../../src/ui/scanPages', () => ({ countPages: pages.count, renderPages:
 vi.mock('../../src/ui/ArchiveRecordPicker', () => ({ ArchiveRecordPicker: ({ onChange, disabled }: { onChange: (id: string) => void; disabled: boolean }) => <button disabled={disabled} onClick={() => onChange('document-recette')}>Choisir le document de recette</button> }));
 vi.mock('../../src/api/acquisition', async original => {
     const actual = await original<typeof import('../../src/api/acquisition')>();
-    return { ...actual, ScannerClient: class { request = f.request; } };
+    return { ...actual, ScannerClient: class { request = f.request; constructor(base: string, token: string) { f.built(base, token); } } };
 });
 import { ScannerCapture } from '../../src/ui/ScannerCapture';
+import { SCANNER_LINK_KEY } from '../../src/core/scannerLink';
 const id = '00000000-0000-4000-8000-000000000012';
 const ready: ScannerJob = { id, state: 'READY', createdAt: '2026-10-15T10:00:00Z', expiresAt: '2026-10-15T10:30:00Z' };
 const profile = { id: 'bureau', name: 'Scanner de recette', sources: ['glass'], resolutions: [300, 600], pageSizes: ['a4', 'a3'], colorModes: ['color', 'gray'] };
@@ -53,7 +54,8 @@ async function destination() {
     fireEvent.change(screen.getByLabelText('Version documentaire'), { target: { value: 'version-recette' } });
 }
 beforeEach(() => {
-    for (const mock of [f.request, f.upload, f.ingestion, f.versions, f.files, f.extract, pages.count, pages.render]) mock.mockReset();
+    for (const mock of [f.request, f.upload, f.ingestion, f.versions, f.files, f.extract, f.built, pages.count, pages.render]) mock.mockReset();
+    sessionStorage.clear();
     pages.count.mockResolvedValue(2);
     pages.render.mockImplementation(async (_blob: Blob, _dpi: number, onPage: (done: number) => void) => {
         onPage(1);
@@ -279,4 +281,106 @@ it('dit en clair qu’un scan illisible n’entre pas dans la série, et qu’un
     fireEvent.click(screen.getByLabelText(/J’ai vérifié la lisibilité/)); click('Ajouter à la série'); await screen.findByText('2 scans · 4 pages');
     fireEvent.change(screen.getByLabelText('Destination du scan'), { target: { value: 'existing' } });
     await screen.findByText(/n’ont pas pu être assemblés/); expect(f.upload).not.toHaveBeenCalled();
+});
+
+// ---- le lien que le connecteur ouvre quand un scanner est branché, et la détection du scanner
+const LINK_CODE = 'L'.repeat(43);
+const saveLink = (code = LINK_CODE, at = Date.now()) => sessionStorage.setItem(SCANNER_LINK_KEY, JSON.stringify({ code, at }));
+const withDetection = (answer: () => unknown) => f.request.mockImplementation(async (path: string, _body: unknown, method: string = 'GET') => {
+    if (path === '/health') return { protocolVersion: 2, detection: true };
+    if (path === '/profiles') return { items: [profile] };
+    if (path === '/devices') return answer();
+    if (path === '/scans' && method === 'GET') return { items: [] };
+    return ready;
+});
+
+it('le lien ouvert par le connecteur connecte l’écran tout seul, sans rien saisir, et le code ne sert qu’une fois', async () => {
+    saveLink();
+    render(<ScannerCapture {...props()} />);
+    await screen.findByText(/Connecteur local connecté/);
+    expect(f.built).toHaveBeenCalledTimes(1);
+    expect(f.built).toHaveBeenCalledWith('http://127.0.0.1:8765', LINK_CODE);
+    expect(screen.queryByLabelText('Code de jumelage temporaire')).toBeNull();
+    expect(sessionStorage.getItem(SCANNER_LINK_KEY)).toBeNull();
+});
+
+it('un code de lien refusé par le connecteur se voit, et laisse la saisie à la main', async () => {
+    saveLink();
+    f.request.mockImplementation(async (path: string) => {
+        if (path === '/health') throw new Error('Accès refusé : code de jumelage expiré.');
+        return {};
+    });
+    render(<ScannerCapture {...props()} />);
+    expect((await screen.findByRole('alert')).textContent).toContain('code de jumelage expiré');
+    expect(sessionStorage.getItem(SCANNER_LINK_KEY)).toBeNull();
+    expect(screen.queryByText(/Connecteur local connecté/)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Code de jumelage temporaire'), { target: { value: 'N'.repeat(43) } });
+    expect((screen.getByRole('button', { name: 'Connecter', exact: true }) as HTMLButtonElement).disabled).toBe(false);
+});
+
+it('un lien trop ancien n’est pas utilisé : l’écran attend la saisie du code', async () => {
+    saveLink(LINK_CODE, Date.now() - 6 * 60 * 1000);
+    render(<ScannerCapture {...props()} />);
+    await screen.findByLabelText('Code de jumelage temporaire');
+    expect(f.built).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Connecteur local connecté/)).toBeNull();
+    expect(sessionStorage.getItem(SCANNER_LINK_KEY)).toBeNull();
+});
+
+it('sans lien, rien ne se connecte tout seul', async () => {
+    render(<ScannerCapture {...props()} />);
+    await screen.findByLabelText('Code de jumelage temporaire');
+    expect(f.built).not.toHaveBeenCalled();
+});
+
+it('un connecteur qui détecte le scanner : l’écran dit quel scanner est branché', async () => {
+    withDetection(() => ({ status: 'PRESENT', items: [{ name: 'HP ColorLaserJet MFP M282', driver: 'wia' }, { name: 'HP ColorLaserJet MFP M282', driver: 'twain' }], checkedAt: 'x' }));
+    render(<ScannerCapture {...props()} />);
+    await connect();
+    expect((await screen.findByText('HP ColorLaserJet MFP M282')).textContent).toBe('HP ColorLaserJet MFP M282');
+    expect(screen.getByText('Scanner détecté :')).toBeTruthy();
+});
+
+it('aucun scanner branché : l’écran le dit et invite à le brancher, sans bloquer la numérisation', async () => {
+    withDetection(() => ({ status: 'ABSENT', items: [], checkedAt: 'x' }));
+    render(<ScannerCapture {...props()} />);
+    await connect();
+    await screen.findByText(/Aucun scanner détecté\. Branchez-le et allumez-le/);
+    expect((screen.getByRole('button', { name: 'Lancer le scanner', exact: true }) as HTMLButtonElement).disabled).toBe(false);
+});
+
+it('une détection qui échoue le dit sans couper la connexion', async () => {
+    withDetection(() => { throw new Error('Connecteur : SCANNER_DETECTION_FAILED'); });
+    render(<ScannerCapture {...props()} />);
+    await connect();
+    await screen.findByText(/La détection du scanner n’a pas répondu/);
+    expect(screen.getByText(/Connecteur local connecté/)).toBeTruthy();
+});
+
+it('la détection est relue toutes les dix secondes tant que le poste est connecté, et cesse à la déconnexion', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+        let answer: unknown = { status: 'ABSENT', items: [], checkedAt: 'x' };
+        withDetection(() => answer);
+        render(<ScannerCapture {...props()} />);
+        await connect();
+        await screen.findByText(/Aucun scanner détecté/);
+        const reads = () => f.request.mock.calls.filter(call => call[0] === '/devices').length;
+        expect(reads()).toBe(1);
+        answer = { status: 'PRESENT', items: [{ name: 'Canon LiDE 300', driver: 'wia' }], checkedAt: 'y' };
+        await vi.advanceTimersByTimeAsync(10_500);
+        await screen.findByText('Canon LiDE 300');
+        expect(reads()).toBe(2);
+        click('Déconnecter');
+        await vi.advanceTimersByTimeAsync(30_000);
+        expect(reads()).toBe(2);
+        expect(screen.queryByText('Canon LiDE 300')).toBeNull();
+    } finally { vi.useRealTimers(); }
+});
+
+it('un connecteur qui n’annonce pas la détection n’est jamais interrogé sur les appareils', async () => {
+    render(<ScannerCapture {...props()} />);
+    await connect();
+    expect(f.request.mock.calls.some(call => call[0] === '/devices')).toBe(false);
+    expect(screen.queryByText(/Scanner détecté|Aucun scanner détecté|Recherche du scanner/)).toBeNull();
 });

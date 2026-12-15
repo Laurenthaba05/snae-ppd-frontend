@@ -1,0 +1,5 @@
+1	No scanner detected. Plug it in and switch it on: this line updates by itself.
+2	Scanner detection did not respond. You can still start a scan.
+3	Start the connector on this PC. When it sees the scanner plugged in, it opens this page and connects by itself; otherwise, enter its temporary code below. The code stays only in memory on this screen.
+4	Looking for the scanner…
+5	Scanner detected:

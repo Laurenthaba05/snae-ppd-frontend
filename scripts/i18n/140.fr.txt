@@ -1,0 +1,5 @@
+1	Aucun scanner détecté. Branchez-le et allumez-le : cette ligne se met à jour toute seule.
+2	La détection du scanner n’a pas répondu. Vous pouvez tout de même lancer une numérisation.
+3	Lancer le connecteur sur ce PC. Quand il voit le scanner branché, il ouvre cette page et se connecte tout seul ; sinon, saisir ci-dessous son code temporaire. Le code reste uniquement en mémoire dans cet écran.
+4	Recherche du scanner…
+5	Scanner détecté :
