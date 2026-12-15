@@ -7,6 +7,11 @@ import { ApiError } from '../core/http';
 import { useSession } from '../auth/session';
 import { useWorkspace } from './workspace';
 import { LotDocumentDeposit } from './LotCapture';
+import { addProblem } from '../core/scanSeries';
+import { countPages } from './scanPages';
+import { ScanSeriesFiling } from './ScanSeriesFiling';
+import { ScanSeriesList, SeriesFileStatus } from './ScanSeriesList';
+import { useScanSeries } from './useScanSeries';
 import { ArchiveRecordPicker } from './ArchiveRecordPicker';
 import { Busy, ErrorNotice, Field, Notice, useResource } from './components';
 import { navigate } from './navigation';
@@ -39,7 +44,8 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
     const [jobs, setJobs] = useState<ScannerJob[]>([]), [job, setJob] = useState<ScannerJob | null>(null);
     const [uncertain, setUncertain] = useState(false), [pdf, setPdf] = useState<Blob | null>(null), [url, setUrl] = useState('');
     const [reviewed, setReviewed] = useState(false), [target, setTarget] = useState<Target>({ documentId: null, versionId: '' });
-    const [lotMode,setLotMode]=useState(false);
+    const [destination, setDestination] = useState<'new' | 'existing' | 'lot'>('new'), [runStarted, setRunStarted] = useState(false);
+    const series = useScanSeries();
     const [auto, setAuto] = useState(false), [receipt, setReceipt] = useState<Ingestion | null>(null), [extractId, setExtractId] = useState('');
     const [extractionWaiting, setExtractionWaiting] = useState(false);
     const [uploadStarted, setUploadStarted] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState<unknown>(null);
@@ -49,6 +55,10 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
     const active = jobs.some(j => j.state === 'SCANNING') || job?.state === 'SCANNING';
     const canUpload = can(me, 'FILE_INGEST', scope);
     const canExtract = capabilities.extractionEnabled && capabilities.workerEnabled && can(me, 'ACQUISITION_EXTRACT', scope);
+    const sourceFile = series.file.status === 'READY' ? series.file.file : null;
+    // la série est rangée : on ne la modifie plus, on en commence une autre
+    const filed = runStarted || receipt?.status === 'COMPLETED';
+    const locked = uploadStarted || runStarted;
     const versions = useResource(s => target.documentId && records ? records.versions(target.documentId, s) : Promise.resolve([]), String(target.documentId));
 
     useEffect(() => { lifetime.current = new AbortController(); return () => lifetime.current.abort(); }, []);
@@ -65,6 +75,19 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
     };
     const clearSelection = () => { setPdf(null); setJob(null); setReviewed(false); setReceipt(null); setExtractId(''); setExtractionWaiting(false); setUploadStarted(false); setPollError(null); setConfirmDelete(false); };
     const selectProfile = (p: ScannerProfile) => setSettings({ profileId: p.id, source: p.sources[0]!, dpi: p.resolutions.includes(300) ? 300 : p.resolutions[0]!, pageSize: p.pageSizes[0]!, colorMode: p.colorModes[0]! });
+    // le scan vérifié rejoint la série : sa copie reste en mémoire même quand le connecteur l'oublie
+    const keepScan = () => run(async () => {
+        const file = new File([pdf!], 'scan-' + job!.id + '.pdf', { type: 'application/pdf', lastModified: 0 });
+        const problem = addProblem(series.scans, { id: job!.id, bytes: file.size });
+        if (problem) throw new Error(problem);
+        const pages = await countPages(file);
+        series.add({ id: job!.id, file, pages, bytes: file.size, dpi: job!.settings?.dpi ?? settings.dpi });
+        clearSelection(); requestId.current = null; setUncertain(false);
+    });
+    const startOver = () => {
+        series.clear(); clearSelection(); setRunStarted(false); setTarget({ documentId: null, versionId: '' });
+        setAuto(false); requestId.current = null; setUncertain(false);
+    };
     const readJobs = async (c: ScannerClient) => {
         const result = await c.request<{ items: ScannerJob[] }>('/scans', undefined, 'GET', false, lifetime.current.signal);
         if (!lifetime.current.signal.aborted) setJobs(result.items);
@@ -127,7 +150,7 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
     };
 
     return <div className="scanner-capture">
-        <ol className="scanner-steps" aria-label="Étapes de numérisation"><li>Connecter le poste</li><li>Numériser et vérifier</li><li>Déposer et suivre</li></ol>
+        <ol className="scanner-steps" aria-label="Étapes de numérisation"><li>Connecter le poste</li><li>Numériser et vérifier</li><li>Ranger et archiver</li></ol>
         <details className="acq-panel"><summary>Préparer le scanner — à faire une seule fois</summary>
             <ol><li>Brancher l’appareil et installer son pilote, puis NAPS2.</li><li>Créer un profil NAPS2 et tester une page. Déclarer uniquement les sources et résolutions réellement prises en charge dans le connecteur SNAE.</li><li>Lancer le connecteur sur ce PC et saisir ci-dessous son code temporaire. Le code reste uniquement en mémoire dans cet écran.</li></ol>
             <p>Le parc décrit les appareils. Les profils de qualité définissent les exigences de conservation. Le profil local NAPS2 pilote l’appareil.</p>
@@ -144,16 +167,17 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
             <section className="acq-panel"><h2>Scans conservés sur ce poste</h2>
                 <button className="btn secondary" disabled={busy} onClick={() => void run(() => readJobs(client))}>Actualiser les scans du poste</button>
                 {!jobs.length ? <p>Aucun scan temporaire.</p> : <ul className="scanner-jobs">{jobs.map(item => <li key={item.id}><strong>{states[item.state]}</strong><small>{item.createdAt ? new Date(item.createdAt).toLocaleString('fr-FR') : item.id}</small>
-                    <button className="btn small secondary" disabled={busy || item.id === job?.id || uploadStarted && receipt?.status !== 'COMPLETED'} onClick={() => void run(async () => { clearSelection(); requestId.current = null; setUncertain(false); await readJob(client, item.id); })}>Reprendre ce scan</button></li>)}</ul>}
+                    <button className="btn small secondary" disabled={busy || item.id === job?.id || filed || uploadStarted && receipt?.status !== 'COMPLETED'} onClick={() => void run(async () => { clearSelection(); requestId.current = null; setUncertain(false); await readJob(client, item.id); })}>Reprendre ce scan</button></li>)}</ul>}
             </section>
             <section className="acq-panel"><h2>2 · Numériser et vérifier</h2>
-                {!job && <fieldset disabled={busy || uncertain || active}><div className="acq-grid">
+                {!job && <fieldset disabled={busy || uncertain || active || locked}><div className="acq-grid">
                     <Field label="Profil de scanner"><select aria-label="Profil de scanner" value={settings.profileId} onChange={e => selectProfile(profiles.find(p => p.id === e.target.value)!)}>{profiles.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
                     <Field label="Source"><select aria-label="Source" value={settings.source} onChange={e => setSettings(s => ({ ...s, source: e.target.value }))}>{profile?.sources.map(x => <option key={x} value={x}>{sources[x] ?? x}</option>)}</select></Field>
                     <Field label="Résolution"><select aria-label="Résolution" value={settings.dpi} onChange={e => setSettings(s => ({ ...s, dpi: Number(e.target.value) }))}>{profile?.resolutions.map(x => <option key={x} value={x}>{x} ppp</option>)}</select></Field>
                     <Field label="Format de page"><select aria-label="Format de page" value={settings.pageSize} onChange={e => setSettings(s => ({ ...s, pageSize: e.target.value }))}>{profile?.pageSizes.map(x => <option key={x} value={x}>{x.toUpperCase()}</option>)}</select></Field>
                     <Field label="Mode couleur"><select aria-label="Mode couleur" value={settings.colorMode} onChange={e => setSettings(s => ({ ...s, colorMode: e.target.value }))}>{profile?.colorModes.map(x => <option key={x} value={x}>{colors[x] ?? x}</option>)}</select></Field>
-                </div><button className="btn primary" disabled={!profile} onClick={() => void run(launch)}>Lancer le scanner</button></fieldset>}
+                </div><button className="btn primary" disabled={!profile} onClick={() => void run(launch)}>
+                    {series.scans.length ? 'Scanner d’autres pages' : 'Lancer le scanner'}</button></fieldset>}
                 {uncertain && <Notice tone="warning">La réponse au lancement est incertaine. Retrouvez le scan dans la liste du poste ou relisez la même demande.<button className="btn secondary" disabled={busy} onClick={() => void run(launch)}>Relire la demande de scan</button></Notice>}
                 {active && !job && <Notice>Une numérisation est déjà en cours sur le poste. Reprenez-la dans la liste ci-dessus.</Notice>}
                 {job && <><p role="status">{states[job.state]} · <code>{job.id}</code></p>
@@ -161,16 +185,20 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
                     {job.error && <Notice tone="warning">{scannerErrors[job.error] ?? job.error}</Notice>}
                     {job.expiresAt && <p>Copie locale disponible jusqu’à {new Date(job.expiresAt).toLocaleTimeString('fr-FR')}.</p>}
                     <div className="acq-actions"><button className="btn secondary" disabled={busy} onClick={() => void run(async () => { setPollError(null); await readJob(client, job.id); })}>Relire l’état / aperçu</button>
-                        {job.state !== 'SCANNING' && <button className="btn secondary" disabled={busy || uploadStarted && receipt?.status !== 'COMPLETED' && receipt?.status !== 'REJECTED'} onClick={() => { clearSelection(); requestId.current = null; setUncertain(false); }}>Préparer un autre scan</button>}</div>
+                        {job.state !== 'SCANNING' && <button className="btn secondary" disabled={busy || filed || uploadStarted && receipt?.status !== 'COMPLETED' && receipt?.status !== 'REJECTED'} onClick={() => { clearSelection(); requestId.current = null; setUncertain(false); }}>Préparer un autre scan</button>}</div>
                 </>}
                 {!!pollError && <ErrorNotice error={pollError} />}
                 {url && pdf && <><section title="Aperçu du document numérisé" aria-label="Aperçu du document numérisé"><Suspense fallback={<Busy label="Ouverture du lecteur PDF…" />}><PdfPreview blob={pdf} /></Suspense></section><a className="btn secondary" href={url} download={'scan-' + job?.id + '.pdf'}>Télécharger le PDF pour le vérifier</a>
-                    <label className="acq-check"><input type="checkbox" checked={reviewed} disabled={busy || uploadStarted} onChange={e => setReviewed(e.target.checked)} />J’ai vérifié la lisibilité, le nombre et l’ordre des pages.</label></>}
+                    <label className="acq-check"><input type="checkbox" checked={reviewed} disabled={busy || uploadStarted} onChange={e => setReviewed(e.target.checked)} />J’ai vérifié la lisibilité, le nombre et l’ordre des pages.</label>
+                    <button className="btn primary" disabled={busy || !reviewed || uploadStarted}
+                        onClick={() => void keepScan()}>Ajouter à la série</button></>}
             </section>
         </>}
-        {pdf && job && <section className="acq-panel"><h2>3 · Déposer et suivre</h2>
-            <Field label="Destination du scan"><select aria-label="Destination du scan" disabled={busy||uploadStarted} value={lotMode?'lot':'existing'} onChange={e=>setLotMode(e.target.value==='lot')}><option value="existing">Document existant</option><option value="lot">Nouveau document dans un lot validé</option></select></Field>
-            {lotMode?<LotDocumentDeposit key={job.id} source={{blob:pdf,name:'scan-'+job.id+'.pdf',key:'scanner:'+job.id}} ready={reviewed} onStarted={()=>setUploadStarted(true)} onReceipt={(r,d)=>{setReceipt(r);setTarget({documentId:d.documentId,versionId:d.versionId});}}/>:<>
+        {series.scans.length > 0 && <ScanSeriesList scans={series.scans} locked={locked || filed}
+            onMove={series.move} onRemove={series.remove} onClear={startOver} />}
+        {series.scans.length > 0 && <section className="acq-panel"><h2>3 · Ranger et archiver</h2>
+            <Field label="Destination du scan"><select aria-label="Destination du scan" disabled={busy||locked} value={destination} onChange={e=>setDestination(e.target.value as typeof destination)}><option value="new">Nouveau document</option><option value="existing">Document existant</option><option value="lot">Nouveau document dans un lot validé</option></select></Field>
+            {destination==='new'?<ScanSeriesFiling scans={series.scans} file={series.file} capabilities={capabilities} onStarted={()=>setRunStarted(true)} onAnother={startOver}/>:!sourceFile?<SeriesFileStatus file={series.file}/>:destination==='lot'?<LotDocumentDeposit key={series.scans.map(s=>s.id).join('|')} source={{blob:sourceFile,name:sourceFile.name,key:series.key}} ready onStarted={()=>setUploadStarted(true)} onReceipt={(r,d)=>{setReceipt(r);setTarget({documentId:d.documentId,versionId:d.versionId});}}/>:<>
 
             {!scope.institutionId && <Notice tone="warning">Sélectionnez une institution dans l’en-tête pour choisir le document destinataire.</Notice>}
             {!canUpload && <Notice tone="warning">L’habilitation de dépôt de fichiers est nécessaire dans cette institution.</Notice>}
@@ -181,18 +209,19 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
             </fieldset>
             {(!capabilities.extractionEnabled || !capabilities.workerEnabled) ? <Notice>L’extraction automatique est désactivée sur ce serveur. Le dépôt du PDF reste disponible.</Notice> : !canExtract ? <Notice>Votre compte ne possède pas l’habilitation d’extraction dans ce périmètre. Le dépôt du PDF reste disponible.</Notice> : null}
             <p>Le PDF sera ajouté comme pièce jointe. Le dépôt applique les permissions, l’antivirus et les contrôles d’intégrité du serveur.</p>
-            <button className="btn primary" disabled={busy || !reviewed || !target.versionId || !canUpload || !!receipt} onClick={() => void run(async () => {
+            <button className="btn primary" disabled={busy || !sourceFile || !target.versionId || !canUpload || !!receipt} onClick={() => void run(async () => {
                 setUploadStarted(true);
                 let result: Ingestion;
                 try {
-                    result = await records!.uploadContent(target.versionId, new File([pdf], 'scan-' + job.id + '.pdf', { type: 'application/pdf', lastModified: 0 }), 'PIECE_JOINTE', 'scanner:' + job.id + ':' + target.versionId);
+                    result = await records!.uploadContent(
+                        target.versionId, sourceFile, 'PIECE_JOINTE', series.key + ':' + target.versionId);
                 } catch (e) {
                     // A definitive rejection before receiving an ingestion can be corrected; an uncertain write keeps its destination locked.
                     if (e instanceof ApiError && !e.uncertain && [400, 403, 404, 422].includes(e.status)) setUploadStarted(false);
                     throw e;
                 }
                 await acceptReceipt(result);
-            })}>{uploadStarted ? 'Reprendre le même dépôt' : 'Importer ce scan'}</button>
+            })}>{uploadStarted ? 'Reprendre le même dépôt' : series.scans.length > 1 ? 'Importer la série' : 'Importer ce scan'}</button>
             {uploadStarted && !receipt && <Notice>Conservez cette sélection. En cas de réponse perdue, « Reprendre le même dépôt » utilise la même demande et ne crée pas de doublon.</Notice>}
             {receipt && <><p role="status">{depositStates[receipt.status] ?? receipt.status} · reçu <code>{receipt.id}</code></p>
                 <button className="btn secondary" disabled={busy} onClick={() => void run(async () => acceptReceipt(await records!.ingestion(receipt.id)))}>Relire le dépôt</button>
@@ -202,6 +231,7 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
             {extractId && <p role="status">Extraction demandée : <code>{extractId}</code>. Cet identifiant permet de reprendre la relecture dans Acquisition.</p>}
             {extractionWaiting && <Notice>Le dépôt est terminé. Un agent habilité doit valider le fichier depuis la fiche documentaire avant l’extraction. Une fois cette validation faite, relisez le dépôt ou reprenez l’extraction.</Notice>}
         </>}
+        {receipt?.status === 'COMPLETED' && <button className="btn secondary" onClick={startOver}>Scanner une autre série</button>}
         </section>}
         {client && job && job.state !== 'SCANNING' && <details className="acq-panel"><summary>Libérer la copie temporaire du poste</summary>
             <p>Cette suppression concerne uniquement le fichier du connecteur. Vérifiez que vous avez terminé le dépôt ou enregistré une copie si vous souhaitez la conserver.</p>

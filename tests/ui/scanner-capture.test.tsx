@@ -14,6 +14,12 @@ vi.mock('../../src/auth/session', () => ({ useSession: () => ({
 }) }));
 vi.mock('../../src/ui/workspace', () => ({ useWorkspace: () => ({ scope: f.scope }) }));
 vi.mock('../../src/ui/PdfPreview', () => ({ default: () => <p>Lecteur PDF de recette</p> }));
+// le rangement en nouveaux documents a son propre fichier de tests : ici, seul le geste qui y mène compte
+vi.mock('../../src/ui/ScanSeriesFiling', () => ({
+    ScanSeriesFiling: ({ scans }: { scans: unknown[] }) => <p>{'Rangement en nouveaux documents : ' + scans.length}</p>,
+}));
+const pages = vi.hoisted(() => ({ count: vi.fn(), render: vi.fn() }));
+vi.mock('../../src/ui/scanPages', () => ({ countPages: pages.count, renderPages: pages.render }));
 vi.mock('../../src/ui/ArchiveRecordPicker', () => ({ ArchiveRecordPicker: ({ onChange, disabled }: { onChange: (id: string) => void; disabled: boolean }) => <button disabled={disabled} onClick={() => onChange('document-recette')}>Choisir le document de recette</button> }));
 vi.mock('../../src/api/acquisition', async original => {
     const actual = await original<typeof import('../../src/api/acquisition')>();
@@ -34,14 +40,25 @@ async function preview() {
     await connect(); click('Lancer le scanner');
     await screen.findByLabelText(/J’ai vérifié la lisibilité/);
 }
+// le scan vérifié rejoint la série, puis on choisit où la ranger
+async function keep(where: 'existing' | 'lot' = 'existing') {
+    fireEvent.click(screen.getByLabelText(/J’ai vérifié la lisibilité/)); click('Ajouter à la série');
+    await screen.findByText('Votre série de scans');
+    fireEvent.change(screen.getByLabelText('Destination du scan'), { target: { value: where } });
+}
 async function destination() {
+    await keep();
     click('Choisir le document de recette');
     await screen.findByRole('option', { name: 'Version 1 · BROUILLON' });
     fireEvent.change(screen.getByLabelText('Version documentaire'), { target: { value: 'version-recette' } });
-    fireEvent.click(screen.getByLabelText(/J’ai vérifié la lisibilité/));
 }
 beforeEach(() => {
-    for (const mock of [f.request, f.upload, f.ingestion, f.versions, f.files, f.extract]) mock.mockReset();
+    for (const mock of [f.request, f.upload, f.ingestion, f.versions, f.files, f.extract, pages.count, pages.render]) mock.mockReset();
+    pages.count.mockResolvedValue(2);
+    pages.render.mockImplementation(async (_blob: Blob, _dpi: number, onPage: (done: number) => void) => {
+        onPage(1);
+        return [{ jpeg: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), width: 1, height: 1, pointsWide: 10, pointsHigh: 10 }];
+    });
     f.permissions = ['FILE_INGEST', 'ACQUISITION_EXTRACT']; f.scope.institutionId = '00000000-0000-4000-8000-000000000001';
     f.versions.mockResolvedValue([{ id: 'version-recette', number: 1, state: 'BROUILLON', sealed: false }, { id: 'sealed', number: 2, state: 'VALIDEE', sealed: true }]);
     f.upload.mockResolvedValue({ id: 'receipt-recette', status: 'PROCESSING' });
@@ -99,10 +116,11 @@ it('actualise automatiquement un scan en cours et charge son PDF sans annuler la
     const contentRead = f.request.mock.calls.find(c => String(c[0]).endsWith('/content'));
     expect(contentRead).toBeTruthy();
 });
-it('ne dépose pas sans vérification et exclut une version scellée', async () => {
-    render(<ScannerCapture {...props()} />); await preview(); click('Choisir le document de recette');
+it('n’ajoute pas à la série sans vérification et exclut une version scellée', async () => {
+    render(<ScannerCapture {...props()} />); await preview();
+    expect((screen.getByRole('button', { name: 'Ajouter à la série' }) as HTMLButtonElement).disabled).toBe(true);
+    await keep(); click('Choisir le document de recette');
     const sealed = await screen.findByRole('option', { name: /Version 2/ }); expect((sealed as HTMLOptionElement).disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText('Version documentaire'), { target: { value: 'version-recette' } });
     expect((screen.getByRole('button', { name: 'Importer ce scan' }) as HTMLButtonElement).disabled).toBe(true);
     expect(f.upload).not.toHaveBeenCalled();
 });
@@ -162,7 +180,7 @@ it('conserve le PDF lorsque l’institution est choisie après la numérisation'
     expect(screen.getByTitle('Aperçu du document numérisé')).toBeTruthy(); await destination();
 });
 it('n’offre pas de dépôt sans la permission FILE_INGEST', async () => {
-    f.permissions = []; render(<ScannerCapture {...props()} />); await preview();
+    f.permissions = []; render(<ScannerCapture {...props()} />); await preview(); await keep();
     expect(screen.getByText(/L’habilitation de dépôt/)).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Importer ce scan' }) as HTMLButtonElement).disabled).toBe(true);
 });
@@ -172,4 +190,93 @@ it('demande une confirmation locale avant effacement et nettoie le résultat aff
     fireEvent.click(screen.getByLabelText(/Je n’ai plus besoin de la copie/)); click('Effacer la copie temporaire du poste');
     await waitFor(() => expect(screen.queryByTitle('Aperçu du document numérisé')).toBeNull());
     expect(f.request).toHaveBeenCalledWith('/scans/' + id, undefined, 'DELETE');
+});
+
+// ---- la série : plusieurs scans réunis avant d'être rangés ----
+const second = '00000000-0000-4000-8000-000000000013';
+function severalScans() {
+    let launched = 0;
+    f.request.mockImplementation(async (path: string, _body: unknown, method: string = 'GET') => {
+        if (path === '/health') return { protocolVersion: 2 };
+        if (path === '/profiles') return { items: [profile] };
+        if (path === '/scans' && method === 'GET') return { items: [] };
+        if (path === '/scans' && method === 'POST') return { ...ready, id: launched++ === 0 ? id : second };
+        if (path.endsWith('/content')) return new Blob(['%PDF-1.7\nrecette'], { type: 'application/pdf' });
+        return { ...ready, id: path.split('/')[2] };
+    });
+}
+async function twoScans() {
+    severalScans(); render(<ScannerCapture {...props()} />); await connect();
+    click('Lancer le scanner'); await screen.findByLabelText(/J’ai vérifié la lisibilité/); await keep('existing');
+    click('Scanner d’autres pages'); await screen.findByLabelText(/J’ai vérifié la lisibilité/);
+    fireEvent.click(screen.getByLabelText(/J’ai vérifié la lisibilité/)); click('Ajouter à la série');
+    await screen.findByText('2 scans · 4 pages');
+}
+it('réunit les scans dans une série dont chaque scan vient d’être vérifié, et propose d’abord un nouveau document', async () => {
+    severalScans(); render(<ScannerCapture {...props()} />); await connect(); click('Lancer le scanner');
+    await screen.findByLabelText(/J’ai vérifié la lisibilité/);
+    click('Ajouter à la série'.replace('Ajouter', 'Ajouter')); // sans la vérification, rien ne part
+    expect(screen.queryByText('Votre série de scans')).toBeNull();
+    fireEvent.click(screen.getByLabelText(/J’ai vérifié la lisibilité/)); click('Ajouter à la série');
+    await screen.findByText('1 scan · 2 pages');
+    expect(screen.getByText('Scan 1')).toBeTruthy();
+    expect((screen.getByLabelText('Destination du scan') as HTMLSelectElement).value).toBe('new');
+    expect(screen.getByText('Rangement en nouveaux documents : 1')).toBeTruthy();
+    expect(screen.queryByTitle('Aperçu du document numérisé')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Scanner d’autres pages' })).toBeTruthy();
+});
+it('garde l’ordre de la liste sans redessiner les pages, et dépose le fichier assemblé sous la clé de la série', async () => {
+    await twoScans();
+    expect((screen.getByRole('button', { name: 'Monter le scan 1' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Descendre le scan 2' }) as HTMLButtonElement).disabled).toBe(true);
+    click('Descendre le scan 1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Choisir le document de recette' }));
+    await screen.findByRole('option', { name: 'Version 1 · BROUILLON' });
+    fireEvent.change(screen.getByLabelText('Version documentaire'), { target: { value: 'version-recette' } });
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Importer la série' }) as HTMLButtonElement).disabled).toBe(false));
+    expect(pages.render).toHaveBeenCalledTimes(2);
+    click('Importer la série'); await screen.findByText(/Contrôles en cours · reçu/);
+    const [version, sent, role, key] = f.upload.mock.calls[0]!;
+    expect(version).toBe('version-recette'); expect(role).toBe('PIECE_JOINTE');
+    expect((sent as File).name).toMatch(/^serie-[0-9a-f-]{36}\.pdf$/);
+    expect((await (sent as File).text()).startsWith('%PDF-1.4')).toBe(true);
+    expect(key).toMatch(/^scanner:[0-9a-f-]{36}:version-recette$/); expect(key).not.toContain(id);
+    expect((screen.getByRole('button', { name: 'Retirer le scan 1' }) as HTMLButtonElement).disabled).toBe(true);
+});
+it('une fois la série déposée, on en commence une autre : la liste est vidée et le scanner reprend à zéro', async () => {
+    await twoScans();
+    fireEvent.click(await screen.findByRole('button', { name: 'Choisir le document de recette' })); await screen.findByRole('option', { name: 'Version 1 · BROUILLON' });
+    fireEvent.change(screen.getByLabelText('Version documentaire'), { target: { value: 'version-recette' } });
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Importer la série' }) as HTMLButtonElement).disabled).toBe(false));
+    click('Importer la série'); await screen.findByText(/Contrôles en cours · reçu/); click('Relire le dépôt');
+    await screen.findByText(/Dépôt terminé · reçu/);
+    // le bouton est dans un groupe désactivé : c'est le sélecteur qui le dit, pas la propriété du bouton
+    expect(screen.getByRole('button', { name: 'Scanner d’autres pages' }).matches(':disabled')).toBe(true);
+    click('Scanner une autre série');
+    expect(screen.queryByText('Votre série de scans')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Lancer le scanner' }).matches(':disabled')).toBe(false);
+});
+it('retirer un scan ou tout effacer ne touche que la série, et un seul scan reste tel quel au dépôt', async () => {
+    await twoScans();
+    click('Retirer le scan 1'); await screen.findByText('1 scan · 2 pages');
+    expect(screen.queryByRole('button', { name: 'Tout effacer' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Choisir le document de recette' })); await screen.findByRole('option', { name: 'Version 1 · BROUILLON' });
+    fireEvent.change(screen.getByLabelText('Version documentaire'), { target: { value: 'version-recette' } });
+    click('Importer ce scan'); await screen.findByText(/Contrôles en cours · reçu/);
+    expect(f.upload.mock.calls[0]![3]).toBe('scanner:' + second + ':version-recette');
+    expect((f.upload.mock.calls[0]![1] as File).name).toBe('scan-' + second + '.pdf');
+});
+it('dit en clair qu’un scan illisible n’entre pas dans la série, et qu’un assemblage qui échoue ne dépose rien', async () => {
+    pages.count.mockRejectedValueOnce(new Error('Ce scan ne peut pas être lu : le PDF est peut-être endommagé. Refaites-le.'));
+    severalScans(); render(<ScannerCapture {...props()} />); await connect(); click('Lancer le scanner');
+    await screen.findByLabelText(/J’ai vérifié la lisibilité/);
+    fireEvent.click(screen.getByLabelText(/J’ai vérifié la lisibilité/)); click('Ajouter à la série');
+    expect((await screen.findByRole('alert')).textContent).toContain('ne peut pas être lu');
+    expect(screen.queryByText('Votre série de scans')).toBeNull();
+    pages.render.mockRejectedValue(new Error('Mémoire insuffisante'));
+    click('Ajouter à la série'); await screen.findByText('1 scan · 2 pages');
+    click('Scanner d’autres pages'); await screen.findByLabelText(/J’ai vérifié la lisibilité/);
+    fireEvent.click(screen.getByLabelText(/J’ai vérifié la lisibilité/)); click('Ajouter à la série'); await screen.findByText('2 scans · 4 pages');
+    fireEvent.change(screen.getByLabelText('Destination du scan'), { target: { value: 'existing' } });
+    await screen.findByText(/n’ont pas pu être assemblés/); expect(f.upload).not.toHaveBeenCalled();
 });

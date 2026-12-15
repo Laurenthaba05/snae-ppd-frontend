@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { AcquisitionApi } from '../api/acquisition';
 import { useSession } from '../auth/session';
-import { STEP_LABEL, stepsOf, type AddForm, type AddStep } from '../core/addDocument';
+import { blankForm, stepsOf, type AddForm } from '../core/addDocument';
 import { formWithOriginal, type PaperOriginal } from '../core/paperScan';
 import { can, canAnywhere } from '../core/policy';
 import { AddDocumentFields, type PaperFields, type SetField } from './AddDocumentFields';
+import { AddSteps } from './AddSteps';
 import { ErrorNotice, Modal, Notice, useResource } from './components';
 import { FinishDialog } from './FinishDialog';
 import { Icon } from './icons';
@@ -15,11 +16,6 @@ import { useAddDocument, type AddState } from './useAddDocument';
 import { useLeaveWarning } from './useLeaveWarning';
 import { useWorkspace } from './workspace';
 import './AddDocument.css';
-
-const emptyForm = (institutionId: string, departmentId: string): AddForm => ({
-    reference: '', title: '', institutionId, departmentId, classificationNodeId: '', typeDocumentId: '', dossierId: '',
-    confidentiality: 'INTERNE', origin: 'CREE', documentDate: '', description: '',
-});
 
 const PAPER_ORIGIN = 'NUMERISE';
 
@@ -48,7 +44,7 @@ export function AddDocumentDialog({ onClose, onChanged, pollMs, paper, into }: {
         const place = into
             ? { institutionId: into.institutionId, departmentId: into.departmentId ?? scope.departmentId, dossierId: into.dossierId }
             : { institutionId: scope.institutionId, departmentId: scope.departmentId, dossierId: '' };
-        const empty = { ...emptyForm(place.institutionId ?? '', place.departmentId ?? ''), dossierId: place.dossierId,
+        const empty = { ...blankForm(place.institutionId ?? '', place.departmentId ?? ''), dossierId: place.dossierId,
             origin: paper ? PAPER_ORIGIN : 'CREE' };
         return imposed ? formWithOriginal(empty, imposed, '') : empty;
     };
@@ -138,7 +134,7 @@ export function AddDocumentDialog({ onClose, onChanged, pollMs, paper, into }: {
     const workTitle = paper ? 'Numériser un document papier' : 'Ajouter un document';
     return <Modal title={state.finished ? doneTitle : workTitle} onClose={onClose} locked={state.busy} saved wide>
         {added && <p className="add-what"><strong translate="no">{added.reference}</strong> <span translate="no">{added.title}</span></p>}
-        <Steps steps={stepsOf(asked)} state={state} />
+        <AddSteps steps={stepsOf(asked)} state={state} />
         {state.sent !== null && file && <UploadProgressBar sent={state.sent} total={file.size} />}
         {state.halt && <Notice tone="warning">{state.halt.message}</Notice>}
         {!!state.error && <ErrorNotice error={state.error} />}
@@ -158,30 +154,6 @@ export function AddDocumentDialog({ onClose, onChanged, pollMs, paper, into }: {
                 <button type="button" className="btn primary" onClick={() => open(added.id)}>Ouvrir le document</button>}
         </div>
     </Modal>;
-}
-
-function StepMark({ done, failed, active }: { done: boolean; failed: boolean; active: boolean }) {
-    if (done) return <Icon name="check" size={16} />;
-    if (failed) return <Icon name="alert" size={16} />;
-    return active ? <span className="spinner" /> : <span className="add-dot" />;
-}
-
-function Steps({ steps, state }: { steps: AddStep[]; state: AddState }) {
-    const stopped = !state.busy && (state.error != null || state.halt !== null);
-    const failing = stopped ? steps.find(step => !state.done.includes(step)) : undefined;
-    // le lien avec l'original et la lecture du texte peuvent échouer sans rien arrêter
-    const refused = (step: AddStep) => (step === 'LINK' && state.linkProblem != null) || (step === 'TEXT' && state.textProblem != null);
-    return <ol className="add-steps">{steps.map(step => {
-        const done = state.done.includes(step);
-        const active = state.step === step;
-        const failed = failing === step || refused(step);
-        const kind = done ? 'is-done' : failed ? 'is-failed' : active ? 'is-active' : 'is-todo';
-        return <li key={step} className={kind} aria-current={active ? 'step' : undefined}>
-            <StepMark done={done} failed={failed} active={active} />
-            <span>{STEP_LABEL[step]}</span>{' '}
-            <span className="sr-only">{done ? ': terminé' : failed ? ': échec' : active ? ': en cours' : ': à faire'}</span>
-        </li>;
-    })}</ol>;
 }
 
 /** Ce qu'il reste à faire une fois le document ajouté. */

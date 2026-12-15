@@ -1,0 +1,63 @@
+1	%PDF-1.4 %âãÏÓ
+2	3 · Ranger et archiver
+3	a été ajouté.
+4	Ajouter à la série
+5	Ajouter et continuer
+6	Ajoutez d’abord un scan à la série.
+7	Assemblage du document
+8	Assemblage du document en cours…
+9	Aucun document n’a été ajouté.
+10	Aucune page à assembler.
+11	Ce document a été laissé de côté.
+12	Ce document a été laissé de côté. Il est créé sans fichier : ouvrez-le pour en déposer un.
+13	Ce scan est déjà dans la série.
+14	Ce scan ne peut pas être lu : le PDF est peut-être endommagé. Refaites-le.
+15	Chaque document reçoit ce titre suivi de son rang : « Titre (1/3) ».
+16	Choisissez le dossier où ranger ces documents : ils y seront réunis.
+17	Comment ranger ces scans ?
+18	Descendre le scan
+19	document sur
+20	documents sont ajoutés.
+21	documents sur
+22	documents, tous rangés dans le même dossier.
+23	En attente : ce document sera ajouté après le précédent.
+24	Importer la série
+25	La page
+26	La série compte déjà 30 scans. Rangez-la avant d’en ajouter d’autres.
+27	La série dépasse 200 Mio. Rangez-la avant d’en ajouter d’autres.
+28	Le document est ajouté.
+29	Le document est en cours d’assemblage : patientez un instant.
+30	Les
+31	Les documents sont scellés et clos : ils ne se modifient plus.
+32	Les scans n’ont pas pu être assemblés en un seul document. Vous pouvez les ranger un par scan.
+33	Les scans n’ont pas pu être assemblés en un seul fichier. Retirez-en ou refaites-les.
+34	Les scans sont assemblés dans l’ordre de cette liste.
+35	Les scans sont assemblés dans l’ordre de la liste.
+36	Monter le scan
+37	n’a pas de taille valide.
+38	n’est pas une image JPEG.
+39	Nouveau document
+40	ont été ajoutés.
+41	Ouvrir le dossier
+42	Passer ce document
+43	Ranger et archiver
+44	Retirer le scan
+45	Scanner une autre série
+46	Terminer les
+47	Un document par scan
+48	Un seul document de
+49	Une page n’a pas pu être convertie en image.
+50	Votre série de scans
+51	Monter le scan {n}
+52	Descendre le scan {n}
+53	Retirer le scan {n}
+54	{n} page · {n} · {n} ppp
+55	{n} pages · {n} · {n} ppp
+56	Un seul document de {n} page
+57	Un seul document de {n} pages
+58	{n} documents, tous rangés dans le même dossier.
+59	Les {n} documents sont ajoutés.
+60	{n} documents sur {n} ont été ajoutés.
+61	{n} document sur {n} a été ajouté.
+62	Terminer les {n} documents
+63	Scanner d’autres pages

@@ -347,7 +347,7 @@ ui/RoomClosures.tsx	16	0
 ui/RoomOpeningHours.tsx	6	0
 ui/SamplingCampaigns.tsx	79	0
 ui/ScanCodes.tsx	61	0
-ui/ScannerCapture.tsx	57	0
+ui/ScannerCapture.tsx	55	0
 ui/Scanning.tsx	109	0
 ui/ScanProfiles.tsx	44	0
 ui/SealKeyStatus.tsx	13	0

@@ -1,0 +1,28 @@
+/* La série de scans : une liste ordonnée, puis le rangement et le déroulé jusqu'à l'archivage. */
+.series-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.series-head h2 { margin: 0; }
+.series-head span { color: #5b6675; font-size: 14px; }
+.series-hint { margin: 4px 0 12px; color: #5b6675; font-size: 14px; }
+.series-list ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.series-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+    padding: 10px 14px; border: 1px solid #d6dde6; border-radius: 8px; background: #fff; }
+.series-name small { display: block; color: #5b6675; font-size: 13px; margin-top: 2px; }
+.series-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.series-clear { margin-top: 12px; }
+
+.series-modes { border: 1px solid #d6dde6; border-radius: 8px; padding: 10px 14px; margin: 0 0 12px; display: grid; gap: 8px; }
+.series-modes legend { padding: 0 6px; font-weight: 600; }
+.series-modes label { display: flex; align-items: flex-start; gap: 8px; }
+.series-modes input { margin-top: 3px; }
+.series-modes small { display: block; color: #5b6675; }
+.add-fixed-file { margin: 0; }
+.add-fixed-file span { color: #5b6675; }
+
+.series-run { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 10px; }
+.series-run > li { padding: 12px 14px; border: 1px solid #d6dde6; border-radius: 8px; background: #fff; }
+.series-run > li.is-waiting { color: #5b6675; background: #f6f8fa; }
+.series-run h3 { margin: 0 0 6px; font-size: 16px; }
+.series-run h3 small { margin-left: 8px; font-weight: 400; color: #5b6675; }
+.series-run .add-steps { margin: 4px 0; }
+.series-end { display: grid; gap: 10px; margin-top: 12px; }
+.series-end .modal-actions, .series-run .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }

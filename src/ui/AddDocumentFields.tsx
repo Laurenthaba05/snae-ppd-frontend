@@ -43,7 +43,7 @@ export interface PaperFields {
  * « Informations complémentaires ». Le fichier propose le titre, le type pris la dernière fois est repris, la référence suivante
  * est proposée d'elle-même.
  */
-export function AddDocumentFields({ form, set, file, onFile, validate, onValidate, mayValidate, disabled, paper }: {
+export function AddDocumentFields({ form, set, file, onFile, validate, onValidate, mayValidate, disabled, paper, fileSummary }: {
     form: AddForm;
     set: SetField;
     file: File | null;
@@ -55,6 +55,8 @@ export function AddDocumentFields({ form, set, file, onFile, validate, onValidat
     disabled: boolean;
     /** Numériser un document papier : le formulaire gagne l'original papier et la lecture du texte. */
     paper?: PaperFields;
+    /** Le fichier est déjà là (une série de scans) : cette phrase le décrit à la place du champ de choix du fichier. */
+    fileSummary?: string;
 }) {
     const { me, records, classification } = useSession();
     const { scope } = useWorkspace();
@@ -108,11 +110,13 @@ export function AddDocumentFields({ form, set, file, onFile, validate, onValidat
     return <>
         {paper && (paper.mayLink || paper.original) && <PaperOriginalPicker value={paper.original} locked={paper.fixed}
             institutionId={form.institutionId} departmentId={form.departmentId || null} disabled={disabled} onChange={pickOriginal} />}
-        <Field label={paper ? 'Fichier numérisé' : 'Fichier'} wide hint={fileHint}>
-            <input type="file" disabled={disabled} accept={paper ? PAPER_ACCEPT : undefined}
-                onChange={event => chooseFile(event.target.files?.[0] ?? null)} />
-        </Field>
-        {paper && paperFileHint(file) && <p className="span2 page-note" role="note">{paperFileHint(file)}</p>}
+        {fileSummary
+            ? <p className="span2 add-fixed-file"><strong>Fichier numérisé</strong> <span>{fileSummary}</span></p>
+            : <Field label={paper ? 'Fichier numérisé' : 'Fichier'} wide hint={fileHint}>
+                <input type="file" disabled={disabled} accept={paper ? PAPER_ACCEPT : undefined}
+                    onChange={event => chooseFile(event.target.files?.[0] ?? null)} />
+            </Field>}
+        {paper && !fileSummary && paperFileHint(file) && <p className="span2 page-note" role="note">{paperFileHint(file)}</p>}
         <Field label="Titre *" wide><input {...typed('title')} maxLength={500} /></Field>
         <Field label="Type de document *"><div className="input-icon">
             <select {...choose('typeDocumentId')} disabled={disabled || types.loading}>

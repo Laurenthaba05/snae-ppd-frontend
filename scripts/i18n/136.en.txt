@@ -1,0 +1,63 @@
+1	
+2	3 · Place and archive
+3	
+4	Add to the series
+5	Add and continue
+6	First add a scan to the series.
+7	Assembling the document
+8	Assembling the document…
+9	No document was added.
+10	No page to assemble.
+11	This document was set aside.
+12	This document was set aside. It was created without a file: open it to upload one.
+13	This scan is already in the series.
+14	This scan cannot be read: the PDF may be damaged. Scan it again.
+15	Each document gets this title followed by its rank: “Title (1/3)”.
+16	Choose the file where these documents will be placed: they will be kept together there.
+17	How should these scans be placed?
+18	
+19	
+20	
+21	
+22	documents, all placed in the same file.
+23	Waiting: this document will be added after the previous one.
+24	Import the series
+25	
+26	The series already has 30 scans. Place it before adding more.
+27	The series exceeds 200 MiB. Place it before adding more.
+28	The document has been added.
+29	The document is being assembled: please wait a moment.
+30	
+31	The documents are sealed and closed: they can no longer be changed.
+32	The scans could not be assembled into a single document. You can place them one document per scan.
+33	The scans could not be assembled into a single file. Remove some or scan them again.
+34	The scans are assembled in the order of this list.
+35	The scans are assembled in the order of the list.
+36	
+37	
+38	
+39	New document
+40	
+41	Open the file
+42	Skip this document
+43	Place and archive
+44	
+45	Scan another series
+46	
+47	One document per scan
+48	
+49	A page could not be converted to an image.
+50	Your series of scans
+51	Move scan {1} up
+52	Move scan {1} down
+53	Remove scan {1}
+54	{1} page · {2} · {3} dpi
+55	{1} pages · {2} · {3} dpi
+56	A single {1}-page document
+57	A single {1}-page document
+58	{1} documents, all placed in the same file.
+59	All {1} documents have been added.
+60	{1} of {2} documents have been added.
+61	{1} of {2} documents has been added.
+62	Finish the {1} documents
+63	Scan more pages

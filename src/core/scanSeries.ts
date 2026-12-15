@@ -1,0 +1,118 @@
+/**
+ * Une série de scans : plusieurs numérisations que l'on réunit avant de les ranger. Ici les règles, sans écran : l'ordre de la liste,
+ * les limites, la façon de ranger la série (un seul document ou un par scan), les titres et les références des documents.
+ */
+
+/** Ce que la liste retient de chaque scan. */
+export interface SeriesEntry {
+    id: string;
+    pages: number;
+    bytes: number;
+}
+
+/** Au plus 30 scans et 200 Mio en mémoire : au-delà, le navigateur ralentit et l'assemblage devient long. */
+export const MAX_SCANS = 30;
+export const MAX_SERIES_BYTES = 200 * 1024 * 1024;
+
+export function seriesTotals(scans: readonly SeriesEntry[]) {
+    return {
+        scans: scans.length,
+        pages: scans.reduce((sum, scan) => sum + scan.pages, 0),
+        bytes: scans.reduce((sum, scan) => sum + scan.bytes, 0),
+    };
+}
+
+/** Ce qui empêche d'ajouter ce scan à la série, dit en clair ; `null` s'il peut l'être. */
+export function addProblem(scans: readonly SeriesEntry[], added: { id: string; bytes: number }): string | null {
+    if (scans.some(scan => scan.id === added.id)) return 'Ce scan est déjà dans la série.';
+    if (scans.length >= MAX_SCANS) return 'La série compte déjà 30 scans. Rangez-la avant d’en ajouter d’autres.';
+    if (seriesTotals(scans).bytes + added.bytes > MAX_SERIES_BYTES)
+        return 'La série dépasse 200 Mio. Rangez-la avant d’en ajouter d’autres.';
+    return null;
+}
+
+/** Déplace l'élément d'un cran vers le haut (`-1`) ou vers le bas (`1`) ; hors de la liste, rien ne bouge. */
+export function moveEntry<T>(list: readonly T[], index: number, offset: -1 | 1): T[] {
+    const target = index + offset;
+    if (index < 0 || index >= list.length || target < 0 || target >= list.length) return [...list];
+    const next = [...list];
+    [next[index], next[target]] = [next[target]!, next[index]!];
+    return next;
+}
+
+export const removeEntry = <T extends { id: string }>(list: readonly T[], id: string): T[] => list.filter(entry => entry.id !== id);
+
+/** Le nom d'un scan dans la liste : son rang, pas un identifiant. */
+export const scanName = (position: number) => 'Scan ' + position;
+
+/** Comment ranger la série : un seul document de toutes les pages, ou un document par scan. */
+export type FilingMode = 'ONE' | 'EACH';
+
+/** Un document à créer : le rang des scans qui le composent et son titre. */
+export interface PlannedDocument {
+    scans: number[];
+    title: string;
+}
+
+const TITLE_MAX = 500;
+const REFERENCE_MAX = 150;
+
+/** « Contrat (2/3) » : le titre commun, suivi du rang du document ; il reste dans la limite de 500 signes. */
+export function numberedTitle(title: string, position: number, total: number): string {
+    if (total <= 1) return title;
+    const suffix = ' (' + position + '/' + total + ')';
+    return title.slice(0, TITLE_MAX - suffix.length) + suffix;
+}
+
+/** « REF-1-2 » : la référence de base, suivie du rang du document, quand le modèle de codification n'en propose pas. */
+export function numberedReference(base: string, position: number): string {
+    const suffix = '-' + position;
+    return base.slice(0, REFERENCE_MAX - suffix.length) + suffix;
+}
+
+/** Les documents que la série va produire. Une série d'un seul scan donne toujours un seul document. */
+export function documentPlan(mode: FilingMode, count: number, title: string): PlannedDocument[] {
+    const ranks = Array.from({ length: count }, (_, index) => index);
+    if (mode === 'ONE' || count <= 1) return [{ scans: ranks, title }];
+    return ranks.map(rank => ({ scans: [rank], title: numberedTitle(title, rank + 1, count) }));
+}
+
+/**
+ * La clé qui rend un dépôt rejouable sans doublon. Un scan seul garde celle du scan ; une série en prend une à elle,
+ * fixée à sa création : elle ne change pas tant que la série garde la même composition.
+ */
+export function seriesKey(scans: readonly SeriesEntry[], seriesId: string): string {
+    return scans.length === 1 ? 'scanner:' + scans[0]!.id : 'scanner:' + seriesId;
+}
+
+/** Ce qui empêche de ranger la série telle quelle, dit en clair : sans scan, ou un document par scan sans dossier où les réunir. */
+export function filingProblem(input: { count: number; mode: FilingMode; dossierId: string }): string | null {
+    if (input.count < 1) return 'Ajoutez d’abord un scan à la série.';
+    if (input.mode === 'EACH' && input.count > 1 && !input.dossierId)
+        return 'Choisissez le dossier où ranger ces documents : ils y seront réunis.';
+    return null;
+}
+
+export const pagesLabel = (count: number) => count + (count > 1 ? ' pages' : ' page');
+
+/** « 3 scans · 5 pages » : ce que contient la série, dit d'un coup d'œil. */
+export function seriesSummary(scans: readonly SeriesEntry[]): string {
+    const totals = seriesTotals(scans);
+    return totals.scans + (totals.scans > 1 ? ' scans' : ' scan') + ' · ' + pagesLabel(totals.pages);
+}
+
+/** Ce que dit la fin du déroulé : combien de documents sont ajoutés sur ceux qui étaient prévus. */
+export function runOutcome(added: number, planned: number): string {
+    if (added === 0) return 'Aucun document n’a été ajouté.';
+    if (added === planned) return planned === 1 ? 'Le document est ajouté.' : 'Les ' + planned + ' documents sont ajoutés.';
+    return added + (added > 1 ? ' documents sur ' : ' document sur ') + planned + (added > 1 ? ' ont été ajoutés.' : ' a été ajouté.');
+}
+
+/** Le bouton qui scelle et clôt : « Terminer » pour un document, « Terminer les 3 documents » pour plusieurs. */
+export const finishLabel = (count: number) => count > 1 ? 'Terminer les ' + count + ' documents' : 'Terminer';
+
+/** « Un seul document de 5 pages » : le premier choix de rangement, avec le nombre de pages réunies. */
+export const oneDocumentLabel = (pages: number) => 'Un seul document de ' + pagesLabel(pages);
+
+/** « 3 documents, tous rangés dans le même dossier » : le second choix, avec le nombre de documents créés. */
+export const eachDocumentNote = (scans: number) => scans + ' documents, tous rangés dans le même dossier.';

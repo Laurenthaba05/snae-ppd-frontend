@@ -25,6 +25,12 @@ export interface AddForm {
     description: string;
 }
 
+/** Le formulaire d'un document à ajouter, vide : l'institution et le département viennent de l'espace de travail. */
+export const blankForm = (institutionId: string, departmentId: string): AddForm => ({
+    reference: '', title: '', institutionId, departmentId, classificationNodeId: '', typeDocumentId: '', dossierId: '',
+    confidentiality: 'INTERNE', origin: 'CREE', documentDate: '', description: '',
+});
+
 const optionalId = (value: string) => value.trim() ? uuid(value.trim()) : null;
 /** Un choix obligatoire non fait se dit par son nom. */
 const chosen = (value: string, message: string) => {
