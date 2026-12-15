@@ -10,7 +10,7 @@
 .series-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .series-clear { margin-top: 12px; }
 
-.series-modes { border: 1px solid #d6dde6; border-radius: 8px; padding: 10px 14px; margin: 0 0 12px; display: grid; gap: 8px; }
+.series-modes, .acquisition fieldset.series-modes { border: 1px solid #d6dde6; border-radius: 8px; padding: 10px 14px; margin: 0 0 12px; display: grid; gap: 8px; }
 .series-modes legend { padding: 0 6px; font-weight: 600; }
 .series-modes label { display: flex; align-items: flex-start; gap: 8px; }
 .series-modes input { margin-top: 3px; }
@@ -26,3 +26,9 @@
 .series-run .add-steps { margin: 4px 0; }
 .series-end { display: grid; gap: 10px; margin-top: 12px; }
 .series-end .modal-actions, .series-run .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.series-titles, .acquisition fieldset.series-titles { border: 1px solid #d6dde6; border-radius: 8px; padding: 10px 14px; margin: 0; display: grid; gap: 8px; min-width: 0; }
+.series-titles legend { padding: 0 6px; font-weight: 600; }
+.series-titles .series-hint { margin: 0; }
+.series-titles label { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 10px; margin: 0; }
+.series-titles input { width: 100%; min-width: 0; box-sizing: border-box; }
+@media (max-width: 560px) { .series-titles label { grid-template-columns: minmax(0, 1fr); gap: 4px; } }

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    MAX_SCANS, MAX_SERIES_BYTES, addProblem, documentPlan, eachDocumentNote, filingProblem, finishLabel, moveEntry, numberedReference,
-    numberedTitle, oneDocumentLabel, pagesLabel, removeEntry, runOutcome, scanName, seriesKey, seriesSummary, seriesTotals,
+    MAX_SCANS, MAX_SERIES_BYTES, addProblem, commonTitleNeeded, documentPlan, eachDocumentNote, filingProblem, finishLabel, moveEntry, numberedReference,
+    numberedTitle, oneDocumentLabel, pagesLabel, removeEntry, runOutcome, scanName, seriesKey, seriesSummary, seriesTotals, titleHint,
 } from '../.test-build/scanSeries.js';
 
 // La série de scans : l'ordre de la liste, les limites, les deux façons de ranger, les titres et les références.
@@ -44,6 +44,27 @@ test('Un seul document réunit tous les scans ; un document par scan les numéro
         { scans: [0], title: 'Contrat (1/3)' }, { scans: [1], title: 'Contrat (2/3)' }, { scans: [2], title: 'Contrat (3/3)' }]);
     assert.deepEqual(documentPlan('EACH', 1, 'Contrat'), [{ scans: [0], title: 'Contrat' }],
         'un seul scan : un seul document, sans numéro');
+});
+
+test('Un titre écrit pour un scan remplace le titre numéroté ; un champ vide reprend le titre commun', () => {
+    assert.deepEqual(documentPlan('EACH', 3, 'Contrat', ['Annexe financière', '  ', 'Avenant 2']), [
+        { scans: [0], title: 'Annexe financière' }, { scans: [1], title: 'Contrat (2/3)' }, { scans: [2], title: 'Avenant 2' }]);
+    assert.equal(documentPlan('EACH', 2, '', ['x'.repeat(600), 'y'])[0].title.length, 500, 'le titre propre reste dans sa limite');
+    assert.deepEqual(documentPlan('ONE', 3, 'Contrat', ['Annexe', 'B', 'C']), [{ scans: [0, 1, 2], title: 'Contrat' }],
+        'un seul document : les titres propres ne comptent pas');
+});
+
+test('Le titre commun n’est exigé que si un document doit le reprendre', () => {
+    assert.equal(commonTitleNeeded('ONE', 3, ['a', 'b', 'c']), true);
+    assert.equal(commonTitleNeeded('EACH', 1, ['a']), true);
+    assert.equal(commonTitleNeeded('EACH', 3, ['a', 'b', '']), true);
+    assert.equal(commonTitleNeeded('EACH', 3, ['a', 'b']), true, 'un scan sans titre propre : le titre commun sert');
+    assert.equal(commonTitleNeeded('EACH', 3, ['a', ' b ', 'c']), false);
+});
+
+test('Le champ d’un scan montre le titre que le document recevra', () => {
+    assert.equal(titleHint('Contrat', 1, 3), 'Contrat (2/3)');
+    assert.equal(titleHint('  ', 0, 3), 'Titre du document 1');
 });
 
 test('Les titres et les références numérotés restent dans leurs limites', () => {

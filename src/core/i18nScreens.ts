@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 10493 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 10499 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -5953,6 +5953,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Laisser vide si l’étape est finale": "Leave empty if the step is final",
     "Laisser vide si la relation continue": "Leave empty if the relation continues",
     "Laissés en l’état": "Left as they are",
+    "Laissez un champ vide pour reprendre le titre commun suivi de son rang : « Titre (1/3) ».": "Leave a field empty to use the common title followed by its rank: “Title (1/3)”.",
     "Laissez vide : la quantité annoncée est retenue": "Leave empty: the announced quantity is kept",
     "Laissez vide ou 0": "Leave empty or 0",
     "Laissez vide pour effacer le commentaire.": "Leave empty to erase the comment.",
@@ -9611,10 +9612,15 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Titre": "Title",
     "Titre *": "Title *",
     "Titre / nom": "Title / name",
+    "Titre commun": "Common title",
+    "Titre de chaque document": "Title of each document",
     "Titre de l’exposition *": "Exhibition title *",
     "Titre de propriété, attestation du déposant, photographies du constat, convention : chaque document est conservé une fois et référencé ici.": "Title deed, depositor’s attestation, photographs of the report, agreement: each document is kept once and referenced here.",
     "Titre de propriété, clauses de dépôt ou de donation, accords, restrictions : ce qui a été vérifié et ce que l’on en conclut (30 caractères au moins).": "Title deed, deposit or donation clauses, agreements, restrictions: what was verified and what is concluded from it (at least 30 characters).",
     "Titre du document": "Document title",
+    "Titre du document {n}": "Document {1} title",
+    "Titre du scan": "Title of scan",
+    "Titre du scan {n}": "Title of scan {1}",
     "Titre relu": "Reread title",
     "Titre, cote ou référence": "Title, call number or reference",
     "Titre, cote, état…": "Title, call number, state…",

@@ -70,11 +70,28 @@ export function numberedReference(base: string, position: number): string {
     return base.slice(0, REFERENCE_MAX - suffix.length) + suffix;
 }
 
-/** Les documents que la série va produire. Une série d'un seul scan donne toujours un seul document. */
-export function documentPlan(mode: FilingMode, count: number, title: string): PlannedDocument[] {
+/**
+ * Les documents que la série va produire. Une série d'un seul scan donne toujours un seul document.
+ * Un document par scan : le titre écrit pour ce scan (`own`, dans l'ordre des scans) ; à défaut, le titre commun suivi du rang.
+ */
+export function documentPlan(mode: FilingMode, count: number, title: string, own: readonly string[] = []): PlannedDocument[] {
     const ranks = Array.from({ length: count }, (_, index) => index);
     if (mode === 'ONE' || count <= 1) return [{ scans: ranks, title }];
-    return ranks.map(rank => ({ scans: [rank], title: numberedTitle(title, rank + 1, count) }));
+    return ranks.map(rank => {
+        const given = (own[rank] ?? '').trim();
+        return { scans: [rank], title: given ? given.slice(0, TITLE_MAX) : numberedTitle(title, rank + 1, count) };
+    });
+}
+
+/** Le titre commun n'est exigé que si un document au moins doit le reprendre ; si chaque scan a son titre, il devient inutile. */
+export function commonTitleNeeded(mode: FilingMode, count: number, own: readonly string[]): boolean {
+    if (mode === 'ONE' || count <= 1) return true;
+    return Array.from({ length: count }, (_, rank) => (own[rank] ?? '').trim()).some(title => !title);
+}
+
+/** Ce que le champ d'un scan montre tant qu'il est vide : le titre que le document recevra. */
+export function titleHint(common: string, rank: number, count: number): string {
+    return common.trim() ? numberedTitle(common.trim(), rank + 1, count) : 'Titre du document ' + (rank + 1);
 }
 
 /**

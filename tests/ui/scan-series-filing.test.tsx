@@ -56,7 +56,7 @@ const field = (label: RegExp) => screen.getByLabelText(label) as HTMLInputElemen
 const fillOut = async (title = 'Contrat', reference = 'REF-1') => {
     await screen.findByRole('option', { name: 'Acte administratif' });
     fireEvent.change(field(/Cote ou référence/), { target: { value: reference } });
-    fireEvent.change(field(/^Titre/), { target: { value: title } });
+    fireEvent.change(field(/^Titre( \*| commun)$/), { target: { value: title } });
     fireEvent.change(field(/^Type de document/), { target: { value: TYPE } });
 };
 const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Ajouter et continuer' }));
@@ -88,8 +88,11 @@ it('avec plusieurs scans, deux façons de ranger : un seul document de toutes le
     expect(within(modes).getByText('3 documents, tous rangés dans le même dossier.')).toBeTruthy();
     expect(screen.getByText(/3 scans · 6 pages/)).toBeTruthy();
     expect(screen.queryByText(/Titre \(1\/3\)/)).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Titre de chaque document' })).toBeNull();
     fireEvent.click(within(modes).getByLabelText(/Un document par scan/));
-    expect(screen.getByText(/Chaque document reçoit ce titre suivi de son rang/)).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Titre de chaque document' })).toBeTruthy();
+    expect(screen.getByText(/Laissez un champ vide pour reprendre le titre commun/)).toBeTruthy();
+    expect(screen.getAllByLabelText(/^Titre du scan/)).toHaveLength(3);
 });
 
 it('un seul scan : pas de choix de rangement, et le fichier du scan est envoyé tel quel', async () => {
@@ -235,7 +238,7 @@ it('si la création est refusée avant que rien n’existe, on revient corriger 
     expect(screen.getByRole('button', { name: 'Réessayer' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Corriger le formulaire' }));
     expect(view.onReopened).toHaveBeenCalledTimes(1);
-    expect(field(/^Titre/).value).toBe('Marché 2026');
+    expect(field(/^Titre \*$/).value).toBe('Marché 2026');
     expect(field(/Cote ou référence/).value).toBe('MP-7');
     submit();
     await screen.findByText('Le document est ajouté.');
@@ -250,4 +253,48 @@ it('une fois un document créé, on ne revient plus au formulaire : le déroulé
     await screen.findByText('Réseau coupé');
     expect(sentTo('/documents')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Corriger le formulaire' })).toBeNull();
+});
+
+it('un document par scan : chaque scan peut avoir son titre ; un champ vide reprend le titre commun numéroté', async () => {
+    render3();
+    fireEvent.click(screen.getByLabelText(/Un document par scan/));
+    await fillOut('Contrat', 'REF-1');
+    expect(field(/Titre du scan 2/).placeholder).toBe('Contrat (2/3)');
+    fireEvent.change(field(/Titre du scan 1/), { target: { value: 'Annexe financière' } });
+    fireEvent.change(field(/Titre du scan 3/), { target: { value: 'Avenant 2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Choisir le dossier' }));
+    submit();
+    await screen.findByText('Les 3 documents sont ajoutés.');
+    expect(sentTo('/documents').map(call => (call[1] as { title: string }).title)).toEqual(['Annexe financière', 'Contrat (2/3)', 'Avenant 2']);
+});
+
+it('si chaque scan a son titre, le titre commun n’est plus exigé ; s’il en manque un, il l’est', async () => {
+    render3();
+    fireEvent.click(screen.getByLabelText(/Un document par scan/));
+    await fillOut('', 'REF-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Choisir le dossier' }));
+    fireEvent.change(field(/Titre du scan 1/), { target: { value: 'Facture 1' } });
+    fireEvent.change(field(/Titre du scan 2/), { target: { value: 'Facture 2' } });
+    expect(field(/Titre du scan 3/).placeholder).toBe('Titre du document 3');
+    submit();
+    expect((await screen.findByRole('alert')).textContent).toContain('Saisissez le titre du document.');
+    expect(sentTo('/documents')).toHaveLength(0);
+    fireEvent.change(field(/Titre du scan 3/), { target: { value: 'Facture 3' } });
+    submit();
+    await screen.findByText('Les 3 documents sont ajoutés.');
+    expect(sentTo('/documents').map(call => (call[1] as { title: string }).title)).toEqual(['Facture 1', 'Facture 2', 'Facture 3']);
+});
+
+it('le titre écrit pour un scan le suit quand la série change d’ordre, et n’existe plus en un seul document', async () => {
+    const [a, b, c] = three;
+    const props = { file: ready, capabilities, onStarted: vi.fn(), onReopened: vi.fn(), onAnother: vi.fn(), pollMs: 1 };
+    const view = render(<ScanSeriesFiling scans={[a!, b!, c!]} {...props} />);
+    fireEvent.click(screen.getByLabelText(/Un document par scan/));
+    await screen.findByRole('option', { name: 'Acte administratif' });
+    fireEvent.change(field(/Titre du scan 1/), { target: { value: 'Écrit pour A' } });
+    view.rerender(<ScanSeriesFiling scans={[c!, a!, b!]} {...props} />);
+    expect(field(/Titre du scan 1/).value).toBe('');
+    expect(field(/Titre du scan 2/).value).toBe('Écrit pour A');
+    fireEvent.click(screen.getByLabelText(/Un seul document de 6 pages/));
+    expect(screen.queryByLabelText(/Titre du scan/)).toBeNull();
 });

@@ -1,0 +1,6 @@
+1	Laissez un champ vide pour reprendre le titre commun suivi de son rang : « Titre (1/3) ».
+2	Titre de chaque document
+3	Titre du scan
+4	Titre du scan {n}
+5	Titre du document {n}
+6	Titre commun

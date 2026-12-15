@@ -4,13 +4,14 @@ import { useSession } from '../auth/session';
 import { blankForm, documentBody, type AddForm } from '../core/addDocument';
 import { can, canAnywhere } from '../core/policy';
 import {
-    documentPlan, eachDocumentNote, filingProblem, oneDocumentLabel, seriesSummary, seriesTotals, type FilingMode,
+    commonTitleNeeded, documentPlan, eachDocumentNote, filingProblem, oneDocumentLabel, seriesSummary, seriesTotals, type FilingMode,
 } from '../core/scanSeries';
 import type { PaperOriginal } from '../core/paperScan';
 import { AddDocumentFields, type PaperFields, type SetField } from './AddDocumentFields';
 import { ErrorNotice, Notice } from './components';
 import { Icon } from './icons';
 import { ScanSeriesRun, type RunDocument } from './ScanSeriesRun';
+import { ScanSeriesTitles } from './ScanSeriesTitles';
 import type { SeriesFile, SeriesScan } from './useScanSeries';
 import { useWorkspace } from './workspace';
 import './ScanSeries.css';
@@ -41,6 +42,8 @@ export function ScanSeriesFiling({ scans, file, capabilities, onStarted, onReope
     const [original, setOriginal] = useState<PaperOriginal | null>(null);
     const [error, setError] = useState<unknown>(null);
     const [run, setRun] = useState<Run | null>(null);
+    // le titre propre à chaque scan suit le scan (par son identifiant), même si la série change d'ordre
+    const [titles, setTitles] = useState<Record<string, string>>({});
     const set: SetField = (field, value) => setForm(previous => ({ ...previous, [field]: value }));
     const target = { institutionId: form.institutionId || scope.institutionId, departmentId: form.departmentId || scope.departmentId };
     const mayValidate = can(me, 'FILE_VALIDATE_MASTER', target);
@@ -59,15 +62,16 @@ export function ScanSeriesFiling({ scans, file, capabilities, onStarted, onReope
     const assembled = file.status === 'READY' ? file.file : null;
     const waiting = !each && file.status !== 'READY';
     const shown = each ? scans[0]?.file ?? null : assembled;
+    const own = scans.map(item => titles[item.id] ?? '');
     const submit = (event: React.FormEvent) => {
         event.preventDefault();
         setError(null);
         try {
-            documentBody(form);
+            documentBody(commonTitleNeeded(mode, scans.length, own) ? form : { ...form, title: own[0]!.trim() });
             const problem = filingProblem({ count: scans.length, mode, dossierId: form.dossierId });
             if (problem) throw new Error(problem);
             if (waiting || !assembled) throw new Error('Le document est en cours d’assemblage : patientez un instant.');
-            const documents = documentPlan(mode, scans.length, form.title.trim()).map(item => ({
+            const documents = documentPlan(mode, scans.length, form.title.trim(), own).map(item => ({
                 title: item.title, file: item.scans.length > 1 ? assembled : scans[item.scans[0]!]!.file,
             }));
             setRun({ documents, form, validate: validate && mayValidate, text, originalId: original?.id ?? null });
@@ -89,7 +93,6 @@ export function ScanSeriesFiling({ scans, file, capabilities, onStarted, onReope
             <label><input type="radio" name="series-mode" checked={mode === 'EACH'} onChange={() => chooseMode('EACH')} />
                 <span>Un document par scan<small>{eachDocumentNote(scans.length)}</small></span></label>
         </fieldset>}
-        {each && <p className="series-hint">Chaque document reçoit ce titre suivi de son rang : « Titre (1/3) ».</p>}
         {!each && file.status === 'WORKING' && <div className="upload-progress">
             <progress max={file.total} value={file.done} aria-label="Assemblage du document" />
             <p role="status">Assemblage du document en cours…</p>
@@ -100,7 +103,10 @@ export function ScanSeriesFiling({ scans, file, capabilities, onStarted, onReope
         </>}
         <div className="form-grid">
             <AddDocumentFields form={form} set={set} file={shown} onFile={() => undefined} validate={validate} onValidate={setValidate}
-                mayValidate={mayValidate} disabled={false} paper={paper} fileSummary={seriesSummary(scans)} />
+                mayValidate={mayValidate} disabled={false} paper={paper} fileSummary={seriesSummary(scans)}
+                titleLabel={each ? 'Titre commun' : undefined}
+                titleExtra={each && <ScanSeriesTitles scans={scans} common={form.title} titles={titles}
+                    onChange={(id, value) => setTitles(previous => ({ ...previous, [id]: value }))} />} />
         </div>
         {!!error && <ErrorNotice error={error} />}
         <div className="modal-actions">

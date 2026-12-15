@@ -43,7 +43,9 @@ export interface PaperFields {
  * « Informations complémentaires ». Le fichier propose le titre, le type pris la dernière fois est repris, la référence suivante
  * est proposée d'elle-même.
  */
-export function AddDocumentFields({ form, set, file, onFile, validate, onValidate, mayValidate, disabled, paper, fileSummary }: {
+export function AddDocumentFields({
+    form, set, file, onFile, validate, onValidate, mayValidate, disabled, paper, fileSummary, titleLabel, titleExtra,
+}: {
     form: AddForm;
     set: SetField;
     file: File | null;
@@ -57,6 +59,9 @@ export function AddDocumentFields({ form, set, file, onFile, validate, onValidat
     paper?: PaperFields;
     /** Le fichier est déjà là (une série de scans) : cette phrase le décrit à la place du champ de choix du fichier. */
     fileSummary?: string;
+    /** Le titre commun à plusieurs documents : l'intitulé change, et la liste des titres propres s'affiche dessous. */
+    titleLabel?: string;
+    titleExtra?: React.ReactNode;
 }) {
     const { me, records, classification } = useSession();
     const { scope } = useWorkspace();
@@ -132,7 +137,8 @@ export function AddDocumentFields({ form, set, file, onFile, validate, onValidat
                     onChange={event => chooseFile(event.target.files?.[0] ?? null)} />
             </Field>}
         {paper && !fileSummary && paperFileHint(file) && <p className="span2 page-note" role="note">{paperFileHint(file)}</p>}
-        <Field label="Titre *" wide><input {...typed('title')} maxLength={500} /></Field>
+        <Field label={titleLabel ?? 'Titre *'} wide><input {...typed('title')} maxLength={500} /></Field>
+        {titleExtra}
         <Field label="Type de document *"><div className="input-icon">
             <select {...choose('typeDocumentId')} disabled={disabled || types.loading}>
                 <option value="">{types.loading ? 'Chargement…' : 'Choisir un type'}</option>
