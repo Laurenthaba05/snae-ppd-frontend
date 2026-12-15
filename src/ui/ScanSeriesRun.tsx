@@ -38,13 +38,16 @@ interface RunOptions {
  * Une ligne du déroulé : un document, avec ses étapes. Elle ne démarre que lorsque c'est son tour, pour que le document précédent
  * existe déjà quand on demande la référence suivante.
  */
-function RunRow({ document, index, active, options, nextReference, onSettled }: {
+function RunRow({ document, index, active, canEdit, options, nextReference, onSettled, onEdit }: {
     document: RunDocument;
     index: number;
     active: boolean;
+    /** Rien n'est encore créé dans tout le déroulé : on peut revenir corriger le formulaire. */
+    canEdit: boolean;
     options: RunOptions;
     nextReference: (index: number) => Promise<string>;
     onSettled: (index: number, settled: Settled) => void;
+    onEdit: () => void;
 }) {
     const { form, validate, text, originalId, pollMs } = options;
     const add = useAddDocument({ pollMs, onCreated: () => rememberDocumentType(form.typeDocumentId) });
@@ -91,6 +94,8 @@ function RunRow({ document, index, active, options, nextReference, onSettled }: 
             {sending && <button type="button" className="btn secondary" onClick={add.interrupt}>Interrompre l’envoi</button>}
             {stopped && (state.error != null || state.halt?.retry) &&
                 <button type="button" className="btn primary" onClick={add.retry}>Réessayer</button>}
+            {canEdit && (stopped || problem != null) && !state.added &&
+                <button type="button" className="btn secondary" onClick={onEdit}>Corriger le formulaire</button>}
             {(stopped || (problem != null && !state.added)) &&
                 <button type="button" className="btn secondary" onClick={skip}>Passer ce document</button>}
             {!state.busy && state.added &&
@@ -105,10 +110,12 @@ function RunRow({ document, index, active, options, nextReference, onSettled }: 
  * peut les terminer d'un geste (sceller et clore) ou ouvrir le dossier. Une ligne qui s'arrête se réessaie ou se laisse de côté sans
  * bloquer les suivantes.
  */
-export function ScanSeriesRun({ documents, options, onAnother }: {
+export function ScanSeriesRun({ documents, options, onAnother, onEdit }: {
     documents: RunDocument[];
     options: RunOptions;
     onAnother: () => void;
+    /** Revenir au formulaire : proposé tant qu'aucun document n'est créé. */
+    onEdit: () => void;
 }) {
     const { me, codification } = useSession();
     const { scope } = useWorkspace();
@@ -153,6 +160,7 @@ export function ScanSeriesRun({ documents, options, onAnother }: {
     return <>
         <ol className="series-run">{documents.map((document, index) =>
             <RunRow key={index} document={document} index={index} active={index === running || !!settled[index]}
+                canEdit={!settled.some(entry => entry?.added)} onEdit={onEdit}
                 options={options} nextReference={nextReference} onSettled={onSettled} />)}</ol>
         {allSettled && <div className="series-end">
             <Notice>{runOutcome(completed, documents.length)}</Notice>

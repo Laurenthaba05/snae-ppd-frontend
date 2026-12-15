@@ -1,0 +1,2 @@
+1	Ce dossier est rattaché à un département : le document sera rangé dans le même département.
+2	Corriger le formulaire

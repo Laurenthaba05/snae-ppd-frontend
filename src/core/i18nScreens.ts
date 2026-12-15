@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 10491 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 10493 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -2080,6 +2080,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Ce document…": "This document…",
     "Ce dossier a été modifié entre-temps : rechargez-le avant d’agir.": "This file was modified in the meantime: reload it before acting.",
     "Ce dossier est clos : il ne se modifie plus.": "This file is closed: it can no longer be modified.",
+    "Ce dossier est rattaché à un département : le document sera rangé dans le même département.": "This file is attached to a department: the document will be placed in the same department.",
     "Ce dossier est vide": "This file is empty",
     "Ce dossier est vide.": "This file is empty.",
     "Ce dossier ne contient aucun document à éliminer.": "This file contains no document to destroy.",
@@ -3167,6 +3168,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Corriger et contrôler à nouveau si nécessaire": "Correct and check again if necessary",
     "Corriger l’objet autorisé": "Correct the authorized object",
     "Corriger la saisie": "Correct the entry",
+    "Corriger le formulaire": "Correct the form",
     "corriger les fichiers maîtres": "fix the master files",
     "Corrigez le fichier puis choisissez-le de nouveau : un bordereau ne se charge qu’entier.": "Correct the file then choose it again: a schedule is only loaded as a whole.",
     "Cote": "Call number",

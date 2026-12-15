@@ -61,6 +61,8 @@ export function AddDocumentFields({ form, set, file, onFile, validate, onValidat
     const { me, records, classification } = useSession();
     const { scope } = useWorkspace();
     const [creatingType, setCreatingType] = useState(false);
+    // le dossier choisi est rattaché à un département : le document y est rangé aussi (le serveur l'exige)
+    const [followsDossier, setFollowsDossier] = useState(false);
     const proposedTitle = useRef('');
     const types = useResource(signal => records!.documentTypes(signal), 'add-document-types');
     const nodes = useResource<ClassificationNode[]>(
@@ -73,6 +75,19 @@ export function AddDocumentFields({ form, set, file, onFile, validate, onValidat
         defaulted.current = true;
         if (!form.typeDocumentId) set('typeDocumentId', defaultType(types.data, rememberedDocumentType()));
     }, [types.data, form.typeDocumentId, set]);
+    const followDossier = async (id: string) => {
+        try {
+            const dossier = await records!.dossier(id);
+            if (!dossier.departmentId || dossier.departmentId === form.departmentId) return;
+            set('departmentId', dossier.departmentId);
+            setFollowsDossier(true);
+        } catch { /* un dossier illisible ne bloque rien : le serveur dira si le rangement est refusé */ }
+    };
+    const chooseDossier = (id: string | null) => {
+        set('dossierId', id || '');
+        setFollowsDossier(false);
+        if (id) void followDossier(id);
+    };
     const pickOriginal = (original: PaperOriginal | null) => {
         paper!.onOriginal(original);
         if (!original) return;
@@ -133,9 +148,11 @@ export function AddDocumentFields({ form, set, file, onFile, validate, onValidat
         {!scope.institutionId && institution}
         <Field label="Dossier" hint="Optionnel, limité aux dossiers de l’institution choisie.">
             <ArchiveRecordPicker kind="dossiers" institution={form.institutionId} department={form.departmentId || null}
-                value={form.dossierId || null} onChange={value => set('dossierId', value || '')}
+                value={form.dossierId || null} onChange={chooseDossier}
                 disabled={disabled || !form.institutionId} />
         </Field>
+        {followsDossier && <p className="span2 page-note" role="note">
+            Ce dossier est rattaché à un département : le document sera rangé dans le même département.</p>}
         <Field label="Confidentialité">
             <select {...choose('confidentiality')} disabled={disabled}>
                 <option value="PUBLIC">Public</option>

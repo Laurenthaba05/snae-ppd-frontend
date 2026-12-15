@@ -10,7 +10,9 @@ const fixture = vi.hoisted(() => ({
     epoch: 1, me: { user: { institutionId: '97571d20-3f49-497e-a185-dac22208eb3f' } } as unknown, denied: new Set<string>(),
     codification: null as unknown,
     classification: { nodes: vi.fn() },
-    records: { documentTypes: vi.fn(), command: vi.fn(), versions: vi.fn(), uploadContent: vi.fn(), ingestion: vi.fn(), files: vi.fn() },
+    records: {
+        documentTypes: vi.fn(), command: vi.fn(), versions: vi.fn(), uploadContent: vi.fn(), ingestion: vi.fn(), files: vi.fn(), dossier: vi.fn(),
+    },
 }));
 vi.mock('../../src/auth/session', () => ({ useSession: () => fixture }));
 vi.mock('../../src/core/policy', () => ({
@@ -45,9 +47,10 @@ const uid = (kind: number, rank: number) => kind + '0000000-0000-4000-8000-' + S
 const versionOf = (documentId: string) => '2' + documentId.slice(1);
 const fileOf = (documentId: string) => '3' + documentId.slice(1);
 let created = 0;
-const render3 = (scans = three, file: SeriesFile = ready, onStarted = vi.fn(), onAnother = vi.fn()) => ({
-    onStarted, onAnother,
-    ...render(<ScanSeriesFiling scans={scans} file={file} capabilities={capabilities} onStarted={onStarted} onAnother={onAnother} pollMs={1} />),
+const render3 = (scans = three, file: SeriesFile = ready, onStarted = vi.fn(), onAnother = vi.fn(), onReopened = vi.fn()) => ({
+    onStarted, onAnother, onReopened,
+    ...render(<ScanSeriesFiling scans={scans} file={file} capabilities={capabilities} onStarted={onStarted} onReopened={onReopened}
+        onAnother={onAnother} pollMs={1} />),
 });
 const field = (label: RegExp) => screen.getByLabelText(label) as HTMLInputElement;
 const fillOut = async (title = 'Contrat', reference = 'REF-1') => {
@@ -73,6 +76,7 @@ beforeEach(() => {
     fixture.records.uploadContent.mockReset().mockImplementation(async (versionId: string) =>
         ({ id: 'ing-' + versionId, status: 'COMPLETED', fileId: fileOf(versionId), resultCode: null }));
     fixture.records.ingestion.mockReset();
+    fixture.records.dossier.mockReset().mockResolvedValue({ id: DOSSIER, institutionId: INST, departmentId: null });
     fixture.records.files.mockReset().mockImplementation(async (versionId: string) =>
         [{ id: fileOf(versionId), versionId, scanStatus: 'CLEAN', state: 'QUARANTINED', master: false }]);
 });
@@ -206,4 +210,44 @@ it('un assemblage qui a échoué le dit, et propose de ranger un document par sc
     expect((screen.getByRole('button', { name: 'Ajouter et continuer' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByLabelText(/Un document par scan/));
     await waitFor(() => expect((screen.getByRole('button', { name: 'Ajouter et continuer' }) as HTMLButtonElement).disabled).toBe(false));
+});
+
+it('un document par scan dans un dossier d’un département : chaque document part avec le département du dossier', async () => {
+    const DEPARTMENT = '77777777-7777-4777-8777-777777777777';
+    fixture.records.dossier.mockResolvedValue({ id: DOSSIER, institutionId: INST, departmentId: DEPARTMENT });
+    render3();
+    fireEvent.click(screen.getByLabelText(/Un document par scan/));
+    await fillOut();
+    fireEvent.click(screen.getByRole('button', { name: 'Choisir le dossier' }));
+    await screen.findByText(/même département/);
+    submit();
+    await screen.findByText('Les 3 documents sont ajoutés.');
+    expect(sentTo('/documents').map(call => (call[1] as { departmentId: string }).departmentId)).toEqual([DEPARTMENT, DEPARTMENT, DEPARTMENT]);
+});
+
+it('si la création est refusée avant que rien n’existe, on revient corriger le formulaire, qui garde ce qui était saisi', async () => {
+    fixture.records.command.mockRejectedValueOnce(new Error('Le document n’est pas dans le même département que le dossier.'));
+    const view = render3();
+    await fillOut('Marché 2026', 'MP-7');
+    submit();
+    await screen.findByText(/pas dans le même département que le dossier/);
+    expect(view.onStarted).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Réessayer' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Corriger le formulaire' }));
+    expect(view.onReopened).toHaveBeenCalledTimes(1);
+    expect(field(/^Titre/).value).toBe('Marché 2026');
+    expect(field(/Cote ou référence/).value).toBe('MP-7');
+    submit();
+    await screen.findByText('Le document est ajouté.');
+    expect(sentTo('/documents')).toHaveLength(2);
+});
+
+it('une fois un document créé, on ne revient plus au formulaire : le déroulé continue', async () => {
+    fixture.records.uploadContent.mockRejectedValue(new Error('Réseau coupé'));
+    render3();
+    await fillOut();
+    submit();
+    await screen.findByText('Réseau coupé');
+    expect(sentTo('/documents')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Corriger le formulaire' })).toBeNull();
 });

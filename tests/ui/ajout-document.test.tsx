@@ -12,7 +12,9 @@ const fixture = vi.hoisted(() => ({
     epoch: 1, me: { user: { institutionId: '97571d20-3f49-497e-a185-dac22208eb3f' } } as unknown, denied: new Set<string>(),
     codification: null as unknown,
     classification: { nodes: vi.fn() },
-    records: { documentTypes: vi.fn(), command: vi.fn(), versions: vi.fn(), uploadContent: vi.fn(), ingestion: vi.fn(), files: vi.fn() },
+    records: {
+        documentTypes: vi.fn(), command: vi.fn(), versions: vi.fn(), uploadContent: vi.fn(), ingestion: vi.fn(), files: vi.fn(), dossier: vi.fn(),
+    },
 }));
 vi.mock('../../src/auth/session', () => ({ useSession: () => fixture }));
 vi.mock('../../src/core/policy', () => ({
@@ -66,6 +68,7 @@ beforeEach(() => {
     fixture.records.uploadContent.mockReset().mockResolvedValue(stored);
     fixture.records.ingestion.mockReset().mockResolvedValue(stored);
     fixture.records.files.mockReset().mockResolvedValue(scanned('CLEAN'));
+    fixture.records.dossier.mockReset().mockResolvedValue({ id: DOSSIER, institutionId: INST, departmentId: null });
 });
 
 it('le formulaire montre d’abord l’essentiel : le fichier en tête, le reste dans « Informations complémentaires »', async () => {
@@ -218,6 +221,33 @@ it('la rubrique et le dossier choisis partent avec la création', async () => {
     submit(dialog);
     await screen.findByRole('heading', { name: 'Document ajouté' });
     expect(sentTo('/documents')[0]![1]).toMatchObject({ classificationNodeId: NODE, dossierId: DOSSIER, institutionId: INST });
+});
+
+it('un dossier d’un département y range le document : le département du dossier est repris, et dit', async () => {
+    const DEPARTMENT = '77777777-7777-4777-8777-777777777777';
+    fixture.records.dossier.mockResolvedValue({ id: DOSSIER, institutionId: INST, departmentId: DEPARTMENT });
+    renderDialog();
+    const dialog = await dialogOf();
+    await fillOut(dialog);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Choisir le dossier' }));
+    await within(dialog).findByText(/même département/);
+    submit(dialog);
+    await screen.findByRole('heading', { name: 'Document ajouté' });
+    expect(sentTo('/documents')[0]![1]).toMatchObject({ dossierId: DOSSIER, departmentId: DEPARTMENT });
+});
+
+it('un dossier sans département ne change pas celui du formulaire, et un dossier illisible ne bloque rien', async () => {
+    renderDialog();
+    const dialog = await dialogOf();
+    await fillOut(dialog);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Choisir le dossier' }));
+    await waitFor(() => expect(fixture.records.dossier).toHaveBeenCalledWith(DOSSIER));
+    expect(within(dialog).queryByText(/même département/)).toBeNull();
+    fixture.records.dossier.mockRejectedValue(new Error('Dossier illisible'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Choisir le dossier' }));
+    submit(dialog);
+    await screen.findByRole('heading', { name: 'Document ajouté' });
+    expect(sentTo('/documents')[0]![1]).toMatchObject({ dossierId: DOSSIER, departmentId: null });
 });
 
 it('le type pris la dernière fois est repris ; le seul type qui existe est choisi d’office', async () => {

@@ -21,12 +21,14 @@ type Run = { documents: RunDocument[]; form: AddForm; validate: boolean; text: b
  * Ranger la série dans de nouveaux documents : un seul document de toutes les pages, ou un document par scan, tous dans le même dossier.
  * « Ajouter et continuer » crée, envoie, fait contrôler et valide, puis propose de terminer (sceller et clore) sans quitter l'écran.
  */
-export function ScanSeriesFiling({ scans, file, capabilities, onStarted, onAnother, pollMs }: {
+export function ScanSeriesFiling({ scans, file, capabilities, onStarted, onReopened, onAnother, pollMs }: {
     scans: readonly SeriesScan[];
     file: SeriesFile;
     capabilities: Capabilities;
     /** Le rangement commence : la série ne doit plus bouger. */
     onStarted: () => void;
+    /** La personne revient au formulaire parce que rien n'a pu être créé : la série peut de nouveau bouger. */
+    onReopened: () => void;
     onAnother: () => void;
     pollMs?: number;
 }) {
@@ -75,7 +77,7 @@ export function ScanSeriesFiling({ scans, file, capabilities, onStarted, onAnoth
         }
     };
     if (run) {
-        return <ScanSeriesRun documents={run.documents} onAnother={onAnother}
+        return <ScanSeriesRun documents={run.documents} onAnother={onAnother} onEdit={() => { setRun(null); onReopened(); }}
             options={{ form: run.form, validate: run.validate, text: run.text, originalId: run.originalId, pollMs }} />;
     }
     return <form onSubmit={submit}>
