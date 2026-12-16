@@ -436,6 +436,64 @@ export interface SearchResultPage {
     page: number;
     size: number;
 }
+/**
+ * Une ligne où l'expression a été trouvée ; `ligne` est absent d'un texte sans pagination, `ligneFin` est renseigné quand
+ * l'expression passe à la ligne suivante.
+ */
+export interface ContentLine {
+    ligne: number | null;
+    ligneFin: number | null;
+    segments: Array<{ texte: string; trouve: boolean }>;
+}
+/** Une page d'un document où l'expression a été trouvée ; `page` est absent d'un texte que le système ne découpe pas en pages. */
+export interface ContentPassage {
+    page: number | null;
+    fichierId: string;
+    resultatId: string;
+    /** Le texte est validé par une personne ; sinon il vient de la lecture automatique. */
+    verifie: boolean;
+    lignes: ContentLine[];
+    lignesEnPlus: number;
+}
+/** Un rangement : les lieux du plus large au plus fin, puis l'unité (boîte, rayonnage…). */
+export interface PhysicalPlaceLine {
+    chemin: string[];
+    unite: string;
+    typeUnite: string;
+}
+/** Où se trouve le papier d'un document. */
+export interface PhysicalPlace {
+    archiveId: string;
+    cote: string;
+    intitule: string | null;
+    /** DIRECT : reliée au document ; NUMERISATION : numérisée pour le produire ; DOSSIER : contient son dossier (boîte inconnue). */
+    lien: 'DIRECT' | 'NUMERISATION' | 'DOSSIER';
+    etat: 'EN_PLACE' | 'SORTIE' | 'CONSTATE_AILLEURS' | 'INTROUVABLE';
+    habituel: PhysicalPlaceLine;
+    /** Là où le papier est vraiment, quand cela diffère du rangement habituel (sortie, constat ailleurs). */
+    actuel: PhysicalPlaceLine | null;
+    sortiLe: string | null;
+    retourPrevu: string | null;
+    verifieLe: string | null;
+    resultatVerification: string | null;
+}
+export interface ContentHit {
+    documentId: string;
+    titre: string | null;
+    reference: string | null;
+    score: number;
+    pagesTrouvees: number;
+    passages: ContentPassage[];
+    emplacements: PhysicalPlace[];
+    /** Des archives physiques existent pour ce document sans que la personne puisse les lire. */
+    emplacementsMasques: number;
+}
+export interface ContentResultPage {
+    hasMore: boolean;
+    hits: ContentHit[];
+    page: number;
+    size: number;
+}
 /** OK : moteur joignable, index sains et alignés sur la base. DEGRADED : la recherche répond mais un index manque, est incomplet ou mal répliqué. */
 export type SearchHealth = 'OK' | 'DEGRADED' | 'UNAVAILABLE' | 'DISABLED';
 /** `indexed` / `expected` : volumes nationaux, renseignés pour un détenteur de SEARCH_REINDEX seulement. */

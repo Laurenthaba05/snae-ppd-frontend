@@ -1,7 +1,9 @@
 import type { Transport } from '../core/http.js';
 import { query } from '../core/http.js';
 import { criteriaParams, type SearchCriteria } from '../core/searchCriteria.js';
-import type { OcrIndexingPolicy, SearchReindexReport, SearchReindexStatus, SearchResultPage, SearchStatus, SearchTargetType } from '../core/types.js';
+import type {
+    ContentResultPage, OcrIndexingPolicy, SearchReindexReport, SearchReindexStatus, SearchResultPage, SearchStatus, SearchTargetType
+} from '../core/types.js';
 export class SearchApi {
     constructor(readonly transport: Transport) { }
     /**
@@ -14,6 +16,16 @@ export class SearchApi {
         return this.transport.request('/search' + query({ q, type, page, size, keywords: keywords.length ? keywords.join(',') : undefined,
             metadataTerms: metadataTerms.length ? metadataTerms.join(',') : undefined, verifiedOnly: verifiedOnly ? 'true' : undefined,
             ...criteriaParams(criteria) }), { signal });
+    }
+    /**
+     * Cherche une expression dans le texte des documents : pour chacun, les pages, les lignes et l'emplacement du papier.
+     * Une expression entre guillemets se lit telle quelle ; `tolerant` accepte une ou deux lettres d'écart (lecture automatique
+     * imparfaite) ; `verifiedOnly` n'accepte que les textes validés par une personne.
+     */
+    content(q: string, page: number, size: number, signal?: AbortSignal,
+        options: { verifiedOnly?: boolean; tolerant?: boolean; criteria?: SearchCriteria } = {}): Promise<ContentResultPage> {
+        return this.transport.request('/search/content' + query({ q, page, size, verifiedOnly: options.verifiedOnly ? 'true' : undefined,
+            tolerant: options.tolerant ? 'true' : undefined, ...criteriaParams(options.criteria) }), { signal });
     }
     /** État du moteur : joignable, index présents, sains et alignés sur la base. */
     status(signal?: AbortSignal): Promise<SearchStatus> { return this.transport.request('/search/status', { signal }); }
