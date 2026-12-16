@@ -1,0 +1,41 @@
+1	. Il n’arrivera pas dans votre vraie boîte e-mail : lisez le code dans la fenêtre du connecteur.
+2	{n} autres archives physiques existent pour ce document, mais vous n’avez pas le droit de lire leur emplacement.
+3	+ {n} autres lignes sur cette page
+4	+ {n} autres pages dans ce document : précisez la recherche pour les voir.
+5	+ 1 autre ligne sur cette page
+6	+ 1 autre page dans ce document : précisez la recherche pour les voir.
+7	Accepte une ou deux lettres d’écart : « Dialio » trouve « Diallo ». Les expressions entre guillemets restent exactes.
+8	Archive numérisée pour produire ce document
+9	Archive reliée au document
+10	Aucun passage trouvé
+11	Aucune archive physique n’est reliée à ce document : son emplacement n’est pas connu du système.
+12	Ce fichier ne peut pas être affiché : il a peut-être été remplacé par une version plus récente, ou vous n’avez pas le droit de le lire. Ouvrez la notice du document pour voir ses fichiers.
+13	Ce texte vient de la lecture automatique du scan ; aucune personne ne l’a validé.
+14	Code déposé dans le récepteur de courriel de développement pour
+15	Dans le texte des documents
+16	Dossier papier qui contient ce document
+17	Elle n’a pas été retrouvée lors du dernier contrôle.
+18	En ce moment : {n}
+19	Essayez moins de mots, ou cochez « Tolérer les erreurs de lecture ». Seul le texte lu ou validé est cherché.
+20	La boîte exacte n’est pas connue.
+21	La remise du code au serveur n’est pas activée sur ce connecteur. Lisez le code dans sa fenêtre.
+22	Le connecteur n’a pas pu joindre le serveur SNAE. Vérifiez le réseau et son réglage, ou lisez le code dans sa fenêtre.
+23	Le serveur SNAE reçoit trop de demandes de jumelage. Réessayez dans un instant.
+24	Le texte de ce fichier n’est pas découpé en pages : la page et la ligne ne peuvent pas être indiquées.
+25	lignes {n} à {n}
+26	Où est le papier
+27	Ouverture du fichier…
+28	Ouvrir le fichier
+29	Page non repérée
+30	Page trouvée dans le document
+31	Présence vérifiée le {n}
+32	Recherche plein texte sur les documents, les dossiers et les archives physiques, filtrée par vos habilitations et le niveau de confidentialité. « Dans le texte des documents » retrouve un nom ou une expression, avec la page, la ligne et l’emplacement du papier.
+33	Réponse du connecteur invalide.
+34	Retour prévu le {n}
+35	Tapez un nom ou une expression, entre guillemets pour la lire telle quelle, pour la retrouver dans le texte des documents accessibles dans votre périmètre.
+36	Tolérer les erreurs de lecture
+37	Trouvé sur {n} pages
+38	Trouvé sur 1 page
+39	Un code vient d’être demandé. Patientez quelques secondes avant d’en demander un autre.
+40	Une autre archive physique existe pour ce document, mais vous n’avez pas le droit de lire son emplacement.
+41	Voir l’archive physique

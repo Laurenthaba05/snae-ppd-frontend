@@ -1,0 +1,41 @@
+1	. It will not reach your real mailbox: read the code in the connector window.
+2	{1} other physical archives exist for this document, but you are not allowed to read their location.
+3	+ {1} more lines on this page
+4	+ {1} more pages in this document: refine the search to see them.
+5	+ 1 more line on this page
+6	+ 1 more page in this document: refine the search to see it.
+7	Accepts one or two letters of difference: “Dialio” finds “Diallo”. Phrases in quotation marks stay exact.
+8	Archive scanned to produce this document
+9	Archive linked to the document
+10	No passage found
+11	No physical archive is linked to this document: its location is not known to the system.
+12	This file cannot be displayed: it may have been replaced by a newer version, or you may not have the right to read it. Open the document record to see its files.
+13	This text comes from the automatic reading of the scan; no one has validated it.
+14	Code delivered to the development mail receiver for
+15	In the text of documents
+16	Paper file that contains this document
+17	It was not found at the last check.
+18	Right now: {1}
+19	Try fewer words, or tick “Tolerate reading errors”. Only the recognised or validated text is searched.
+20	The exact box is not known.
+21	Delivering the code to the server is not enabled on this connector. Read the code in its window.
+22	The connector could not reach the SNAE server. Check the network and its settings, or read the code in its window.
+23	The SNAE server is receiving too many pairing requests. Try again in a moment.
+24	The text of this file is not split into pages: the page and the line cannot be given.
+25	lines {1} to {2}
+26	Where the paper is
+27	Opening the file…
+28	Open the file
+29	Page not located
+30	Page found in the document
+31	Presence verified on {1}
+32	Full-text search across documents, files and physical archives, filtered by your permissions and the confidentiality level. “In the text of documents” finds a name or a phrase, with the page, the line and the location of the paper.
+33	Invalid connector response.
+34	Return planned on {1}
+35	Type a name or a phrase, in quotation marks to read it exactly as written, to find it in the text of the documents available in your scope.
+36	Tolerate reading errors
+37	Found on {1} pages
+38	Found on 1 page
+39	A code has just been requested. Wait a few seconds before requesting another.
+40	Another physical archive exists for this document, but you are not allowed to read its location.
+41	View the physical archive
