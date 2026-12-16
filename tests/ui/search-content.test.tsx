@@ -184,6 +184,17 @@ it('un fichier remplacé par une version plus récente est dit, sans cul-de-sac'
     expect(navigate).toHaveBeenCalledWith('/app/documents/doc-9f2c');
 });
 
+it('un fichier pas encore validé est dit tel quel, pas confondu avec un fichier remplacé', async () => {
+    fixture.me = reader('SEARCH_READ', 'DIGITIZATION_READ', 'DOCUMENT_READ', 'FILE_CONTENT_DOWNLOAD');
+    fixture.records.files.mockResolvedValue([
+        { id: 'file-1', versionId: 'v2', originalFilename: 'registre.pdf', mediaType: 'application/pdf', size: 10, state: 'QUARANTINED', validatedAt: null }]);
+    render(<SearchPage/>);
+    await find('Diallo');
+    fireEvent.click(within(await screen.findByRole('region', { name: 'Page 2' })).getByRole('button', { name: 'Voir la page' }));
+    expect(await screen.findByText(/Ce fichier n’est pas encore validé/)).toBeTruthy();
+    expect(screen.queryByText(/Ce fichier ne peut pas être affiché/)).toBeNull();
+});
+
 it('sans résultat, l’écran explique quoi essayer', async () => {
     fixture.search.content.mockResolvedValue(page([]));
     render(<SearchPage/>);

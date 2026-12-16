@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 10562 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 10563 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -2103,6 +2103,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Ce fichier a été rejeté par les contrôles de sécurité. Sélectionnez un autre fichier.": "This file was rejected by the security checks. Select another file.",
     "Ce fichier est lu directement depuis le serveur, sans être chargé en mémoire, quand vous l’enregistrez.": "This file is read directly from the server, without being loaded into memory, when you save it.",
     "Ce fichier est plus gros que ce que l’antivirus du serveur accepte d’analyser : il n’a pas été validé. Un administrateur doit relever la limite de l’antivirus (StreamMaxLength dans clamd.conf).": "This file is larger than what the server's antivirus will scan: it was not validated. An administrator must raise the antivirus limit (StreamMaxLength in clamd.conf).",
+    "Ce fichier n’est pas encore validé : il ne peut être ouvert qu’après sa validation. Ouvrez la notice du document pour voir son état.": "This file has not been validated yet: it can only be opened once it is validated. Open the document record to see its status.",
     "Ce fichier n’est pas un classeur Excel (.xlsx) valide.": "This file is not a valid Excel workbook (.xlsx).",
     "Ce fichier ne peut pas être affiché : il a peut-être été remplacé par une version plus récente, ou vous n’avez pas le droit de le lire. Ouvrez la notice du document pour voir ses fichiers.": "This file cannot be displayed: it may have been replaced by a newer version, or you may not have the right to read it. Open the document record to see its files.",
     "Ce fichier ne porte aucune signature électronique.": "This file carries no electronic signature.",
