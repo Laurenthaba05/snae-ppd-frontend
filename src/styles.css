@@ -58,6 +58,30 @@
 .seal-key-facts dd { margin: 2px 0 0; overflow-wrap: anywhere; }
 
 .search-ocr-link { margin-top: 10px; white-space: normal; text-align: left; }
+/* recherche dans le contenu : un document, ses pages et ses lignes, puis où est le papier */
+.content-hits { list-style: none; margin: 0; padding: 0; }
+.content-hit { padding: 18px 24px; border-top: 1px solid var(--line, #d8dfdc); }
+.content-hit:first-child { border-top: 0; }
+.content-passages { display: grid; gap: 10px; margin: 12px 0 0 46px; }
+.content-passage { border-left: 3px solid #b9c6d6; padding: 2px 0 2px 12px; }
+.content-passage header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; }
+.content-passage ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.content-passage li { display: flex; gap: 10px; align-items: baseline; }
+.content-line-no { flex: none; min-width: 72px; color: #5f6f86; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.content-passage mark { background: #ffe58a; padding: 0 2px; border-radius: 2px; }
+.content-places { margin: 14px 0 0 46px; padding: 10px 14px; background: #f4f7fa; border-radius: 8px; }
+.content-places h4 { margin: 0 0 6px; font-size: 13px; color: #33494d; }
+.content-places ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.content-place { display: grid; gap: 3px; justify-items: start; }
+.content-place > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.content-hit > .record-name { max-width: min(100%, 760px); }
+/* une phrase d'information de la zone « où est le papier » garde la taille des autres lignes */
+.content-places .content-note, .content-hit > .content-note { display: block; margin-top: 8px; }
+.content-hit > .content-note { margin-left: 46px; }
+@media (max-width: 720px) {
+    .content-passages, .content-places, .content-hit > .content-note { margin-left: 0; }
+    .content-passage li { flex-direction: column; gap: 0; }
+}
 .ocr-search-context { background: #fff8db; border-left: 3px solid #b78200; padding: 10px 14px; color: #4a3910; }
 .ocr-word-box.search-match rect { fill: #ffd44088; stroke: #996600; stroke-width: 2; }
 .ocr-word-box.search-match.selected rect, .ocr-word-box.search-match:focus rect { fill: #ffd440aa; stroke: #164bae; stroke-width: 3; }
