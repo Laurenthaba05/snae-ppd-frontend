@@ -1,6 +1,7 @@
 import type { Page } from '../core/types';
 import type { Transport } from '../core/http';
 import { uuid } from '../core/validation';
+import { isConnectorAddress } from '../core/scannerLink';
 import type { ImportableRole } from '../core/userImport';
 export type ImportKind = 'INSTITUTIONS'|'DEPARTMENTS'|'DOSSIERS'|'DOCUMENTS'|'ARCHIVES_PHYSIQUES';
 export interface ImportIssue { row:number; field:string; code:string; message:string }
@@ -112,7 +113,7 @@ class ConnectorRefusal extends Error {
  * et l'origine) et aucune réponse ne le contient jamais.
  */
 async function pairingRequest(
-  base: string, path: '/pairing/mail' | '/pairing/request' | '/pairing/open', body: object, signal?: AbortSignal
+  base: string, path: '/pairing/mail' | '/pairing/request' | '/pairing/open' | '/pairing/claim', body: object, signal?: AbortSignal
 ): Promise<unknown> {
   const origin = connectorOrigin(base);
   const controller = new AbortController();
@@ -173,6 +174,23 @@ export async function requestPairingOpen(base: string, signal?: AbortSignal): Pr
   } catch (e) {
     if (e instanceof ConnectorRefusal && e.code === 'CONNECTOR_ACCESS_DENIED') return false;
     throw e;
+  }
+}
+/** Ce que le connecteur répond à une demande de connexion automatique : le code, « pas encore » (aucun scanner détecté) ou « non ». */
+export type PairingClaim = { status: 'CODE'; code: string; address: string | null } | { status: 'WAIT' } | { status: 'OFF' };
+/**
+ * Demande au connecteur le code de jumelage, pour se connecter sans que la personne ait rien à faire. Le connecteur ne le remet que
+ * si la connexion automatique est activée sur ce poste, que cette page est d'une origine qu'il autorise et qu'un scanner est détecté :
+ * sinon `WAIT` (réessayer plus tard) ou `OFF` (désactivée, connecteur plus ancien, origine refusée : inutile de réessayer).
+ */
+export async function claimPairing(base: string, signal?: AbortSignal): Promise<PairingClaim> {
+  try {
+    const answer = await pairingRequest(base, '/pairing/claim', {}, signal) as { code?: unknown; address?: unknown } | null;
+    if (typeof answer?.code !== 'string') return {status: 'OFF'};
+    return {status: 'CODE', code: answer.code, address: isConnectorAddress(answer.address) ? answer.address : null};
+  } catch (e) {
+    if (!(e instanceof ConnectorRefusal)) throw e;
+    return {status: e.code === 'NO_SCANNER_DETECTED' || e.code === 'CLAIM_RATE_LIMITED' ? 'WAIT' : 'OFF'};
   }
 }
 /** Ce que le connecteur voit des scanners branchés : `UNKNOWN` avant le premier contrôle, `ERROR` si le contrôle n'a pas abouti. */

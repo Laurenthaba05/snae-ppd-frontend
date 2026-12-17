@@ -1,0 +1,2 @@
+1	En attente d’un scanner : cet écran se connectera tout seul dès qu’il sera détecté.
+2	Scanner détecté : connexion automatique faite.

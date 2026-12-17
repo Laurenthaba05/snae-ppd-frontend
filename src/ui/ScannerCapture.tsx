@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
-    AcquisitionApi, ScannerClient, requestPairingMail, requestPairingOpen, requestPairingRelay, scannerErrors
+    AcquisitionApi, ScannerClient, claimPairing, requestPairingMail, requestPairingOpen, requestPairingRelay, scannerErrors
 } from '../api/acquisition';
 import type { Capabilities, ScannerDetection, ScannerJob, ScannerProfile, ScannerSettings } from '../api/acquisition';
 import { forgetScannerLink, peekScannerLink } from '../core/scannerLink';
@@ -62,6 +62,9 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
     const [mailed, setMailed] = useState<MailedCode | null>(null), email = me?.user.email?.trim() ?? '';
     // « Connecter ce poste » : `true` quand le connecteur a ouvert la page jumelée, `false` quand il ne sait pas le faire (plus ancien)
     const [opened, setOpened] = useState<boolean | null>(null);
+    // connexion automatique : `waiting` quand le connecteur répond mais ne voit pas de scanner ; `autoOff` quand il ne la propose pas
+    const [waiting, setWaiting] = useState(false), [autoOff, setAutoOff] = useState(false);
+    const [autoConnected, setAutoConnected] = useState(false);
     const lock = useRef(false), lifetime = useRef(new AbortController()), requestId = useRef<string | null>(null);
     const profile = profiles.find(p => p.id === settings.profileId);
     const active = jobs.some(j => j.state === 'SCANNING') || job?.state === 'SCANNING';
@@ -103,6 +106,36 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
         void read();
         return () => { controller.abort(); clearTimeout(timer); };
     }, [client, detecting]);
+    // Tant que l'écran n'est pas connecté, il demande le code au connecteur toutes les 5 secondes : dès qu'un scanner est détecté, le
+    // connecteur le remet et l'écran se connecte tout seul. Un connecteur absent se redemande plus rarement ; un refus arrête les demandes.
+    useEffect(() => {
+        if (client || autoOff) return;
+        const controller = new AbortController();
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const ask = async () => {
+            let delay = 5000;
+            try {
+                const claim = await claimPairing(base.trim(), controller.signal);
+                if (controller.signal.aborted) return;
+                if (claim.status === 'OFF') { setWaiting(false); setAutoOff(true); return; }
+                setWaiting(claim.status === 'WAIT');
+                if (claim.status === 'CODE') {
+                    // un échec de connexion arrête les demandes : il s'affiche, la personne reprend la main avec « Obtenir le code »
+                    await run(async () => {
+                        try {
+                            await connect(claim.code, claim.address ?? base);
+                            setAutoConnected(true);
+                        } catch (failure) { setAutoOff(true); throw failure; }
+                    });
+                }
+            } catch { delay = 30000; setWaiting(false); }
+            if (!controller.signal.aborted) timer = setTimeout(() => void ask(), delay);
+        };
+        timer = setTimeout(() => void ask(), 1500);
+        return () => { controller.abort(); clearTimeout(timer); };
+        // `run` et `connect` changent à chaque affichage : seuls le connecteur visé et l'état connecté relancent les demandes
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [client, base, autoOff]);
     useEffect(() => { if (!uploadStarted) setTarget({ documentId: null, versionId: '' }); }, [scope.institutionId, scope.departmentId]);
     useEffect(() => {
         if (!pdf) { setUrl(''); return; }
@@ -225,6 +258,10 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
             {!client && opened === false && <p className="scanner-mailed" role="status">
                 Ce connecteur ne sait pas ouvrir la page tout seul. Cliquez sur « Obtenir le code » ou lisez le code dans sa fenêtre.
             </p>}
+            {!client && waiting && <p className="scanner-mailed" role="status">
+                En attente d’un scanner : cet écran se connectera tout seul dès qu’il sera détecté.
+            </p>}
+            {client && autoConnected && <p className="scanner-mailed" role="status">Scanner détecté : connexion automatique faite.</p>}
             {!client && <PairingMailNote email={email} mailed={mailed} />}
             {client && detecting && <ScannerDetectionStatus detection={detection} />}
             <p>Le code de jumelage est distinct de votre mot de passe. Les copies temporaires peuvent être retrouvées après reconnexion, pendant 30 minutes.</p>

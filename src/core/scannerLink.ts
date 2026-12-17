@@ -12,6 +12,9 @@ const PREFIX = '#scanner-code=';
 const CODE = /^[A-Za-z0-9_-]{40,100}$/;
 const ADDRESS = /^https?:\/\/127\.0\.0\.1:\d{4,5}$/;
 
+/** L'adresse du connecteur du poste : toujours 127.0.0.1, jamais un autre hôte. */
+export const isConnectorAddress = (value: unknown): value is string => typeof value === 'string' && ADDRESS.test(value);
+
 /** Ce que le connecteur a donné : le code, et son adresse si elle a la forme attendue (sinon l'écran garde l'adresse habituelle). */
 export interface ScannerLink { code: string; address: string | null }
 

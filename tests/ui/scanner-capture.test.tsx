@@ -631,3 +631,48 @@ it('« Connecter ce poste » dit pourquoi le connecteur n’a pas ouvert la page
         unmount();
     }
 });
+
+// Connexion automatique : l'écran redemande le code au connecteur ; il ne le remet que si un scanner est détecté.
+const claimAnswer = (answer: { code: string; address?: string } | { error: string }, status = 'error' in answer ? 409 : 200) => {
+    const fetcher = vi.fn(async () => ({ ok: status === 200, status, json: async () => answer }));
+    vi.stubGlobal('fetch', fetcher);
+    return fetcher;
+};
+
+it('dès que le connecteur détecte un scanner, l’écran déjà ouvert se connecte tout seul, sans code ni nouvel onglet', async () => {
+    f.request.mockImplementation(async (path: string) => path === '/health' ? { protocolVersion: 2, detection: true }
+        : path === '/profiles' ? { items: [{ id: 'bureau', name: 'Bureau', sources: ['FLATBED'], resolutions: [300], pageSizes: ['A4'], colorModes: ['COLOR'] }] }
+            : { items: [] });
+    const fetcher = claimAnswer({ code: LINK_CODE, address: 'http://127.0.0.1:8766' });
+    render(<ScannerCapture {...props()} />);
+    expect(await screen.findByText(/Connecteur local connecté/)).toBeTruthy();
+    expect(screen.getByText('Scanner détecté : connexion automatique faite.')).toBeTruthy();
+    expect(f.built).toHaveBeenCalledWith('http://127.0.0.1:8766', LINK_CODE);
+    expect(fetcher.mock.calls.map(call => (call as unknown as [string])[0])).toEqual(['http://127.0.0.1:8765/pairing/claim']);
+    expect(sessionStorage.length).toBe(0);
+});
+
+it('sans scanner détecté, l’écran attend et le dit ; il ne se connecte pas', async () => {
+    claimAnswer({ error: 'NO_SCANNER_DETECTED' });
+    render(<ScannerCapture {...props()} />);
+    expect(await screen.findByText(/En attente d’un scanner/)).toBeTruthy();
+    expect(f.built).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Connecteur local connecté/)).toBeNull();
+});
+
+it('un connecteur qui ne propose pas la connexion automatique (désactivée, ancien) n’affiche rien et n’est plus redemandé', async () => {
+    const fetcher = claimAnswer({ error: 'CONNECTOR_ACCESS_DENIED' }, 403);
+    render(<ScannerCapture {...props()} />);
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText(/En attente d’un scanner/)).toBeNull();
+    expect(f.built).not.toHaveBeenCalled();
+});
+
+it('un code remis mais refusé à la connexion se voit, et les demandes s’arrêtent', async () => {
+    f.request.mockImplementation(async () => { throw new Error('Code de jumelage expiré ou incorrect.'); });
+    const fetcher = claimAnswer({ code: LINK_CODE });
+    render(<ScannerCapture {...props()} />);
+    expect((await screen.findByRole('alert')).textContent).toContain('Code de jumelage expiré');
+    expect(screen.queryByText(/Connecteur local connecté/)).toBeNull();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+});

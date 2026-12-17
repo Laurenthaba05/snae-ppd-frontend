@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 10731 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 10733 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -4376,6 +4376,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "En attente : ce document sera ajouté après le précédent.": "Waiting: this document will be added after the previous one.",
     "En attente d’activation du courrier": "Waiting for mail to be activated",
     "En attente d’un examen juridique et de provenance, par une autre personne que celle qui a proposé la sortie.": "Pending a legal and provenance examination, by someone other than the person who proposed the withdrawal.",
+    "En attente d’un scanner : cet écran se connectera tout seul dès qu’il sera détecté.": "Waiting for a scanner: this screen will connect by itself as soon as one is detected.",
     "En attente d’une prise en charge": "Waiting for someone to take it",
     "En attente dans le dossier": "Waiting in the folder",
     "En attente de confirmation": "Waiting for confirmation",
@@ -9334,6 +9335,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Scanner": "Scanner",
     "Scanner d’autres pages": "Scan more pages",
     "Scanner détecté :": "Scanner detected:",
+    "Scanner détecté : connexion automatique faite.": "Scanner detected: automatic connection done.",
     "Scanner non disponible": "Scanner not available",
     "Scanner ou saisir un code (SNAE:E:…)": "Scan or enter a code (SNAE:E:…)",
     "Scanner une autre série": "Scan another series",
