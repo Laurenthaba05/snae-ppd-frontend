@@ -1,6 +1,7 @@
 import { encodeCode128 } from './code128.js';
 import { encodeQr } from './qrcode.js';
 import { buildCode, type CodeKind } from './scanCodes.js';
+import { SEPARATOR_CODE } from './documentSplit.js';
 
 /** Feuilles imprimables (A4) portant les codes : feuilles séparatrices d'éléments et feuilles de lot. */
 export interface SheetSpec {
@@ -57,13 +58,35 @@ export function sheetHtml(sheet: SheetSpec): string {
 <p class="instruction">${escapeHtml(label.instruction)}</p></section>`;
 }
 
-/** Document HTML complet (une feuille A4 par élément) prêt à imprimer. */
-export function sheetsDocument(title: string, sheets: SheetSpec[]): string {
-    return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>
-@page{size:A4;margin:14mm}*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,Arial,sans-serif;color:#000}
+const SHEET_STYLE = `@page{size:A4;margin:14mm}*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,Arial,sans-serif;color:#000}
 .sheet{page-break-after:always;break-after:page;min-height:260mm;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4mm}
 .sheet:last-child{page-break-after:auto;break-after:auto}.heading{margin:6mm 0 0;font-size:11pt;letter-spacing:.12em;font-weight:700}
 h1{margin:0;font-size:22pt;line-height:1.2}.detail{margin:0;font-size:11pt}.qr{margin-top:8mm}.code{margin:0;font:600 10pt Consolas,monospace;letter-spacing:.03em}
-.linear{margin-top:6mm}.instruction{margin-top:auto;font-size:10pt;max-width:150mm}svg{display:block}
+.linear{margin-top:6mm}.instruction{margin-top:auto;font-size:10pt;max-width:150mm}svg{display:block}`;
+
+const SEPARATOR_INSTRUCTION = 'Glissez cette feuille entre deux documents de la pile, puis numérisez toute la pile d’un seul passage. '
+    + 'Imprimez-en autant que de séparations, ou photocopiez-la. SNAE la reconnaît, la retire et propose un document par paquet de pages.';
+
+/** Document HTML complet (une feuille A4 par élément) prêt à imprimer. */
+export function sheetsDocument(title: string, sheets: SheetSpec[]): string {
+    return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>
+${SHEET_STYLE}
 </style></head><body>${sheets.map(sheetHtml).join('\n')}</body></html>`;
+}
+
+/**
+ * La feuille séparatrice de documents : la même pour tous, elle ne désigne rien. Glissée entre deux documents d'une pile, elle dit
+ * à SNAE où l'un finit et où l'autre commence ; elle n'est pas gardée. Le code est écrit en QR et en Code 128 : le lecteur en trouve un.
+ */
+export function documentSeparatorDocument(): string {
+    const title = 'Feuille séparatrice de documents';
+    return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>
+${SHEET_STYLE}
+</style></head><body><section class="sheet">
+<p class="heading">FEUILLE SÉPARATRICE — NOUVEAU DOCUMENT</p>
+<h1>${escapeHtml('Un nouveau document commence après cette feuille')}</h1>
+<p class="detail">${escapeHtml('Cette feuille n’est pas conservée.')}</p>
+<div class="qr">${qrSvg(SEPARATOR_CODE, 1.5)}</div><p class="code">${escapeHtml(SEPARATOR_CODE)}</p>
+<div class="linear">${code128Svg(SEPARATOR_CODE, 0.5, 18)}</div><p class="code">${escapeHtml(SEPARATOR_CODE)}</p>
+<p class="instruction">${escapeHtml(SEPARATOR_INSTRUCTION)}</p></section></body></html>`;
 }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     MAX_SCANS, MAX_SERIES_BYTES, addProblem, commonTitleNeeded, documentPlan, eachDocumentNote, filingProblem, finishLabel, moveEntry, numberedReference,
-    numberedTitle, oneDocumentLabel, pagesLabel, removeEntry, runOutcome, scanName, seriesKey, seriesSummary, seriesTotals, titleHint,
+    numberedTitle, oneDocumentLabel, pagesLabel, removeEntry, replaceEntry, runOutcome, scanName, seriesKey, seriesSummary, seriesTotals, splitRoom, splitSizeProblem, titleHint,
 } from '../.test-build/scanSeries.js';
 
 // La série de scans : l'ordre de la liste, les limites, les deux façons de ranger, les titres et les références.
@@ -99,4 +99,26 @@ test('Les phrases de rangement et de fin accordent les mots avec les nombres', (
     assert.equal(runOutcome(0, 3), 'Aucun document n’a été ajouté.');
     assert.equal(finishLabel(1), 'Terminer');
     assert.equal(finishLabel(3), 'Terminer les 3 documents');
+});
+
+test('Un scan remplacé par les documents de son découpage garde sa place dans la liste ; un scan inconnu ne change rien', () => {
+    const list = [scan('a'), scan('b'), scan('c')];
+    assert.deepEqual(replaceEntry(list, 'b', [scan('b1'), scan('b2'), scan('b3')]).map(entry => entry.id), ['a', 'b1', 'b2', 'b3', 'c']);
+    assert.deepEqual(replaceEntry(list, 'a', [scan('a1')]).map(entry => entry.id), ['a1', 'b', 'c']);
+    assert.deepEqual(replaceEntry(list, 'z', [scan('z1')]).map(entry => entry.id), ['a', 'b', 'c']);
+    assert.deepEqual(list.map(entry => entry.id), ['a', 'b', 'c'], 'la liste d’origine ne bouge pas');
+});
+
+test('Le découpage ne fait pas dépasser la limite de mémoire de la série', () => {
+    const list = [scan('a', 3, 100 * 1024 * 1024), scan('b', 2, 50 * 1024 * 1024)];
+    assert.equal(splitSizeProblem(list, 'a', [60 * 1024 * 1024, 60 * 1024 * 1024]), null, 'le scan remplacé ne compte plus');
+    assert.match(splitSizeProblem(list, 'a', [100 * 1024 * 1024, 60 * 1024 * 1024]), /dépasser 200 Mio/);
+});
+
+test('La série peut recevoir autant de documents qu’il reste de place sur trente scans, à la place du scan découpé', () => {
+    const list = Array.from({ length: 10 }, (_, index) => scan('s' + index));
+    assert.equal(splitRoom(list, 's3'), 21);
+    assert.equal(splitRoom(list, 'inconnu'), 20, 'un scan inconnu ne libère rien');
+    assert.equal(splitRoom([scan('a')], 'a'), 30);
+    assert.equal(splitRoom(Array.from({ length: 40 }, (_, index) => scan('t' + index)), 't0'), 0);
 });

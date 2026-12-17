@@ -133,3 +133,21 @@ export const oneDocumentLabel = (pages: number) => 'Un seul document de ' + page
 
 /** « 3 documents, tous rangés dans le même dossier » : le second choix, avec le nombre de documents créés. */
 export const eachDocumentNote = (scans: number) => scans + ' documents, tous rangés dans le même dossier.';
+
+/** Remplace un scan par ceux qui en sont issus (le découpage), à la même place dans la liste ; un scan inconnu ne change rien. */
+export function replaceEntry<T extends { id: string }>(list: readonly T[], id: string, parts: readonly T[]): T[] {
+    const at = list.findIndex(entry => entry.id === id);
+    return at < 0 ? [...list] : [...list.slice(0, at), ...parts, ...list.slice(at + 1)];
+}
+
+/** Combien de documents la série peut recevoir à la place de ce scan (au plus 30 scans en tout). */
+export function splitRoom(scans: readonly SeriesEntry[], id: string): number {
+    return Math.max(0, MAX_SCANS - scans.filter(scan => scan.id !== id).length);
+}
+
+/** Ce qui empêche de remplacer ce scan par ces documents : la série dépasserait la limite de mémoire. `null` si le découpage tient. */
+export function splitSizeProblem(scans: readonly SeriesEntry[], id: string, partBytes: readonly number[]): string | null {
+    const others = seriesTotals(scans.filter(scan => scan.id !== id)).bytes;
+    return others + partBytes.reduce((sum, bytes) => sum + bytes, 0) > MAX_SERIES_BYTES
+        ? 'Les documents découpés feraient dépasser 200 Mio à la série. Rangez d’abord une partie de la série.' : null;
+}
