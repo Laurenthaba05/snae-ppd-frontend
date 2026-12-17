@@ -1,0 +1,84 @@
+1	· dossier «
+2	{n} ({n}) · reçu par {n}
+3	À trier
+4	à trier · au plus
+5	Au-delà, la source se met en pause et vous prévient : un envoi massif est vérifié avant d’être lu.
+6	Aucun fichier dans cet état.
+7	Aucun nouveau fichier : le dossier est vide, ou les fichiers sont encore en cours d’écriture.
+8	Ce contenu avait déjà été reçu : il n’est pas gardé une seconde fois.
+9	Ce dossier n’existe pas encore sur le serveur : il sera créé à la prochaine lecture.
+10	Ce format de fichier n’est pas accepté par l’institution.
+11	Cette section exige l’habilitation de trier les fichiers reçus ou de gérer les sources de dépôt.
+12	Choisi à l’archivage
+13	Choisie à l’archivage
+14	Choisissez une institution dans le périmètre de travail : les fichiers reçus sont ceux d’une institution.
+15	Court, en majuscules, chiffres et tirets. Il ne change plus ensuite.
+16	Déclarer la source
+17	Déclarer une source de dépôt
+18	Déclarez le dossier partagé d’un scanner : le serveur y lira les fichiers et vous les proposera.
+19	Déjà pris en charge
+20	déjà reçu
+21	Déjà reçu
+22	déjà reçus
+23	Déposés par vos scanners : archivez-les ou écartez-les.
+24	Dernière lecture
+25	Donnez un nom à la source.
+26	Dossiers surveillés
+27	Écarter le fichier
+28	En attente dans le dossier
+29	Essayer
+30	Essayer la source
+31	État des fichiers reçus
+32	Facultatif : la rubrique où ranger les documents de cette source.
+33	Facultatif : proposé à la personne qui archive, qui peut en choisir un autre.
+34	fichier reçu
+35	Fichiers par heure, au plus
+36	fichiers reçus
+37	Fichiers reçus
+38	Fichiers reçus à trier
+39	L’analyse antivirus est indisponible : les fichiers attendent dans le dossier.
+40	L’analyse antivirus y a trouvé un programme malveillant.
+41	La source est en pause : reprenez-la pour lancer une lecture.
+42	laissé pour plus tard
+43	laissés pour plus tard
+44	Le code compte de 2 à 30 caractères : majuscules, chiffres et tirets.
+45	Le contenu ne correspond pas à son extension (un faux PDF, par exemple).
+46	Le document est créé, mais le fichier reçu n’a pas pu lui être rattaché. Il reste dans la liste à trier.
+47	Le fichier est trop volumineux.
+48	Le fichier n’est pas admissible.
+49	Le fichier n’est pas détruit : il reste conservé dans la zone de réception, mais il ne sera plus proposé au tri.
+50	Le fichier reçu devient un document : complétez la fiche, il sera archivé sous votre nom.
+51	Le fichier reçu est archivé : il ne figure plus dans la liste à trier.
+52	Le nom du fichier n’est pas admissible (caractères interdits ou invisibles).
+53	Le nombre de fichiers par heure va de 1 à 10 000.
+54	Le scanner doit déposer ses fichiers dans ce dossier du serveur :
+55	Le scanner ou le service qui dépose : « Scanner du courrier, étage 2 ».
+56	Le serveur lit chaque dossier à intervalles réguliers, sans jamais supprimer un fichier : ceux qu’il a pris vont dans « traites », ceux qu’il a refusés dans « refuses » avec une note qui dit pourquoi.
+57	Le serveur manque de place : les fichiers attendent dans le dossier.
+58	Les fichiers déposés par les scanners apparaîtront ici dès que le serveur les aura lus.
+59	Les fichiers déposés par les scanners et les photocopieurs : triez-les, archivez-les ou écartez-les.
+60	Mettre en pause
+61	Mettre en pause la source
+62	Mettre la source en pause
+63	Par exemple : mauvais dossier, page blanche, hors du périmètre de l’institution.
+64	Par exemple : scanner en maintenance, dossier à vérifier.
+65	par heure
+66	Plan de classement proposé
+67	Plus rien n’est lu dans ce dossier tant que la source est en pause. Les fichiers qui s’y trouvent restent en place.
+68	Pourquoi ? *
+69	Pourquoi l’écarter ? *
+70	Réessayer le rattachement
+71	Refusés
+72	Reprendre la source
+73	Rien à trier
+74	Sections du dépôt automatique
+75	source mise en pause (trop de fichiers en une heure)
+76	Sources de dépôt
+77	Trier les fichiers déposés par les scanners et les photocopieurs : les archiver ou les écarter.
+78	Type proposé
+79	Un dossier partagé que le serveur surveille
+80	Un fichier n’a pas pu être lu : il sera repris à la lecture suivante.
+81	Un fichier n’a pas pu être rangé correctement : il sera repris.
+82	Un sous-dossier de la racine du dépôt : minuscules, chiffres et tirets.
+83	Voir ce que le serveur trouve dans le dossier
+84	Voir tous les fichiers reçus

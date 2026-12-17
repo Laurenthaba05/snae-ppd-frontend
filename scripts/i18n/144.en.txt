@@ -1,0 +1,84 @@
+1	· folder «
+2	{1} ({2}) · received by {3}
+3	To sort
+4	to sort · at most
+5	Beyond this, the source is paused and you are notified: a mass delivery is checked before it is read.
+6	No file in this state.
+7	No new file: the folder is empty, or the files are still being written.
+8	This content had already been received: it is not kept a second time.
+9	This folder does not exist on the server yet: it will be created at the next read.
+10	This file format is not accepted by the institution.
+11	This section requires the permission to sort received files or to manage deposit sources.
+12	Chosen when archiving
+13	Chosen when archiving
+14	Choose an institution in the work scope: received files belong to an institution.
+15	Short, in capital letters, digits and hyphens. It cannot be changed afterwards.
+16	Declare the source
+17	Declare a deposit source
+18	Declare a scanner's shared folder: the server will read the files and offer them to you.
+19	Already taken in charge
+20	already received
+21	Already received
+22	already received
+23	Dropped off by your scanners: archive them or set them aside.
+24	Last read
+25	Give the source a name.
+26	Watched folders
+27	Set the file aside
+28	Waiting in the folder
+29	Try
+30	Try the source
+31	State of the received files
+32	Optional: the heading where the documents of this source are filed.
+33	Optional: offered to the person who archives, who can choose another.
+34	received file
+35	Files per hour, at most
+36	received files
+37	Received files
+38	Received files to sort
+39	The antivirus scan is unavailable: the files are waiting in the folder.
+40	The antivirus scan found malicious software in it.
+41	The source is paused: resume it to start a read.
+42	left for later
+43	left for later
+44	The code is 2 to 30 characters long: capital letters, digits and hyphens.
+45	The content does not match its extension (a fake PDF, for example).
+46	The document was created, but the received file could not be attached to it. It stays in the list to sort.
+47	The file is too large.
+48	The file is not admissible.
+49	The file is not destroyed: it stays kept in the reception area, but it will no longer be offered for sorting.
+50	The received file becomes a document: complete the record, it will be archived under your name.
+51	The received file is archived: it no longer appears in the list to sort.
+52	The file name is not admissible (forbidden or invisible characters).
+53	The number of files per hour ranges from 1 to 10,000.
+54	The scanner must drop its files in this folder on the server:
+55	The scanner or the department that drops off: “Mail scanner, 2nd floor”.
+56	The server reads each folder at regular intervals and never deletes a file: those it has taken go to “traites”, those it has refused go to “refuses” with a note saying why.
+57	The server is out of space: the files are waiting in the folder.
+58	The files dropped off by the scanners will appear here as soon as the server has read them.
+59	The files dropped off by the scanners and the photocopiers: sort them, archive them or set them aside.
+60	Pause
+61	Pause the source
+62	Pause the source
+63	For example: wrong folder, blank page, outside the institution's scope.
+64	For example: scanner under maintenance, folder to check.
+65	per hour
+66	Proposed classification plan
+67	Nothing is read in this folder while the source is paused. The files in it stay where they are.
+68	Why? *
+69	Why set it aside? *
+70	Retry the attachment
+71	Refused
+72	Resume the source
+73	Nothing to sort
+74	Deposit sections
+75	source paused (too many files in one hour)
+76	Deposit sources
+77	Sort the files dropped off by the scanners and the photocopiers: archive them or set them aside.
+78	Proposed type
+79	A shared folder that the server watches
+80	A file could not be read: it will be picked up again at the next read.
+81	A file could not be stored properly: it will be picked up again.
+82	A subfolder of the deposit root: lowercase letters, digits and hyphens.
+83	See what the server finds in the folder
+84	See all the received files
