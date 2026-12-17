@@ -261,7 +261,7 @@ export function ScannerCapture({ api, capabilities }: { api: AcquisitionApi; cap
             </section>
         </>}
         {series.scans.length > 0 && <ScanSeriesList scans={series.scans} locked={locked || filed}
-            onMove={series.move} onRemove={series.remove} onClear={startOver} />}
+            onMove={series.move} onRemove={series.remove} onSplit={series.replace} onClear={startOver} />}
         {series.scans.length > 0 && <section className="acq-panel"><h2>3 · Ranger et archiver</h2>
             <Field label="Destination du scan"><select aria-label="Destination du scan" disabled={busy||locked} value={destination} onChange={e=>setDestination(e.target.value as typeof destination)}><option value="new">Nouveau document</option><option value="existing">Document existant</option><option value="lot">Nouveau document dans un lot validé</option></select></Field>
             {destination==='new'?<ScanSeriesFiling scans={series.scans} file={series.file} capabilities={capabilities} onStarted={()=>setRunStarted(true)} onReopened={()=>setRunStarted(false)} onAnother={startOver}/>:!sourceFile?<SeriesFileStatus file={series.file}/>:destination==='lot'?<LotDocumentDeposit key={series.scans.map(s=>s.id).join('|')} source={{blob:sourceFile,name:sourceFile.name,key:series.key}} ready onStarted={()=>setUploadStarted(true)} onReceipt={(r,d)=>{setReceipt(r);setTarget({documentId:d.documentId,versionId:d.versionId});}}/>:<>

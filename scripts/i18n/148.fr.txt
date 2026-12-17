@@ -1,0 +1,46 @@
+1	Analyse des pages
+2	Analyse des pages en cours…
+3	Aucun code-barres n’a été reconnu dans ce scan.
+4	Aucune feuille séparatrice SNAE n’a été reconnue dans ce scan.
+5	Aucune page blanche n’a été reconnue dans ce scan.
+6	Aucune page n’est gardée.
+7	Avec ces réglages, il n’y a qu’un seul document : il n’y a rien à découper.
+8	Ce scan compte plus de {n} pages : refaites-le en plusieurs scans plus courts.
+9	Cette feuille n’est pas conservée.
+10	Code lu sur la page : {n}
+11	Comment reconnaître un nouveau document ?
+12	Début d’un document
+13	Découpage du scan
+14	Découpage en cours…
+15	Découper
+16	Découper en {n} documents
+17	Découper le scan {n} en documents
+18	Découper le scan en documents
+19	Dites à quoi SNAE reconnaît le début d’un nouveau document dans la pile. Vous relisez la proposition page par page avant de découper : rien n’est créé tant que vous n’avez pas rangé les documents.
+20	Feuille séparatrice de documents
+21	Feuille séparatrice SNAE
+22	Glissez cette feuille entre deux documents de la pile, puis numérisez toute la pile d’un seul passage.
+23	Imprimer la feuille séparatrice
+24	Imprimez-en autant que de séparations, ou photocopiez-la. SNAE la reconnaît, la retire et propose un document par paquet de pages.
+25	Imprimez-la, glissez-la dans la pile : elle n’est pas gardée.
+26	Issu d’un découpage
+27	L’un ou l’autre
+28	La même feuille sert pour tous les documents : imprimez-en plusieurs ou photocopiez-la.
+29	La page blanche n’est pas gardée.
+30	La page qui porte le code est gardée, elle ouvre le document.
+31	La série ne peut recevoir que {n} documents ici : corrigez la proposition ou rangez d’abord une partie de la série.
+32	Le navigateur ne permet pas d’analyser les pages.
+33	Le scan n’a pas toutes les pages du découpage : il a peut-être changé.
+34	Les documents découpés feraient dépasser 200 Mio à la série. Rangez d’abord une partie de la série.
+35	Les pages du scan
+36	Non gardée
+37	Page blanche
+38	Page du document
+39	Plus de la moitié des pages sont blanches : en recto-verso, les versos vides coupent la pile. Préférez la feuille séparatrice SNAE.
+40	Rôle de la page {n}
+41	Séparateur (non gardée)
+42	Un code-barres sur la première page de chaque document
+43	Un nouveau document commence après cette feuille
+44	Une feuille séparatrice SNAE entre deux documents
+45	Une page blanche entre deux documents
+46	Une page blanche ou une feuille séparatrice coupe la pile.

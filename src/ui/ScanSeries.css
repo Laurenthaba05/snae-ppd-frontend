@@ -3,8 +3,8 @@
 .series-head h2 { margin: 0; }
 .series-head span { color: #5b6675; font-size: 14px; }
 .series-hint { margin: 4px 0 12px; color: #5b6675; font-size: 14px; }
-.series-list ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.series-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+.series-list > ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.series-list > ol > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
     padding: 10px 14px; border: 1px solid #d6dde6; border-radius: 8px; background: #fff; }
 .series-name small { display: block; color: #5b6675; font-size: 13px; margin-top: 2px; }
 .series-actions { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -37,3 +37,23 @@
     .series-titles label { grid-template-columns: minmax(0, 1fr); gap: 4px; }
     .series-titles .series-file { grid-column: 1; margin-top: 0; }
 }
+
+/* Découper un scan en documents : la méthode, puis les pages avec le document auquel chacune est rangée. */
+.split-modes, .acquisition fieldset.split-modes { border: 1px solid #d6dde6; border-radius: 8px; padding: 10px 14px; margin: 0 0 12px; display: grid; gap: 8px; }
+.split-modes legend { padding: 0 6px; font-weight: 600; }
+.split-modes label { display: flex; align-items: flex-start; gap: 8px; }
+.split-modes input { margin-top: 3px; }
+.split-modes small { display: block; color: #5b6675; }
+.split-print { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+.split-print span { color: #5b6675; font-size: 14px; }
+.split-title { margin: 12px 0 4px; font-size: 16px; }
+.split-documents { margin: 4px 0 8px; padding-left: 22px; }
+.split-pages { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 10px; }
+.split-pages li { display: grid; gap: 4px; align-content: start; padding: 8px; border: 1px solid #d6dde6; border-radius: 8px; background: #fff; }
+.split-pages li.is-start { border-color: #16553f; box-shadow: inset 4px 0 0 #16553f; }
+.split-pages li.is-separator, .split-pages li.is-removed { background: #f6f8fa; color: #5b6675; }
+.split-pages li.is-separator img, .split-pages li.is-removed img { opacity: .45; }
+.split-pages img { display: block; width: 100%; height: auto; border: 1px solid #e3e8ee; }
+.split-pages select { width: 100%; min-width: 0; font-size: 13px; }
+.split-owner { font-size: 13.5px; }
+.split-code { color: #5b6675; font-size: 12.5px; overflow-wrap: anywhere; }

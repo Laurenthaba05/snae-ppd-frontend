@@ -95,6 +95,16 @@ it('avec plusieurs scans, deux façons de ranger : un seul document de toutes le
     expect(screen.getAllByLabelText(/^Titre du scan/)).toHaveLength(3);
 });
 
+it('des scans issus d’un découpage se rangent d’office un document par scan, sans empêcher de changer d’avis', async () => {
+    const parts = [{ ...scan('a', 1), split: true }, { ...scan('b', 2), split: true }, { ...scan('c', 3), split: true }];
+    render3(parts);
+    const modes = screen.getByRole('group', { name: 'Comment ranger ces scans ?' });
+    await waitFor(() => expect((within(modes).getByLabelText(/Un document par scan/) as HTMLInputElement).checked).toBe(true));
+    expect((within(modes).getByLabelText(/Un seul document de 6 pages/) as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(within(modes).getByLabelText(/Un seul document de 6 pages/));
+    expect((within(modes).getByLabelText(/Un seul document de 6 pages/) as HTMLInputElement).checked).toBe(true);
+});
+
 it('un seul scan : pas de choix de rangement, et le fichier du scan est envoyé tel quel', async () => {
     render3([scan('a', 1)], { status: 'READY', file: scan('a', 1).file });
     expect(screen.queryByRole('group', { name: 'Comment ranger ces scans ?' })).toBeNull();

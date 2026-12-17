@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { assemblePdf, type PageImage } from '../core/pdfAssemble';
-import { moveEntry, removeEntry, seriesKey, seriesTotals } from '../core/scanSeries';
+import { moveEntry, removeEntry, replaceEntry, seriesKey, seriesTotals } from '../core/scanSeries';
 import { renderPages } from './scanPages';
 
 /** Un scan gardé dans la série : le PDF du connecteur, copié en mémoire (le connecteur n'en garde que quelques-uns, 30 minutes). */
@@ -12,6 +12,8 @@ export interface SeriesScan {
     bytes: number;
     /** La résolution du scan : les pages sont redessinées à cette résolution quand on les assemble. */
     dpi: number;
+    /** Ce scan est un document issu du découpage d'un scan plus grand : la série se range alors un document par scan. */
+    split?: boolean;
 }
 
 /** Le fichier à ranger : celui du scan seul, ou les scans assemblés dans l'ordre de la liste. */
@@ -72,6 +74,11 @@ export function useScanSeries() {
         key: seriesKey(scans, seriesId.current),
         add: (scan: SeriesScan) => setScans(previous => [...previous, scan]),
         remove: (id: string) => { drawn.current.delete(id); setScans(previous => removeEntry(previous, id)); },
+        /** Le scan est remplacé, à sa place, par les documents issus de son découpage. */
+        replace: (id: string, parts: SeriesScan[]) => {
+            drawn.current.delete(id);
+            setScans(previous => replaceEntry(previous, id, parts));
+        },
         move: (index: number, offset: -1 | 1) => setScans(previous => moveEntry(previous, index, offset)),
         /** Une nouvelle série : la liste est vidée et son identifiant change. */
         clear: () => { drawn.current.clear(); seriesId.current = crypto.randomUUID(); setScans([]); setAssembly(null); },

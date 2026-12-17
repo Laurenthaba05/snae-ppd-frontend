@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { Capabilities } from '../api/acquisition';
 import { useSession } from '../auth/session';
 import { blankForm, documentBody, type AddForm } from '../core/addDocument';
@@ -55,6 +55,9 @@ export function ScanSeriesFiling({ scans, file, capabilities, onStarted, onReope
     const target = { institutionId: form.institutionId || scope.institutionId, departmentId: form.departmentId || scope.departmentId };
     const mayValidate = can(me, 'FILE_VALIDATE_MASTER', target);
     const several = scans.length > 1;
+    // des documents issus d'un découpage se rangent un par un : le choix se pose dès qu'il y en a
+    const split = scans.some(item => item.split);
+    useEffect(() => { if (split) { setMode('EACH'); setOriginal(null); } }, [split]);
     const each = several && mode === 'EACH';
     const paper: PaperFields = {
         original, onOriginal: setOriginal, fixed: false, text, onText: setText,
