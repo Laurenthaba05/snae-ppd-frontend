@@ -7,7 +7,7 @@ export const modulePermissions: Record<string, { codes: string[]; national?: boo
   acquisition:{codes:['FILE_INGEST','ACQUISITION_IMPORT_PREVIEW','ACQUISITION_EXTRACT','ACQUISITION_REVIEW'],anyScope:true},
   documents: {codes:['DOCUMENT_READ']}, dossiers:{codes:['DOSSIER_READ']},
   fonds:{codes:['ARCHIVAL_DESCRIPTION_READ']}, classement:{codes:['CLASSIFICATION_READ']},
-  metadonnees:{codes:['METADATA_SCHEMA_MANAGE']}, vocabulaires:{codes:['VOCABULARY_MANAGE']}, codification:{codes:['CODIFICATION_MANAGE']}, gec:{codes:['GEC_READ','GEC_MANAGE']},
+  metadonnees:{codes:['METADATA_SCHEMA_MANAGE']}, vocabulaires:{codes:['VOCABULARY_MANAGE']}, codification:{codes:['CODIFICATION_MANAGE']}, gec:{codes:['GEC_READ','GEC_MANAGE']}, 'depot-auto':{codes:['DEPOT_AUTO_SORT','DEPOT_AUTO_MANAGE']},
   'tableau-de-bord':{codes:['DOCUMENT_READ','DOSSIER_READ','RETENTION_REVIEW','HERITAGE_READ'],anyScope:true}, 'tableau-national':{codes:['DASHBOARD_NATIONAL_READ'],national:true},
   versements:{codes:['ARCHIVAL_INTAKE_READ'], national:true},
   recherche:{codes:['SEARCH_READ'], anyScope:true},
@@ -39,7 +39,7 @@ export function moduleVisible(me: Me|null, route: string, scope: ScopeTarget, de
 /** Ordre métier commun au menu et aux raccourcis. Les routes et leurs droits restent inchangés. */
 export const navGroups = [
   {id:'workspace', label:'Mon activité', icon:'home', routes:['recherche','taches','notifications']},
-  {id:'collect', label:'Collecte & traitement', icon:'scanner', routes:['acquisition','scanners','versements','gec','numerisation','ocr','controle','traitement']},
+  {id:'collect', label:'Collecte & traitement', icon:'scanner', routes:['acquisition','scanners','versements','depot-auto','gec','numerisation','ocr','controle','traitement']},
   {id:'records', label:'Archives & classement', icon:'folder', routes:['documents','dossiers','fonds','classement']},
   {id:'access', label:'Consultation & diffusion', icon:'eye', routes:['espace-lecteurs','consultations','communications','salle-lecture','portail']},
   {id:'preserve', label:'Conservation & patrimoine', icon:'shield', routes:['archives-physiques','conservation','patrimoine','restauration','sort-final','gel-legal','eliminations']},
@@ -88,7 +88,7 @@ export function shortMenuOf<T extends NavigationItem>(items: readonly T[]) {
 /** Icône de chaque entrée du menu latéral (clé = route). */
 export const navIcons: Record<string,string> = {
   institutions:'building', departments:'users', users:'user', groups:'userCheck', roles:'shield', permissions:'key', governance:'scale',
-  versements:'inbox', acquisition:'download', documents:'document', dossiers:'folder', classement:'tree', metadonnees:'tag', vocabulaires:'tag', codification:'tag', gec:'inbox', 'tableau-de-bord':'chart', 'tableau-national':'chart', fonds:'landmark',
+  versements:'inbox', acquisition:'download', documents:'document', dossiers:'folder', classement:'tree', metadonnees:'tag', vocabulaires:'tag', codification:'tag', gec:'inbox', 'depot-auto':'scanner', 'tableau-de-bord':'chart', 'tableau-national':'chart', fonds:'landmark',
   'espace-lecteurs':'eye', recherche:'search', consultations:'eye', communications:'send', droits:'scale', portail:'users', 'salle-lecture':'book',
   numerisation:'scanner', ocr:'ocr', taches:'inbox', controle:'checkCircle', 'circuits-validation':'userCheck',
   conservation:'box', 'sort-final':'hourglass', 'gel-legal':'snow', eliminations:'trash', 'archives-physiques':'archive',
