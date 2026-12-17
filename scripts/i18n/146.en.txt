@@ -1,0 +1,4 @@
+1	{1} documents already filed in this series are similar to it (the closest: {2} %).
+2	The text is compared with the expressions of the plan and with the documents already filed. The classification stays unchanged until you validate it.
+3	For example:
+4	One document already filed in this series is similar to it (similarity: {1} %).

@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 10674 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 10678 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -339,6 +339,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "{n} document{n} à lire": "{1} document{2} to read",
     "{n} documents acceptés, {n} refusé.": "{1} documents accepted, {2} refused.",
     "{n} documents acceptés, {n} refusés.": "{1} documents accepted, {2} refused.",
+    "{n} documents déjà rangés dans cette rubrique lui ressemblent (le plus proche : {n} %).": "{1} documents already filed in this series are similar to it (the closest: {2} %).",
     "{n} documents détruits, chacun avec son certificat de destruction.": "{1} documents destroyed, each with its destruction certificate.",
     "{n} documents détruits.": "{1} documents destroyed.",
     "{n} documents et {n} dossier": "{1} documents and {2} file",
@@ -6558,6 +6559,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Le texte avec la position de chaque mot (ALTO)": "The text with the position of each word (ALTO)",
     "Le texte de ce document n’a pas encore été lu.": "The text of this document has not been read yet.",
     "Le texte de ce fichier n’est pas découpé en pages : la page et la ligne ne peuvent pas être indiquées.": "The text of this file is not split into pages: the page and the line cannot be given.",
+    "Le texte est comparé aux expressions du plan et aux documents déjà rangés. Le classement reste inchangé jusqu’à votre validation.": "The text is compared with the expressions of the plan and with the documents already filed. The classification stays unchanged until you validate it.",
     "Le texte est comparé aux rubriques et aux expressions du plan. Le classement reste inchangé jusqu’à votre validation.": "The text is compared with the headings and the expressions of the scheme. The classification stays unchanged until you validate.",
     "Le texte lu a changé : ouvrez la fiche pour revoir la proposition.": "The text read has changed: open the record to review the proposal.",
     "Le texte lu correspond au type actuel du document.": "The text that was read matches the document's current type.",
@@ -7880,6 +7882,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Par cote ou description. Ne sont proposées que les archives éliminables : ni dehors, ni patrimoniales, ni essentielles, ni sous gel.": "By call number or description. Only archives that can be eliminated are offered: not out, not heritage, not essential, not under hold.",
     "Par courriel": "By e-mail",
     "par des personnes distinctes.": "by distinct people.",
+    "Par exemple :": "For example:",
     "Par exemple : année, mois, date exacte ou approximative.": "For example: year, month, exact or approximate date.",
     "Par exemple : broyage, incinération.": "For example: shredding, incineration.",
     "Par exemple : mauvais dossier, page blanche, hors du périmètre de l’institution.": "For example: wrong folder, blank page, outside the institution's scope.",
@@ -10035,6 +10038,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Un dépôt terminé doit encore être validé dans la liste des fichiers avant de pouvoir être consulté ou téléchargé.": "A finished upload must still be validated in the file list before it can be viewed or downloaded.",
     "un document": "a document",
     "Un document compte {n} zones occultées au plus.": "A document has {1} redacted areas at most.",
+    "Un document déjà rangé dans cette rubrique lui ressemble (ressemblance : {n} %).": "One document already filed in this series is similar to it (similarity: {1} %).",
     "Un document essentiel exige son motif.": "An essential document requires its reason.",
     "Un document essentiel ne peut pas être éliminé tant que cette mention n’est pas retirée, avec son motif.": "An essential document cannot be eliminated until this mention is removed, with its reason.",
     "Un document est créé pour chaque unité d’archives qui porte des objets": "A document is created for each archival unit that carries objects",

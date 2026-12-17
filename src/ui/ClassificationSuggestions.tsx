@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useSession } from '../auth/session';
+import { hasMatchedTerms, similarExamples, similarSentence } from '../core/classificationSimilar';
 import { Busy, ErrorNotice, Field, Modal, Notice, useResource } from './components';
 
 export function ClassificationSuggestionsPanel({ kind, id, canAccept, onChanged }: { kind: 'documents' | 'dossiers'; id: string; canAccept: boolean; onChanged: () => void }) {
@@ -27,7 +28,10 @@ export function ClassificationSuggestionsPanel({ kind, id, canAccept, onChanged 
     };
     return <section className="panel panel-padding" aria-label="Propositions de classement">
         <div className="section-heading"><h3>Propositions de classement</h3><button className="btn small secondary" onClick={q.refresh} disabled={busy || q.loading}>Actualiser</button></div>
-        <p>Le texte est comparé aux rubriques et aux expressions du plan. Le classement reste inchangé jusqu’à votre validation.</p>
+        <p>
+            Le texte est comparé aux expressions du plan et aux documents déjà rangés.
+            Le classement reste inchangé jusqu’à votre validation.
+        </p>
         {q.loading && <Busy />}
         {q.error ? <ErrorNotice error={q.error} onRetry={q.refresh} /> : null}
         {done && <Notice>Le classement a été enregistré.</Notice>}
@@ -39,7 +43,9 @@ export function ClassificationSuggestionsPanel({ kind, id, canAccept, onChanged 
             {q.data.candidates.length === 0 ? <p>Aucune correspondance. Complétez le texte ou les expressions des rubriques dans le plan de classement.</p> :
                 <ul>{q.data.candidates.map(c => <li key={c.nodeId}>
                     <strong>{[c.code, c.label].filter(Boolean).join(' · ')}</strong>
-                    <p>Expressions retrouvées : <span translate="no">{c.matchedTerms.join(', ')}</span>. Couverture : {c.score} % des expressions de cette rubrique.</p>
+                    {hasMatchedTerms(c) && <p>Expressions retrouvées : <span translate="no">{c.matchedTerms.join(', ')}</span>. Couverture : {c.score} % des expressions de cette rubrique.</p>}
+                    {similarSentence(c) && <p>{similarSentence(c)}{' '}
+                        {similarExamples(c) && <>Par exemple : <span translate="no">{similarExamples(c)}</span></>}</p>}
                     {c.nodeId === q.data!.currentNodeId ? <span>Classement actuel</span> : canAccept && <button type="button" className="btn secondary small" disabled={busy} onClick={() => { setSelected(c.nodeId); setError(null); }}>Choisir cette rubrique</button>}
                 </li>)}</ul>}
         </>}

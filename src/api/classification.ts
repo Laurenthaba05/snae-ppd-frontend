@@ -2,7 +2,11 @@ import type { Transport, RequestOptions } from '../core/http.js';
 import { query } from '../core/http.js';
 import type { ClassificationNode } from '../core/types.js';
 import { uuid } from '../core/validation.js';
-export interface ClassificationSuggestion { nodeId: string; code: string | null; label: string; score: number; matchedTerms: string[] }
+export interface ClassificationSuggestion {
+    nodeId: string; code: string | null; label: string; score: number; matchedTerms: string[];
+    /** Les documents déjà rangés dans cette rubrique qui ressemblent à celui-ci (absents d'un serveur plus ancien). */
+    similarCount?: number; similarBest?: number; similarExamples?: string[];
+}
 export interface ClassificationSuggestions { revision: string; currentNodeId: string | null; candidates: ClassificationSuggestion[]; ocrResults: number; unvalidatedResults: number; ocrPending: boolean; limited: boolean }
 export interface NewClassificationNode {
     parentId: string | null; institutionId: string | null; code: string | null; libelle: string; description: string | null;

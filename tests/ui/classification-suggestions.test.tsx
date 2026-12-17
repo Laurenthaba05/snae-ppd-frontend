@@ -54,3 +54,20 @@ it('raccorde les quatre opérations au contrat backend', async () => {
     await api.keywords(NODE); await api.saveKeywords(NODE, ['budget'], 3);
     expect(request.mock.calls.map(c => c[0])).toEqual([`/classification/suggestions/documents/${ID}`, `/classification/suggestions/documents/${ID}/accept`, `/classification/nodes/${NODE}/keywords`, `/classification/nodes/${NODE}/keywords`]);
 });
+it('une rubrique proposée par des documents semblables le dit, avec des exemples, sans parler d’expressions', async () => {
+    fixture.classification.suggestions.mockResolvedValue({
+        ...result,
+        candidates: [
+            { nodeId: NODE, code: 'PERS', label: 'Personnel', score: 0, matchedTerms: [], similarCount: 3, similarBest: 71.6,
+                similarExamples: ['Mutation de l’agent Camara', 'Mutation d’un agent du service'] },
+            { nodeId: '33333333-3333-4333-8333-333333333333', code: 'FIN', label: 'Marchés publics', score: 100,
+                matchedTerms: ['marchés publics'], similarCount: 1, similarBest: 40 },
+        ],
+    });
+    render(<ClassificationSuggestionsPanel kind="documents" id={ID} canAccept onChanged={vi.fn()} />);
+    await screen.findByText('PERS · Personnel');
+    expect(screen.getByText(/3 documents déjà rangés dans cette rubrique lui ressemblent \(le plus proche : 72 %\)/)).toBeTruthy();
+    expect(screen.getByText('« Mutation de l’agent Camara » ; « Mutation d’un agent du service »')).toBeTruthy();
+    expect(screen.getAllByText(/Expressions retrouvées/)).toHaveLength(1);
+    expect(screen.getByText(/Un document déjà rangé dans cette rubrique lui ressemble \(ressemblance : 40 %\)/)).toBeTruthy();
+});

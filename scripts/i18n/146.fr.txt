@@ -1,0 +1,4 @@
+1	{n} documents déjà rangés dans cette rubrique lui ressemblent (le plus proche : {n} %).
+2	Le texte est comparé aux expressions du plan et aux documents déjà rangés. Le classement reste inchangé jusqu’à votre validation.
+3	Par exemple :
+4	Un document déjà rangé dans cette rubrique lui ressemble (ressemblance : {n} %).
