@@ -594,3 +594,40 @@ it('une référence que le connecteur rend sous une mauvaise forme n’est jamai
         unmount();
     }
 });
+
+// ---- « Connecter ce poste » : le connecteur ouvre lui-même la page jumelée, la page ne reçoit jamais le code
+it('« Connecter ce poste » demande l’ouverture sans rien signer et ne montre ni ne reçoit aucun code', async () => {
+    const fetcher = vi.fn(async () => ({ ok: true, json: async () => ({ opened: true }) }));
+    vi.stubGlobal('fetch', fetcher);
+    render(<ScannerCapture {...props()} />);
+    click('Connecter ce poste');
+    expect((await screen.findByText(/s’ouvre dans une nouvelle fenêtre de ce poste/)).textContent).toMatch(/déjà connectée au scanner/);
+    const [[url, init]] = fetcher.mock.calls as unknown as Array<[string, RequestInit]>;
+    expect(url).toBe('http://127.0.0.1:8765/pairing/open');
+    expect(init).toMatchObject({ method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    expect(JSON.parse(String(init.body))).toEqual({});
+    expect(JSON.stringify(init.headers)).not.toMatch(/authorization/i);
+    expect((screen.getByLabelText('Code de jumelage temporaire') as HTMLInputElement).value).toBe('');
+});
+
+it('« Connecter ce poste » avec un connecteur plus ancien renvoie vers « Obtenir le code »', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, json: async () => ({ error: 'CONNECTOR_ACCESS_DENIED' }) })));
+    render(<ScannerCapture {...props()} />);
+    click('Connecter ce poste');
+    expect(await screen.findByText(/ne sait pas ouvrir la page tout seul/)).toBeTruthy();
+});
+
+it('« Connecter ce poste » dit pourquoi le connecteur n’a pas ouvert la page', async () => {
+    for (const [error, message] of [
+        ['AUTO_OPEN_DISABLED', /ouverture automatique n’est pas activée/],
+        ['OPEN_RATE_LIMITED', /Patientez quelques secondes/],
+        ['OPEN_FAILED', /pas pu ouvrir le navigateur de ce poste/],
+    ] as const) {
+        vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, json: async () => ({ error }) })));
+        const { unmount } = render(<ScannerCapture {...props()} />);
+        click('Connecter ce poste');
+        expect((await screen.findByRole('alert')).textContent).toMatch(message);
+        expect(screen.queryByText(/s’ouvre dans une nouvelle fenêtre/)).toBeNull();
+        unmount();
+    }
+});

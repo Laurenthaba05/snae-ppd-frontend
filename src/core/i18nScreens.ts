@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 10678 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 10685 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -2071,6 +2071,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Ce compte n’est dans aucun groupe.": "This account is in no group.",
     "Ce compte n’est pas dans ce groupe.": "This account is not in this group.",
     "Ce connecteur n’envoie pas de code à cette adresse e-mail. Lisez le code dans sa fenêtre.": "This connector does not send a code to this e-mail address. Read the code in its window.",
+    "Ce connecteur ne sait pas ouvrir la page tout seul. Cliquez sur « Obtenir le code » ou lisez le code dans sa fenêtre.": "This connector cannot open the page by itself. Click “Get the code” or read the code in its window.",
     "Ce contenu avait déjà été reçu : il n’est pas gardé une seconde fois.": "This content had already been received: it is not kept a second time.",
     "Ce contexte conserve la provenance initiale. Le classement actuel figure dans la description du document.": "This context keeps the original provenance. The current classification appears in the document description.",
     "Ce contrôle ne voit pas une réécriture cohérente de toute la suite de la chaîne à partir d’un point : relevez régulièrement la tête de chaîne hors de la base et comparez-la plus tard. Un script SQL indépendant (outils/verifier-journal-audit.sql) refait ce contrôle sans le code de l’application.": "This check does not see a consistent rewrite of the whole rest of the chain from some point onward: regularly record the chain head outside the database and compare it later. An independent SQL script (outils/verifier-journal-audit.sql) repeats this check without the application’s code.",
@@ -2971,6 +2972,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "conformes ·": "compliant ·",
     "Connecté : l’assistant peut lire vos demandes et abonnements.": "Signed in: the assistant can read your requests and subscriptions.",
     "Connecter": "Connect",
+    "Connecter ce poste": "Connect this workstation",
     "Connecter le poste": "Connect the workstation",
     "Connecteur inaccessible. Vérifiez son démarrage, son adresse, le certificat, l’origine autorisée et la permission réseau local du navigateur.": "Connector unreachable. Check that it is started, its address, the certificate, the allowed origin and the browser’s local network permission.",
     "Connecteur local 127.0.0.1 avec port requis.": "Local connector 127.0.0.1 with a port required.",
@@ -5716,6 +5718,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "l’outil d’identification a échoué": "the identification tool failed",
     "l’outil d’identification n’a pas répondu à temps": "the identification tool did not respond in time",
     "l’outil d’identification n’est pas configuré sur le serveur": "the identification tool is not configured on the server",
+    "L’ouverture automatique n’est pas activée sur ce connecteur. Utilisez « Obtenir le code » ou lisez le code dans sa fenêtre.": "Automatic opening is not enabled on this connector. Use “Get the code” or read the code in its window.",
     "L’URI doit utiliser http, https ou urn, sans identifiants de connexion.": "The URI must use http, https or urn, without login credentials.",
     "La base légale du délai est obligatoire : le texte qui le fixe.": "The legal basis of the period is required: the text that sets it.",
     "La base légale est limitée à 1000 caractères.": "The legal basis is limited to 1000 characters.",
@@ -5909,6 +5912,8 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "La page n’a pas pu être chargée. Vous avez peut-être atteint la limite de lecture par heure, ou votre session a pris fin.": "The page could not be loaded. You may have reached the hourly reading limit, or your session has ended.",
     "La page restera en attente d’un nouveau fichier ; l’élément ne pourra pas être terminé sans justification.": "The page will remain waiting for a new file; the element cannot be completed without justification.",
     "la page signalée": "the flagged page",
+    "La page SNAE s’ouvre dans une nouvelle fenêtre de ce poste, déjà connectée au scanner. Vous pouvez fermer celle-ci.": "The SNAE page opens in a new window on this workstation, already connected to the scanner. You can close this one.",
+    "La page vient d’être ouverte. Patientez quelques secondes avant de recommencer.": "The page has just been opened. Wait a few seconds before trying again.",
     "La période d’effet ne couvre pas aujourd’hui.": "The period of effect does not cover today.",
     "La période dépasse celle de votre attribution.": "The period exceeds that of your assignment.",
     "La permission de lecture des archives physiques est nécessaire pour contrôler une copie papier.": "Permission to read physical records is required to check a paper copy.",
@@ -6048,6 +6053,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Laissez vide si elle n’est pas connue. Formes lues : 1930 · 1925-1935 · vers 1930 · années 1930 · XIXe siècle · 12/03/1952 · inconnue. Tout autre texte est conservé tel quel et reste à qualifier.": "Leave empty if it is not known. Recognized forms: 1930 · 1925-1935 · circa 1930 · 1930s · 19th century · 12/03/1952 · unknown. Any other text is kept as is and remains to be qualified.",
     "Lancée le": "Launched on",
     "Lancer le connecteur sur ce PC et saisir ci-dessous son code temporaire. Le code reste uniquement en mémoire dans cet écran.": "Launch the connector on this PC and enter its temporary code below. The code stays only in memory on this screen.",
+    "Lancer le connecteur sur ce PC. Quand il voit le scanner branché, il ouvre cette page et se connecte tout seul ; sinon, cliquer sur « Connecter ce poste » (la page s’ouvre déjà connectée), ou sur « Obtenir le code » (il vous est envoyé par e-mail), ou saisir ci-dessous le code affiché par le connecteur. Le code reste uniquement en mémoire dans cet écran.": "Start the connector on this PC. When it sees the scanner plugged in, it opens this page and connects by itself; otherwise, click “Connect this workstation” (the page opens already connected), or “Get the code” (it is sent to you by e-mail), or enter below the code shown by the connector. The code stays only in memory on this screen.",
     "Lancer le connecteur sur ce PC. Quand il voit le scanner branché, il ouvre cette page et se connecte tout seul ; sinon, cliquer sur « Obtenir le code » (il vous est envoyé par e-mail) ou saisir ci-dessous le code affiché par le connecteur. Le code reste uniquement en mémoire dans cet écran.": "Start the connector on this PC. When it sees the scanner plugged in, it opens this page and connects by itself; otherwise, click “Get the code” (it is sent to you by e-mail) or enter below the code shown by the connector. The code stays only in memory on this screen.",
     "Lancer le connecteur sur ce PC. Quand il voit le scanner branché, il ouvre cette page et se connecte tout seul ; sinon, saisir ci-dessous son code temporaire. Le code reste uniquement en mémoire dans cet écran.": "Start the connector on this PC. When it sees the scanner plugged in, it opens this page and connects by itself; otherwise, enter its temporary code below. The code stays only in memory on this screen.",
     "Lancer le récolement": "Start the inventory check",
@@ -6129,6 +6135,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "Le connecteur doit utiliser HTTPS hors développement local HTTP.": "The connector must use HTTPS outside local HTTP development.",
     "Le connecteur n’a pas pu envoyer l’e-mail. Vérifiez son réglage du courrier ou lisez le code dans sa fenêtre.": "The connector could not send the e-mail. Check its mail setting or read the code in its window.",
     "Le connecteur n’a pas pu joindre le serveur SNAE. Vérifiez le réseau et son réglage, ou lisez le code dans sa fenêtre.": "The connector could not reach the SNAE server. Check the network and its settings, or read the code in its window.",
+    "Le connecteur n’a pas pu ouvrir le navigateur de ce poste. Utilisez « Obtenir le code » ou lisez le code dans sa fenêtre.": "The connector could not open the browser on this workstation. Use “Get the code” or read the code in its window.",
     "Le connecteur n’a pas renvoyé un PDF valide de 50 Mio maximum.": "The connector did not return a valid PDF of 50 MiB maximum.",
     "Le connecteur n’a pas répondu à temps. Vérifiez qu’il est démarré, puis réessayez.": "The connector did not answer in time. Check that it is running, then try again.",
     "Le connecteur ne répond plus. Actualisez les scans du poste avant de relancer une demande.": "The connector no longer responds. Refresh the workstation’s scans before resending a request.",

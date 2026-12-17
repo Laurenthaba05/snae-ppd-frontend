@@ -1,0 +1,7 @@
+1	Ce connecteur ne sait pas ouvrir la page tout seul. Cliquez sur « Obtenir le code » ou lisez le code dans sa fenêtre.
+2	Connecter ce poste
+3	L’ouverture automatique n’est pas activée sur ce connecteur. Utilisez « Obtenir le code » ou lisez le code dans sa fenêtre.
+4	La page SNAE s’ouvre dans une nouvelle fenêtre de ce poste, déjà connectée au scanner. Vous pouvez fermer celle-ci.
+5	La page vient d’être ouverte. Patientez quelques secondes avant de recommencer.
+6	Lancer le connecteur sur ce PC. Quand il voit le scanner branché, il ouvre cette page et se connecte tout seul ; sinon, cliquer sur « Connecter ce poste » (la page s’ouvre déjà connectée), ou sur « Obtenir le code » (il vous est envoyé par e-mail), ou saisir ci-dessous le code affiché par le connecteur. Le code reste uniquement en mémoire dans cet écran.
+7	Le connecteur n’a pas pu ouvrir le navigateur de ce poste. Utilisez « Obtenir le code » ou lisez le code dans sa fenêtre.

@@ -1,0 +1,7 @@
+1	This connector cannot open the page by itself. Click “Get the code” or read the code in its window.
+2	Connect this workstation
+3	Automatic opening is not enabled on this connector. Use “Get the code” or read the code in its window.
+4	The SNAE page opens in a new window on this workstation, already connected to the scanner. You can close this one.
+5	The page has just been opened. Wait a few seconds before trying again.
+6	Start the connector on this PC. When it sees the scanner plugged in, it opens this page and connects by itself; otherwise, click “Connect this workstation” (the page opens already connected), or “Get the code” (it is sent to you by e-mail), or enter below the code shown by the connector. The code stays only in memory on this screen.
+7	The connector could not open the browser on this workstation. Use “Get the code” or read the code in its window.

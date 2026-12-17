@@ -82,7 +82,12 @@ export const scannerErrors: Record<string, string> = {
   PAIRING_RELAY_BUSY: 'Le serveur SNAE reçoit trop de demandes de jumelage. Réessayez dans un instant.',
   PAIRING_RELAY_FAILED:
     'Le connecteur n’a pas pu joindre le serveur SNAE. Vérifiez le réseau et son réglage, ou lisez le code dans sa fenêtre.',
-  TOKEN_EXPIRED: 'Le code de ce connecteur a expiré. Relancez le connecteur pour en obtenir un nouveau.'
+  TOKEN_EXPIRED: 'Le code de ce connecteur a expiré. Relancez le connecteur pour en obtenir un nouveau.',
+  AUTO_OPEN_DISABLED:
+    'L’ouverture automatique n’est pas activée sur ce connecteur. Utilisez « Obtenir le code » ou lisez le code dans sa fenêtre.',
+  OPEN_RATE_LIMITED: 'La page vient d’être ouverte. Patientez quelques secondes avant de recommencer.',
+  OPEN_FAILED:
+    'Le connecteur n’a pas pu ouvrir le navigateur de ce poste. Utilisez « Obtenir le code » ou lisez le code dans sa fenêtre.'
 };
 const connectorUnreachable = 'Connecteur inaccessible. Vérifiez son démarrage, son adresse, le certificat, l’origine autorisée et la permission réseau local du navigateur.';
 /** Le connecteur est sur ce poste : 127.0.0.1 avec un port, en HTTPS (HTTP seulement depuis une interface locale en HTTP). */
@@ -107,7 +112,7 @@ class ConnectorRefusal extends Error {
  * et l'origine) et aucune réponse ne le contient jamais.
  */
 async function pairingRequest(
-  base: string, path: '/pairing/mail' | '/pairing/request', body: object, signal?: AbortSignal
+  base: string, path: '/pairing/mail' | '/pairing/request' | '/pairing/open', body: object, signal?: AbortSignal
 ): Promise<unknown> {
   const origin = connectorOrigin(base);
   const controller = new AbortController();
@@ -153,6 +158,20 @@ export async function requestPairingRelay(base: string, signal?: AbortSignal): P
     return answer.ref;
   } catch (e) {
     if (e instanceof ConnectorRefusal && relayAbsent.has(e.code)) return null;
+    throw e;
+  }
+}
+/**
+ * Demande au connecteur d'ouvrir lui-même la page SNAE dans le navigateur de ce poste, déjà jumelée : le code part dans l'adresse ouverte
+ * par le système, jamais dans la réponse, que cette page ne reçoit donc pas. Rend `false` si ce connecteur ne connaît pas la demande
+ * (plus ancien) : on dit alors à la personne d'utiliser « Obtenir le code ».
+ */
+export async function requestPairingOpen(base: string, signal?: AbortSignal): Promise<boolean> {
+  try {
+    await pairingRequest(base, '/pairing/open', {}, signal);
+    return true;
+  } catch (e) {
+    if (e instanceof ConnectorRefusal && e.code === 'CONNECTOR_ACCESS_DENIED') return false;
     throw e;
   }
 }
