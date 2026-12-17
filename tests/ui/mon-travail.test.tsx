@@ -43,6 +43,7 @@ const fixture = vi.hoisted(() => {
                     institutionId: 'i', departmentId: null, classificationNodeId: filing.classificationNodeId,
                 }),
                 classify: async (id: string, nodeId: string) => run(`/documents/${id}/classification/${nodeId}`),
+                pendingTypeProposals: async () => ({ total: 0, items: [] }),
             },
             classification: { nodes: async () => filing.nodes },
             workflow: { inbox: async () => ({ items: [], page: 0, size: 20, hasMore: false }) },
@@ -92,6 +93,19 @@ it('un type à confirmer s’ouvre sur la description de la fiche, pas sur ses f
         .toEqual(['Prêts à terminer 1', 'Types à confirmer 1', 'Fichiers à ajouter 1']);
     fireEvent.click(screen.getByRole('button', { name: 'Vérifier le type' }));
     expect(location.pathname + location.search).toBe('/app/documents/00000000-0000-4000-8000-000000000003');
+});
+
+it('plusieurs types à confirmer : un bouton ouvre la liste ; un seul type : pas de bouton', async () => {
+    fixture.extra.push({ code: 'TYPE_A_CONFIRMER', total: 1, items: [fixture.document(3)] });
+    const { unmount } = render(<MyWorkPanel />);
+    await screen.findByText('Arrêté 3');
+    expect(screen.queryByRole('button', { name: 'Confirmer plusieurs types d’un coup' })).toBeNull();
+    unmount();
+    fixture.extra.length = 0;
+    fixture.extra.push({ code: 'TYPE_A_CONFIRMER', total: 2, items: [fixture.document(3), fixture.document(4)] });
+    render(<MyWorkPanel />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmer plusieurs types d’un coup' }));
+    expect(screen.getByRole('dialog').textContent).toContain('Confirmer plusieurs types');
 });
 
 it('« Terminer » demande une confirmation, puis scelle et clôt', async () => {

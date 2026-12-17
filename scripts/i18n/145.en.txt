@@ -1,0 +1,27 @@
+1	{1} types confirmed, {2} not confirmed.
+2	{1} types confirmed, one not confirmed.
+3	{1} types confirmed.
+4	{1} types were not confirmed.
+5	No type to confirm
+6	This proposal has already been handled.
+7	Tick the very clear proposals
+8	Tick at least one document.
+9	Tick the documents whose proposed type is right. The others are checked on their record.
+10	Confirm the ticked types
+11	Confirm several types
+12	Confirm several types at once
+13	Reliability
+14	The text read has changed: open the record to review the proposal.
+15	The type was not confirmed.
+16	The type could not be changed.
+17	Unsure
+18	Unsure proposal: read the document before deciding.
+19	Looking for the types to confirm…
+20	Nothing is waiting for you here for now.
+21	Only the most recent are listed; the others will follow after these.
+22	Very clear
+23	Current type
+24	One type confirmed, {1} not confirmed.
+25	One type confirmed, one not confirmed.
+26	One type confirmed.
+27	You do not have the right to change the type of this document.

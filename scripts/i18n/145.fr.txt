@@ -1,0 +1,27 @@
+1	{n} types confirmés, {n} non confirmés.
+2	{n} types confirmés, un non confirmé.
+3	{n} types confirmés.
+4	{n} types n’ont pas été confirmés.
+5	Aucun type à confirmer
+6	Cette proposition a déjà été traitée.
+7	Cocher les propositions très nettes
+8	Cochez au moins un document.
+9	Cochez les documents dont le type proposé est juste. Les autres se vérifient sur leur fiche.
+10	Confirmer les types cochés
+11	Confirmer plusieurs types
+12	Confirmer plusieurs types d’un coup
+13	Fiabilité
+14	Le texte lu a changé : ouvrez la fiche pour revoir la proposition.
+15	Le type n’a pas été confirmé.
+16	Le type n’a pas pu être changé.
+17	Peu sûre
+18	Proposition peu sûre : lisez le document avant de décider.
+19	Recherche des types à confirmer…
+20	Rien ne vous attend ici pour le moment.
+21	Seuls les plus récents sont listés ; les autres viendront après ceux-ci.
+22	Très nette
+23	Type actuel
+24	Un type confirmé, {n} non confirmés.
+25	Un type confirmé, un non confirmé.
+26	Un type confirmé.
+27	Vous n’avez pas le droit de changer le type de ce document.

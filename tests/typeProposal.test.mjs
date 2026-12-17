@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STRENGTH_WORDS, decisionBody, needsDecision, otherTypes, readingInProgress, readingMessage } from '../.test-build/typeProposal.js';
+import {
+    BATCH_LIMIT, STRENGTH_WORDS, batchReport, confirmButtonLabel, confirmTypesBody, confirmationSummary, decisionBody, needsDecision,
+    otherTypes, readingInProgress, readingMessage, refusalText, veryClearIds,
+} from '../.test-build/typeProposal.js';
 import { filledBaskets, BASKET_WORDS } from '../.test-build/myWork.js';
 
 // Le type proposé d'après le texte lu : ces tests fixent quand la proposition se montre, ce qu'on dit de la lecture et ce que la décision envoie.
@@ -72,4 +75,64 @@ test('« Mon travail » range les types à confirmer entre les fichiers à valid
     const work = { baskets: [basket('FICHIER_A_AJOUTER'), basket('TYPE_A_CONFIRMER'), basket('A_TERMINER'), basket('FICHIER_A_VALIDER'), basket('CODE_FUTUR')] };
     assert.deepEqual(filledBaskets(work).map(b => b.code), ['A_TERMINER', 'FICHIER_A_VALIDER', 'TYPE_A_CONFIRMER', 'FICHIER_A_AJOUTER']);
     assert.match(BASKET_WORDS.TYPE_A_CONFIRMER.title, /Types à confirmer/);
+});
+
+// Confirmer plusieurs types d'un coup : ce que le lot envoie, ce qu'on coche d'un geste, comment le bilan se dit.
+const pending = (id, strength = 'FORTE', over = {}) => ({
+    documentId: id, reference: 'R-' + id, title: 'Titre ' + id, createdAt: '2026-12-01T10:00:00Z', currentType: type('t-note', 'Note'),
+    suggested: type('t-arrete', 'Arrêté'), strength, score: 90, revision: id.repeat(64).slice(0, 64), expectedVersion: 3, ...over,
+});
+
+test('le lot envoie les documents cochés, dans l’ordre de la liste, avec la version et l’empreinte vues', () => {
+    const items = [pending('a'), pending('b', 'MOYENNE', { expectedVersion: 7 }), pending('c')];
+    const body = confirmTypesBody(items, new Set(['b', 'a', 'inconnu']));
+    assert.deepEqual(body.items.map(item => item.documentId), ['a', 'b']);
+    assert.deepEqual(body.items[1], { documentId: 'b', expectedVersion: 7, revision: 'b'.repeat(64) });
+    assert.deepEqual(Object.keys(body.items[0]).sort(), ['documentId', 'expectedVersion', 'revision']);
+});
+
+test('rien de coché : pas d’envoi ; trop de documents : les premiers de la liste seulement', () => {
+    assert.throws(() => confirmTypesBody([pending('a')], new Set()), /Cochez au moins un document/);
+    const many = Array.from({ length: BATCH_LIMIT + 5 }, (_, i) => pending('d' + i));
+    const body = confirmTypesBody(many, new Set(many.map(item => item.documentId)));
+    assert.equal(body.items.length, BATCH_LIMIT);
+    assert.equal(body.items[0].documentId, 'd0');
+});
+
+test('un geste ne coche que les propositions très nettes', () => {
+    const items = [pending('a', 'FORTE'), pending('b', 'MOYENNE'), pending('c', 'FAIBLE'), pending('d', 'FORTE')];
+    assert.deepEqual(veryClearIds(items), ['a', 'd']);
+});
+
+test('le bilan du lot se dit en phrases entières, au singulier comme au pluriel', () => {
+    const result = (confirmed, refused) => ({ confirmed, refused, outcomes: [] });
+    assert.equal(confirmationSummary(result(1, 0)), 'Un type confirmé.');
+    assert.equal(confirmationSummary(result(4, 0)), '4 types confirmés.');
+    assert.equal(confirmationSummary(result(0, 1)), 'Le type n’a pas été confirmé.');
+    assert.equal(confirmationSummary(result(0, 3)), '3 types n’ont pas été confirmés.');
+    assert.equal(confirmationSummary(result(1, 1)), 'Un type confirmé, un non confirmé.');
+    assert.equal(confirmationSummary(result(1, 2)), 'Un type confirmé, 2 non confirmés.');
+    assert.equal(confirmationSummary(result(5, 1)), '5 types confirmés, un non confirmé.');
+    assert.equal(confirmationSummary(result(5, 2)), '5 types confirmés, 2 non confirmés.');
+});
+
+test('un refus se dit en clair avec le titre du document, et à défaut avec le mot du serveur', () => {
+    const outcome = (documentId, code, message) => ({ documentId, status: 'REFUSED', code, message });
+    assert.match(refusalText(outcome('a', 'TYPE_PROPOSAL_STALE', 'brut')), /texte lu a changé/);
+    assert.match(refusalText(outcome('a', 'TYPE_PROPOSAL_TOO_WEAK', null)), /lisez le document/);
+    assert.match(refusalText(outcome('a', 'ACCESS_DENIED', null)), /pas le droit/);
+    assert.equal(refusalText(outcome('a', 'DOCUMENT_SEALED', 'Document scellé.')), 'Document scellé.');
+    assert.match(refusalText(outcome('a', null, null)), /pas pu être changé/);
+    const report = batchReport(
+        { confirmed: 1, refused: 1, outcomes: [{ documentId: 'a', status: 'CONFIRMED', code: null, message: null }, outcome('b', 'TYPE_PROPOSAL_STALE', null)] },
+        new Map([['a', 'Titre a'], ['b', 'Titre b']]),
+    );
+    assert.equal(report.warn, true);
+    assert.deepEqual(report.refusals.map(r => r.title), ['Titre b']);
+});
+
+test('le bouton dit combien de types vont changer', () => {
+    assert.equal(confirmButtonLabel(0), 'Confirmer les types cochés');
+    assert.equal(confirmButtonLabel(1), 'Confirmer 1 type');
+    assert.equal(confirmButtonLabel(12), 'Confirmer 12 types');
 });

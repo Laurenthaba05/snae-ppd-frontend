@@ -9,7 +9,9 @@ import type { Volumetry, DocumentRelation, DocumentRelations, RelationType } fro
 import type { DocumentSignature } from '../core/signatures.js';
 import type { CorrectionSituation, correctionBody } from '../core/documentCorrection.js';
 import type { MyWork } from '../core/myWork.js';
-import type { DecisionBody, DocumentTypeProposal } from '../core/typeProposal.js';
+import type {
+    ConfirmTypesBody, DecisionBody, DocumentTypeProposal, PendingTypeProposals, TypeConfirmationResult,
+} from '../core/typeProposal.js';
 import type { TypeFollowUps } from '../core/typeFollowUps.js';
 import type { ScopeTarget } from '../core/types.js';
 import type { TrustAnchor } from '../core/trustAnchors.js';
@@ -69,6 +71,15 @@ export class RecordsApi {
     }
     decideType(documentId: string, body: DecisionBody, key: string): Promise<DocumentTypeProposal> {
         return this.command('/documents/' + uuid(documentId) + '/type-proposal/decision', body, key);
+    }
+    /** Les types proposés qui attendent une décision, en plus grand nombre que le panier de « Mon travail ». */
+    pendingTypeProposals(scope: ScopeTarget, signal?: AbortSignal): Promise<PendingTypeProposals> {
+        const filters = { institutionId: scope.institutionId, departmentId: scope.departmentId };
+        return this.transport.request('/type-proposals/pending' + query(filters), { signal });
+    }
+    /** Confirme d'un coup les types cochés : chaque document est décidé seul, un refus n'arrête pas les autres. */
+    confirmTypes(body: ConfirmTypesBody, key: string): Promise<TypeConfirmationResult> {
+        return this.command('/type-proposals/confirmations', body, key);
     }
     typeFollowUps(documentId: string, signal?: AbortSignal): Promise<TypeFollowUps> {
         return this.transport.request('/documents/' + uuid(documentId) + '/type-follow-ups', { signal });

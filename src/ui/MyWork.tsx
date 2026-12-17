@@ -6,6 +6,7 @@ import { can, canAnywhere } from '../core/policy';
 import type { Page, WorkflowInboxItem } from '../core/types';
 import { moduleVisible } from '../design/navigation';
 import { Busy, ErrorNotice, formatDate, useResource } from './components';
+import { ConfirmTypesDialog } from './ConfirmTypesDialog';
 import { FinishDialog } from './FinishDialog';
 import { navigate } from './navigation';
 import { useWorkspace } from './workspace';
@@ -18,6 +19,7 @@ export function MyWorkPanel() {
     const { me, demo, epoch, records, workflow, depotAuto } = useSession();
     const { scope } = useWorkspace();
     const [finishing, setFinishing] = useState<WorkItem | null>(null);
+    const [confirmingTypes, setConfirmingTypes] = useState(false);
     const [message, setMessage] = useState('');
     const shown = !demo && !!records && canAnywhere(me, 'DOCUMENT_READ');
     const withTasks = shown && !!workflow && moduleVisible(me, 'taches', scope);
@@ -94,6 +96,11 @@ export function MyWorkPanel() {
                             else navigate(documentPath(item.documentId, basket.code !== 'TYPE_A_CONFIRMER'));
                         }}>{words.action}</button>
                     </li>)}</ul>
+                    {basket.code === 'TYPE_A_CONFIRMER' && basket.total > 1 &&
+                        <p className="mw-batch-open">
+                            <button type="button" className="btn small secondary" onClick={() => setConfirmingTypes(true)}>
+                                Confirmer plusieurs types d’un coup</button>
+                        </p>}
                     {basket.total > basket.items.length &&
                         <p className="mw-more">Seuls les plus récents sont affichés.{' '}
                             <button type="button" className="text-link"
@@ -102,6 +109,7 @@ export function MyWorkPanel() {
                 </div>;
             })}
         </div>
+        {confirmingTypes && <ConfirmTypesDialog onClose={() => setConfirmingTypes(false)} onConfirmed={work.refresh} />}
         {finishing && <FinishDialog item={finishing} onClose={() => { setFinishing(null); work.refresh(); }} onDone={finished} />}
     </section>;
 }

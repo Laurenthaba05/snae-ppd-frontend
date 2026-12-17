@@ -12,3 +12,7 @@
 .mw-what small { display: block; color: #5b6675; font-size: 12px; }
 .mw-basket li > .btn { flex: none; }
 .mw-more { margin: 8px 0 0; font-size: 12px; color: #5b6675; }
+.mw-batch-open { margin: 10px 0 0; }
+.mw-batch-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.mw-batch td:first-child, .mw-batch th:first-child { width: 36px; text-align: center; }
+.mw-batch .text-link { text-align: left; }
