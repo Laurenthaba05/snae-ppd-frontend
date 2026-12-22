@@ -1,0 +1,14 @@
+1	{n} sur {n} installés
+2	Ce rôle contient {n} permissions
+3	Ce serveur ne connaît pas : {n}. Installation impossible.
+4	Déjà installé
+5	Installer ce rôle
+6	Le rôle « {n} » est installé, sans attribution.
+7	Portée département
+8	Portée institution
+9	Portée nationale
+10	Réponse des rôles types invalide : {n}.
+11	Réponse des rôles types invalide.
+12	Rôles types
+13	Seul l’administrateur central installe un rôle type.
+14	Un rôle prêt à l’emploi par métier, à installer en un clic au lieu de le composer permission par permission. Installer un rôle ne donne de droit à personne : il faut ensuite l’attribuer à une personne, depuis sa fiche. Les droits sensibles (administration des comptes, publication, exécution d’un sort final, contenus confidentiels) n’y figurent jamais : ils se donnent un à un.

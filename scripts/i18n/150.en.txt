@@ -1,0 +1,14 @@
+1	{1} of {2} installed
+2	This role contains {1} permissions
+3	This server does not know: {1}. Installation impossible.
+4	Already installed
+5	Install this role
+6	The role “{1}” is installed, with no one assigned.
+7	Department scope
+8	Institution scope
+9	National scope
+10	Invalid role template response: {1}.
+11	Invalid role template response.
+12	Role templates
+13	Only the central administrator installs a role template.
+14	A ready-to-use role for each profession, to install in one click instead of building it permission by permission. Installing a role gives no one any right: you then have to assign it to a person, from their page. Sensitive rights (account administration, publication, carrying out a final disposition, confidential content) are never in them: they are granted one by one.

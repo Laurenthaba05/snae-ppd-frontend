@@ -18,6 +18,7 @@ vi.mock('../../src/ui/ReferencePicker', () => ({ ReferencePicker: ({ onChange }:
 vi.mock('../../src/pages/EntityForm', () => ({ EntityForm: ({ kind, onSuccess, onClose }: { kind: string; onSuccess: () => void; onClose: () => void }) => <div role="dialog" aria-label={'Formulaire ' + kind}><button onClick={() => { onSuccess(); onClose(); }}>Enregistrer le formulaire</button></div> }));
 vi.mock('../../src/ui/InstitutionImport', () => ({ InstitutionImport: ({ onClose }: { onClose: () => void }) => <div role="dialog" aria-label="Import des institutions"><button onClick={onClose}>Fermer l’import</button></div> }));
 vi.mock('../../src/ui/DepartmentImport', () => ({ DepartmentImport: ({ initialInstitutionId }: { initialInstitutionId: string | null }) => <div role="dialog" aria-label="Import des départements">{initialInstitutionId}</div> }));
+vi.mock('../../src/ui/RoleTemplates', () => ({ RoleTemplates: () => <div data-testid="role-templates" /> }));
 vi.mock('../../src/ui/UserImport', () => ({ UserImport: ({ initialInstitutionId }: { initialInstitutionId: string | null }) => <div role="dialog" aria-label="Import des utilisateurs">{initialInstitutionId}</div> }));
 import { CatalogPage } from '../../src/pages/Catalog';
 

@@ -5,6 +5,8 @@ import { uuid } from '../core/validation.js';
 import type { PermissionAttribution } from '../core/permissionGroups.js';
 import { parseMemberPage } from '../core/userGroups.js';
 import { allPages } from '../core/paging.js';
+import { parseRoleTemplates } from '../core/roleTemplates.js';
+import type { RoleTemplate } from '../core/roleTemplates.js';
 import type { UserGroup, GroupMember } from '../core/userGroups.js';
 import type { Me, Page, Catalog, RecordEntity, RolePermissions, Permission, Assignment, Delegation, Change, Impact, Summary, DepartmentImpact, DepartmentSuccession, Role, AccessMail } from '../core/types.js';
 /** Le serveur refuse plus de 100 lignes par page sur les listes d'identités. */
@@ -69,6 +71,15 @@ export class IamApi {
     }
     async groupMembers(id: string, page = 0, signal?: AbortSignal): Promise<Page<GroupMember>> { return parseMemberPage(await this.transport.request(`/iam/groups/${uuid(id)}/members` + query({ page, size: 20 }), { signal })); }
     async userGroups(id: string, signal?: AbortSignal, page = 0): Promise<Page<UserGroup>> { return parsePage<UserGroup>(await this.transport.request(`/iam/users/${uuid(id)}/groups` + query({ page, size: 100 }), { signal })); }
+    /** Les rôles types du serveur, avec ce qui est déjà installé. */
+    async roleTemplates(signal?: AbortSignal): Promise<RoleTemplate[]> {
+        return parseRoleTemplates(await this.transport.request('/iam/role-templates', { signal }));
+    }
+    /** Crée le rôle du modèle avec ses permissions (administrateur central) ; la clé rend l'essai rejouable. */
+    installRoleTemplate(code: string, key: string): Promise<RolePermissions> {
+        const path = '/iam/role-templates/' + encodeURIComponent(code) + '/install';
+        return this.transport.request(path, { method: 'POST', idempotencyKey: key });
+    }
     rolePermissions(id: string, signal?: AbortSignal): Promise<RolePermissions> { return this.transport.request(`/iam/roles/${uuid(id)}/permissions`, { signal }); }
     impact(id: string, signal?: AbortSignal): Promise<Impact> { return this.transport.request(`/iam/roles/${uuid(id)}/impact`, { signal }); }
     summary(id: string, signal?: AbortSignal): Promise<Summary> { return this.transport.request(`/iam/users/${uuid(id)}/access-summary`, { signal }); }

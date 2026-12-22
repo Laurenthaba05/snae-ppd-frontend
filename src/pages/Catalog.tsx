@@ -11,6 +11,7 @@ import { ReferencePicker } from '../ui/ReferencePicker';
 import { InstitutionImport } from '../ui/InstitutionImport';
 import { DepartmentImport } from '../ui/DepartmentImport';
 import { UserImport } from '../ui/UserImport';
+import { RoleTemplates } from '../ui/RoleTemplates';
 import { EntityForm } from './EntityForm';
 import { can, platform } from '../core/policy';
 import {
@@ -100,6 +101,7 @@ export function CatalogPage({ kind }: { kind: Catalog }) {
             <div><h2>Choisissez une institution</h2><p>Les départements sont toujours consultés dans un périmètre explicite.</p></div>
             <ReferencePicker kind="institutions" label="Sélectionner une institution" value=""
                 onChange={institutionId => setScope({ institutionId, departmentId: null })} /></div>}
+        {kind === 'roles' && <RoleTemplates onInstalled={reload} />}
         {kind === 'users' && <StatusTabs tabs={statusTabs(counts.data ?? null)} value={filters.status}
             onChange={status => set({ status })} />}
         {!needsScope && <section className="panel">
