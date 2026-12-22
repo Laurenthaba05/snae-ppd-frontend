@@ -62,6 +62,9 @@ const PHRASES: Record<string, Phrase> = {
     FILE_INGESTION_CANCELLED: s => s ? `a annulé l’envoi du fichier « ${s} »` : 'a annulé l’envoi d’un fichier',
     FILE_INGESTION_CANCEL_REPLAY: 'a redemandé l’annulation d’un envoi',
     FILE_INGESTION_VIEW: 'a consulté un envoi de fichier',
+    // le journal des consultations : seuls les objets confidentiels ou secrets sont inscrits (docs/JOURNAL-CONSULTATIONS.md côté serveur)
+    DOCUMENT_READ: 'a consulté le document',
+    DOSSIER_READ: 'a consulté le dossier',
     FILE_CONTENT_INGESTED: s => s ? `a ajouté le fichier « ${s} »` : 'a ajouté un fichier',
     FILE_VALIDATE: s => s ? `a validé le fichier « ${s} »` : 'a validé un fichier',
     FILE_VALIDATION_REPLAY: 'a redemandé la validation d’un fichier',
@@ -152,6 +155,13 @@ const object = (value: Json | null | undefined): Record<string, Json> =>
 export function historyNote(entry: RecordHistoryEntry): string | null {
     const { action, objectType, after } = entry.event;
     if (action === 'DOCUMENT_CLASSIFY') return entry.subject ? `Rubrique « ${entry.subject} »` : null;
+    if (action === 'DOCUMENT_READ' || action === 'DOSSIER_READ') {
+        // la consultation d'un objet confidentiel ou secret : son niveau, et le texte cherché quand une recherche l'a montré
+        const level = text(object(after).niveau);
+        const query = text(object(after).requete);
+        const parts = [level ? label('confidentiality', level) : null, query ? `trouvé par la recherche « ${query} »` : null];
+        return parts.filter((part): part is string => !!part).join(' — ') || null;
+    }
     const code = CODES[objectType];
     const values = object(after);
     const reason = text(values.reason) ?? text(values.motif) ?? text(object(values.data).reason);

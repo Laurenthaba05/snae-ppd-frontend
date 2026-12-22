@@ -26,6 +26,16 @@ test('la précision dit la rubrique, la nature en toutes lettres et le motif éc
     assert.equal(historyNote(entry('FILE_VALIDATE', { objectType: 'FICHIER', after: { motif: 3 } }, 'a.pdf')), null);
 });
 
+test('la consultation d’un objet confidentiel ou secret dit son niveau, et la recherche qui l’a montré', () => {
+    assert.equal(historyPhrase(entry('DOCUMENT_READ')), 'a consulté le document');
+    assert.equal(historyPhrase(entry('DOSSIER_READ', { objectType: 'DOSSIER' })), 'a consulté le dossier');
+    assert.equal(historyNote(entry('DOCUMENT_READ', { after: { niveau: 'SECRET', porte: 'GET /api/v1/documents/{id}' } })), 'Secret');
+    assert.equal(historyNote(entry('DOCUMENT_READ', { after: { niveau: 'CONFIDENTIEL', requete: 'arrêté 2019' } })),
+        'Confidentiel — trouvé par la recherche « arrêté 2019 »');
+    assert.equal(historyNote(entry('DOCUMENT_READ')), null);
+    assert.equal(historyIcon(entry('DOCUMENT_READ')), 'eye');
+});
+
 test('seul ce qui n’a pas réussi se signale', () => {
     assert.equal(historyOutcome('SUCCES'), null);
     assert.equal(historyOutcome('REFUSE'), 'Refusé');

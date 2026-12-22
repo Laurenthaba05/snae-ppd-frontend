@@ -1,5 +1,5 @@
 // Fichier GÉNÉRÉ par `node scripts/i18n-build.mjs build` à partir de scripts/i18n/*.txt : ne pas le modifier à la main.
-// 10747 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
+// 10750 textes des écrans métier (français → anglais). Une clé avec {n} est un modèle : voir registerCatalog dans core/i18n.ts.
 export const EN_SCREENS: Readonly<Record<string, string>> = {
     "— à redemander": "— to request again",
     "— à revoir avant le {n}": "— to review before {1}",
@@ -661,6 +661,8 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "a consulté la déclaration PDF/A du fichier « {n} »": "viewed the PDF/A statement of the file “{1}”",
     "a consulté le contrôle d’un fichier": "viewed the check of a file",
     "a consulté le contrôle du fichier « {n} »": "viewed the check of the file “{1}”",
+    "a consulté le document": "consulted the document",
+    "a consulté le dossier": "consulted the folder",
     "a consulté le gel légal « {n} »": "viewed the legal hold “{1}”",
     "a consulté les conditions d’exécution": "viewed the execution conditions",
     "a consulté les envois de fichiers": "viewed the file uploads",
@@ -9969,6 +9971,7 @@ export const EN_SCREENS: Readonly<Record<string, string>> = {
     "trop de pages pour un PDF d’accès": "too many pages for an access PDF",
     "Trop de tentatives de connexion. Patientez quelques minutes avant de réessayer.": "Too many sign-in attempts. Wait a few minutes before trying again.",
     "trop de volumes": "too many volumes",
+    "trouvé par la recherche « {n} »": "found by the search « {1} »",
     "Trouvé sur {n} pages": "Found on {1} pages",
     "Trouvé sur 1 page": "Found on 1 page",
     "Trouvée à un autre emplacement": "Found at another location",
