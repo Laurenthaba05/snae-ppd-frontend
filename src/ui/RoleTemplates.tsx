@@ -1,7 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { useSession } from '../auth/session';
 import { platform } from '../core/policy';
-import { TEMPLATE_SCOPES, installedCount, installedLine, type RoleTemplate } from '../core/roleTemplates';
+import { TEMPLATE_SCOPES, describePermissions, installedCount, installedLine, type RoleTemplate } from '../core/roleTemplates';
+import type { Permission } from '../core/types';
+import { allPermissions } from '../pages/RolePermissions';
 import { Busy, ErrorNotice, Notice, useResource } from './components';
 import { Fold } from './Fold';
 import { Icon } from './icons';
@@ -9,8 +11,8 @@ import { navigate } from './navigation';
 import './RoleTemplates.css';
 
 /** Un modèle de rôle : ce qu'il fait, ce qu'il contient, et soit son installation, soit l'accès au rôle déjà créé. */
-function Template({ item, mayInstall, busy, onInstall }: {
-    item: RoleTemplate; mayInstall: boolean; busy: string | null; onInstall: (item: RoleTemplate) => void;
+function Template({ item, catalog, mayInstall, busy, onInstall }: {
+    item: RoleTemplate; catalog: Permission[]; mayInstall: boolean; busy: string | null; onInstall: (item: RoleTemplate) => void;
 }) {
     const blocked = item.missingPermissions.length > 0;
     return <li className="role-template">
@@ -20,7 +22,10 @@ function Template({ item, mayInstall, busy, onInstall }: {
         <p>{item.description}</p>
         <details className="role-template-permissions">
             <summary>{`Ce rôle contient ${item.permissions.length} permissions`}</summary>
-            <p>{item.permissions.join(' · ')}</p>
+            {describePermissions(item.permissions, catalog).map(domain => <div key={domain.label}>
+                <h5>{domain.label}</h5>
+                <ul>{domain.lines.map(line => <li key={line.code} title={line.code}>{line.text}</li>)}</ul>
+            </div>)}
         </details>
         {blocked && <p className="role-template-blocked">
             {`Ce serveur ne connaît pas : ${item.missingPermissions.join(', ')}. Installation impossible.`}</p>}
@@ -43,6 +48,8 @@ function Template({ item, mayInstall, busy, onInstall }: {
 export function RoleTemplates({ onInstalled }: { onInstalled: () => void }) {
     const { api, me, epoch } = useSession();
     const q = useResource(signal => api!.roleTemplates(signal), 'role-templates:' + epoch);
+    // le catalogue ne sert qu'à dire les permissions en phrases : s'il manque, les codes s'affichent
+    const catalog = useResource(signal => allPermissions(api!, signal).catch(() => [] as Permission[]), 'role-template-catalog:' + epoch);
     const [open, setOpen] = useState<boolean | null>(null);
     const [busy, setBusy] = useState<string | null>(null);
     const [error, setError] = useState<unknown>(null);
@@ -79,7 +86,7 @@ export function RoleTemplates({ onInstalled }: { onInstalled: () => void }) {
                 <button type="button" className="link" onClick={() => navigate('/app/roles/' + done.roleId)}>
                     Ouvrir le rôle</button></Notice>}
             <ul className="role-template-list">
-                {list.map(item => <Template key={item.code} item={item} mayInstall={mayInstall} busy={busy}
+                {list.map(item => <Template key={item.code} item={item} catalog={catalog.data ?? []} mayInstall={mayInstall} busy={busy}
                     onInstall={chosen => void install(chosen)} />)}
             </ul>
         </section>

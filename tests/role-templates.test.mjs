@@ -35,3 +35,33 @@ test('Le résumé dit combien de modèles sont installés, et rien quand il n’
 test('Chaque portée a son libellé', () => {
     assert.deepEqual(Object.keys(TEMPLATE_SCOPES), ['NATIONAL', 'INSTITUTION', 'DEPARTEMENT']);
 });
+
+import { describePermissions } from '../.test-build/roleTemplates.js';
+
+const catalog = [
+    { code: 'DOCUMENT_READ', description: 'Lire un document', domain: 'RECORDS' },
+    { code: 'DOSSIER_READ', description: 'Consulter un dossier', domain: 'RECORDS' },
+    { code: 'SEARCH_READ', description: 'Rechercher', domain: 'SEARCH' },
+    { code: 'MUET', description: null, domain: 'SEARCH' }
+];
+
+test('Les permissions d’un rôle type se disent en phrases, rangées par domaine lisible', () => {
+    const groups = describePermissions(['SEARCH_READ', 'DOSSIER_READ', 'DOCUMENT_READ'], catalog);
+    assert.deepEqual(groups.map(group => group.label), ['Documents et dossiers', 'Recherche']);
+    assert.deepEqual(groups[0].lines.map(line => line.text), ['Consulter un dossier', 'Lire un document']);
+    assert.deepEqual(groups[0].lines.map(line => line.code), ['DOSSIER_READ', 'DOCUMENT_READ']);
+});
+
+test('Un droit sans description garde son code ; un droit hors catalogue va en dernier, avec les autres droits', () => {
+    const groups = describePermissions(['INCONNU_X', 'MUET', 'DOCUMENT_READ'], catalog);
+    assert.deepEqual(groups.map(group => group.label), ['Documents et dossiers', 'Recherche', 'Autres droits']);
+    assert.equal(groups[1].lines[0].text, 'MUET');
+    assert.deepEqual(groups[2].lines, [{ code: 'INCONNU_X', text: 'INCONNU_X' }]);
+});
+
+test('Sans catalogue (chargement raté), tous les codes restent lisibles dans « Autres droits »', () => {
+    const groups = describePermissions(['B_X', 'A_X'], []);
+    assert.equal(groups.length, 1);
+    assert.equal(groups[0].label, 'Autres droits');
+    assert.deepEqual(groups[0].lines.map(line => line.text), ['A_X', 'B_X']);
+});

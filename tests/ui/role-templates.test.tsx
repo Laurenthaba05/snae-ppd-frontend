@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 // Les rôles types au-dessus de la liste des rôles : un rôle par métier à installer en un clic (administrateur central seulement),
 // sans jamais attribuer le rôle à quelqu'un ; un essai interrompu se rejoue avec la même clé, donc sans doublon.
 const fixture = vi.hoisted(() => ({
-    api: { roleTemplates: vi.fn(), installRoleTemplate: vi.fn() }, me: { user: { id: 'u1' } } as unknown, epoch: 1, platform: false, navigate: vi.fn()
+    api: { roleTemplates: vi.fn(), installRoleTemplate: vi.fn(), permissions: vi.fn() }, me: { user: { id: 'u1' } } as unknown, epoch: 1, platform: false, navigate: vi.fn()
 }));
 vi.mock('../../src/auth/session', () => ({ useSession: () => fixture }));
 vi.mock('../../src/core/policy', () => ({ platform: () => fixture.platform }));
@@ -22,6 +22,10 @@ beforeEach(() => {
     fixture.platform = true; fixture.epoch += 1; fixture.navigate.mockReset();
     fixture.api.roleTemplates.mockReset().mockResolvedValue([template(), template({ code: 'SUPERVISEUR_NATIONAL', name: 'Superviseur national', scope: 'NATIONAL' })]);
     fixture.api.installRoleTemplate.mockReset().mockResolvedValue(installedRole('r-new'));
+    fixture.api.permissions.mockReset().mockResolvedValue({ items: [
+        { id: 'p1', code: 'DOCUMENT_CREATE', description: 'Créer un document', domain: 'RECORDS' },
+        { id: 'p2', code: 'FILE_INGEST', description: 'Déposer un fichier', domain: 'INGESTION' }
+    ], page: 0, size: 100, hasMore: false });
 });
 
 it('montre chaque métier avec sa portée, son rôle, le nombre de permissions, et s’ouvre quand rien n’est installé', async () => {
@@ -96,4 +100,22 @@ it('une lecture impossible est une erreur dite, avec « Réessayer »', async ()
     render(<RoleTemplates onInstalled={() => {}} />);
     fireEvent.click(await screen.findByRole('button', { name: /Réessayer/ }));
     expect(await screen.findByText('Agent du service versant')).toBeTruthy();
+});
+
+it('la liste des permissions se lit en phrases par domaine, avec le code en infobulle', async () => {
+    render(<RoleTemplates onInstalled={() => {}} />);
+    const [summary] = await screen.findAllByText('Ce rôle contient 2 permissions');
+    fireEvent.click(summary!);
+    expect(await screen.findAllByText('Créer un document')).toBeTruthy();
+    expect(screen.getAllByText('Déposer un fichier')[0]!.getAttribute('title')).toBe('FILE_INGEST');
+    expect(screen.getAllByText('Documents et dossiers').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Dépôt de fichiers').length).toBeGreaterThan(0);
+});
+
+it('si le catalogue des permissions ne se charge pas, les codes restent affichés et l’installation reste possible', async () => {
+    fixture.api.permissions.mockRejectedValue(new Error('catalogue indisponible'));
+    render(<RoleTemplates onInstalled={() => {}} />);
+    expect(await screen.findAllByText('DOCUMENT_CREATE')).toBeTruthy();
+    expect(screen.getAllByText('Autres droits').length).toBeGreaterThan(0);
+    expect((screen.getAllByRole('button', { name: 'Installer ce rôle' })[0] as HTMLButtonElement).disabled).toBe(false);
 });
