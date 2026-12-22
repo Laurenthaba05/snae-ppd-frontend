@@ -6,9 +6,10 @@ const settings = vi.hoisted(() => ({ authMode: 'oidc', formLogin: true, authorit
 const manager = vi.hoisted(() => ({
     signinRedirect: vi.fn(), signinResourceOwnerCredentials: vi.fn(), signinSilent: vi.fn(), getUser: vi.fn(), revokeTokens: vi.fn(), removeUser: vi.fn()
 }));
+const metadata = vi.hoisted(() => ({ getRevocationEndpoint: vi.fn() }));
 vi.mock('../../src/auth/config', () => ({ configIssue: () => null, config: settings }));
 vi.mock('oidc-client-ts', () => ({
-    UserManager: class { constructor() { return manager; } },
+    UserManager: class { constructor() { return { ...manager, metadataService: metadata }; } },
     WebStorageStateStore: class {}, InMemoryWebStorage: class {}
 }));
 import { createAuthDriver } from '../../src/auth/driver';
@@ -19,6 +20,7 @@ beforeEach(() => {
     settings.formLogin = true;
     for (const mock of Object.values(manager))
         mock.mockReset().mockResolvedValue(undefined);
+    metadata.getRevocationEndpoint.mockReset().mockResolvedValue('http://127.0.0.1:8280/realms/snae/protocol/openid-connect/revoke');
 });
 
 describe('connexion par les champs de la page', () => {
@@ -75,6 +77,7 @@ describe('connexion par les champs de la page', () => {
     });
 
     it('la déconnexion révoque le jeton de rafraîchissement puis oublie la session, même si la révocation échoue', async () => {
+        manager.getUser.mockResolvedValue(user('actuel', 600));
         const driver = await createAuthDriver();
         await driver.signOut();
         expect(manager.revokeTokens).toHaveBeenCalledWith(['refresh_token']);
@@ -84,16 +87,11 @@ describe('connexion par les champs de la page', () => {
         expect(manager.removeUser).toHaveBeenCalledTimes(2);
     });
 
-    it('sans le réglage : redirection seule, ni renouvellement ni révocation, et aucun mot de passe transmis', async () => {
+    it('sans le réglage : redirection seule, aucun mot de passe transmis (le renouvellement est testé à part)', async () => {
         settings.formLogin = false;
-        manager.getUser.mockResolvedValue(user('actuel', 30));
         const driver = await createAuthDriver();
         await driver.signIn('a@exemple.test', 'secret');
         expect(manager.signinRedirect).toHaveBeenCalledWith();
         expect(manager.signinResourceOwnerCredentials).not.toHaveBeenCalled();
-        expect(await driver.accessToken()).toBe('actuel');
-        await driver.signOut();
-        expect(manager.signinSilent).not.toHaveBeenCalled();
-        expect(manager.revokeTokens).not.toHaveBeenCalled();
     });
 });

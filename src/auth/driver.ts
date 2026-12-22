@@ -9,6 +9,8 @@ export interface AuthDriver {
     accessToken(): Promise<string | null>;
     subscribe(listener: () => void): () => void;
 }
+/** Secondes avant la fin du jeton d'accès à partir desquelles on le renouvelle. */
+export const RENEW_MARGIN_SECONDS = 60;
 export async function createAuthDriver(): Promise<AuthDriver> {
     const issue = configIssue();
     if (issue)
@@ -41,11 +43,13 @@ export async function createAuthDriver(): Promise<AuthDriver> {
         const { UserManager, WebStorageStateStore, InMemoryWebStorage } = await import('oidc-client-ts');
         const manager = new UserManager({ authority: config.authority, client_id: config.clientId, redirect_uri: location.origin + '/auth/callback', post_logout_redirect_uri: location.origin + '/connexion', response_type: 'code', scope: config.oidcScope, loadUserInfo: false, automaticSilentRenew: false,
             userStore: new WebStorageStateStore({ store: new InMemoryWebStorage() }), stateStore: new WebStorageStateStore({ store: sessionStorage, prefix: 'snae.oidc.transaction.' }), staleStateAgeInSeconds: 600 });
-        // Champs sur la page (poste de développement, voir authority.ts) : le jeton court est renouvelé avec le jeton de rafraîchissement, sinon la personne ressaisirait son mot de passe.
+        // Le jeton d'accès est court (quelques minutes) : si le fournisseur a délivré un jeton de rafraîchissement, on le renouvelle avant
+        // sa fin sans rien redemander à la personne. Sans jeton de rafraîchissement, on ne tente rien : à l'expiration, il faut se
+        // reconnecter. Le renouvellement est à la demande (à chaque lecture du jeton), un seul à la fois.
         let renewal: Promise<unknown> | null = null;
         const currentUser = async () => {
             const user = await manager.getUser();
-            if (!config.formLogin || !user?.refresh_token || (user.expires_in ?? 0) > 60)
+            if (!user?.refresh_token || (user.expires_in ?? 0) > RENEW_MARGIN_SECONDS)
                 return user;
             renewal ??= manager.signinSilent().catch(() => null).finally(() => { renewal = null; });
             await renewal;
@@ -84,7 +88,9 @@ export async function createAuthDriver(): Promise<AuthDriver> {
             },
             async signOut() {
                 try {
-                    if (config.formLogin)
+                    // Un jeton de rafraîchissement vit plus longtemps que l'onglet : on le révoque si le fournisseur sait le faire.
+                    const held = (await manager.getUser())?.refresh_token;
+                    if (held && await manager.metadataService.getRevocationEndpoint())
                         await manager.revokeTokens(['refresh_token']);
                 }
                 catch {
