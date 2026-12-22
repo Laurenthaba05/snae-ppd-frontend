@@ -13,4 +13,6 @@ Le 16 décembre 2026, `semver` est passé à 6.3.2 (sous `@babel/core`) et 7.8.6
 
 **Attendu : cette étape échoue chaque fois qu’un avis modéré ou plus est publié sur une dépendance, sans que le code ait changé.** Lancer `npm run audit:dependencies`, puis `npm audit fix --package-lock-only --ignore-scripts` pour mettre à jour le seul fichier de verrouillage ; n’ajouter une règle `overrides` que si aucune version corrigée n’est compatible.
 
+Le 22 décembre 2026, deux avis ont de nouveau fait échouer la CI sans que le code ait changé : `vite` 8.3.0 à 8.3.6 (GHSA-p4f5-76q4-ffq7, gravité critique : exécution de code à distance par le serveur de développement exposé au réseau) et `parse5` 7.0.0 à 8.1.0 (GHSA-wp8c-jm64-5g84, gravité haute : déni de service, sous `jsdom`). `vite` est passé de 8.3.5 à 8.4.5 (version exacte ; `rolldown` passe de 1.2.15 à 1.5.1 avec lui, et `vitest` 5.0.3 l'accepte) et `parse5` à 8.1.1 par `npm update parse5` (`jsdom` 30.1.1 accepte `^8.0.1`). Le serveur de développement n'est à lancer que sur un poste de confiance ; le correctif ne vaut que dans un `node_modules` réinstallé (`npm ci`).
+
 Le contrôle CI refuse désormais les alertes modérées et supérieures. Un audit npm sans alerte ne constitue pas un audit de sécurité exhaustif.
