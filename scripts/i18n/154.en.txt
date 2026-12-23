@@ -1,0 +1,28 @@
+1	· since
+2	· reason:
+3	{1} check
+4	{1} checks
+5	Access to the document
+6	This document is under an access restriction
+7	This document does not open with your account
+8	Classification and description
+9	closing the document
+10	presence check
+11	viewing digitisation
+12	viewing physical archives
+13	Ask the person in charge of rights in your institution to lift it.
+14	carrying out the final disposition
+15	managing physical archives
+16	Permissions needed:
+17	It must be lifted by someone other than the person who placed the restriction.
+18	Pages and files
+19	scheduling retention
+20	accepting transfers
+21	proposing the final disposition
+22	Text recognition (OCR)
+23	Its confidentiality or scope closes it to you. Contact the person in charge of rights.
+24	sealing the version
+25	While the restriction is active, its record and files stay closed to everyone.
+26	validating digitisation
+27	validating the master file
+28	approving the final disposition

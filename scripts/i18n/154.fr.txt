@@ -1,0 +1,28 @@
+1	· depuis le
+2	· motif :
+3	{n} contrôle
+4	{n} contrôles
+5	Accès au document
+6	Ce document est sous restriction d’accès
+7	Ce document ne s’ouvre pas avec votre compte
+8	Classement et description
+9	clôture du document
+10	constat de présence
+11	consultation de la numérisation
+12	consultation des archives physiques
+13	Demandez sa levée à la personne responsable des droits de votre institution.
+14	exécution du sort final
+15	gestion des archives physiques
+16	Habilitations nécessaires :
+17	La levée doit être faite par une autre personne que celle qui a posé la restriction.
+18	Pages et fichiers
+19	planification de la conservation
+20	prise en charge des versements
+21	proposition du sort final
+22	Reconnaissance de texte (OCR)
+23	Sa confidentialité ou son périmètre vous en ferme l’accès. Adressez-vous à la personne responsable des droits.
+24	scellement de la version
+25	Tant que la restriction est active, sa fiche et ses fichiers restent fermés pour tout le monde.
+26	validation de la numérisation
+27	validation du fichier maître
+28	validation du sort final

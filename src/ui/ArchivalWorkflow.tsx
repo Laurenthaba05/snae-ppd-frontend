@@ -5,9 +5,19 @@ import { concordanceBlockers } from '../api/archivalConcordance';
 import { ArchivalConcordancePanel } from './ArchivalConcordancePanel';
 import { Busy, ErrorNotice, Notice, Modal, useResource } from './components';
 import { navigate } from './navigation';
+import { Icon } from './icons';
+import './ArchivalWorkflow.css';
 import type { ScanLot } from '../core/types';
 
 const labels={DONE:'Terminé',TODO:'À faire',BLOCKED:'Bloqué',UNAVAILABLE:'Accès requis'};
+const PERMISSION_WORDS: Record<string,string>={
+    DIGITIZATION_READ:'consultation de la numérisation', DIGITIZATION_VALIDATE:'validation de la numérisation',
+    FILE_VALIDATE_MASTER:'validation du fichier maître', VERSION_SEAL:'scellement de la version',
+    PHYSICALARCHIVES_READ:'consultation des archives physiques', PHYSICALARCHIVES_MANAGE:'gestion des archives physiques',
+    PHYSICALARCHIVES_VERIFY:'constat de présence', DOCUMENT_CLOSE:'clôture du document',
+    ARCHIVAL_INTAKE_MANAGE:'prise en charge des versements', RETENTION_SCHEDULE:'planification de la conservation',
+    DISPOSITION_PROPOSE:'proposition du sort final', DISPOSITION_VALIDATE:'validation du sort final',
+    DISPOSITION_EXECUTE:'exécution du sort final'};
 const blockers: Record<string,string>={...concordanceBlockers, CONTROL_REQUIRED:'Contrôle à enregistrer.', DOCUMENT_NOT_CLOSED:'Document encore ouvert.',
     NO_APPLICABLE_RULE:'Aucune règle de conservation applicable.', RULES_AMBIGUOUS:'Plusieurs règles concurrentes : arbitrage nécessaire.',
     BASE_DATE_MISSING:'Date de départ manquante.', BASE_DATE_FUTURE:'Date de départ future.', EVENT_NOT_DECLARED:'Événement déclencheur à déclarer.',
@@ -41,17 +51,29 @@ export function ArchivalWorkflowPanel({elementId}:{elementId:string}) {
         <p><strong>{d.title}</strong></p>
         <Notice tone={d.archived?'info':'warning'}>{d.archived?'Document archivé définitivement.':'Archivage définitif non terminé. Le versement reçu et le traitement terminé restent acquis ; les contrôles ci-dessous complètent ce parcours.'}</Notice>
         {d.physicalLinks.map(a=><div key={a.id} className="panel"><strong>Cote papier : {a.cote}</strong><p>{a.path.join(' › ')}</p><button className="btn small secondary" onClick={()=>navigate('/app/archives-physiques?archive='+a.id)}>Retrouver l’original physique</button></div>)}
-        <ol aria-label="Étapes de l’archivage" style={{paddingLeft:24}}>{d.steps.map(step=><li key={step.code} style={{padding:'12px 0',borderBottom:'1px solid var(--border, #d6dee5)'}}>
-            <strong>{step.label}</strong> — <span>{labels[step.status]}</span>
-            <p>{step.detail}</p>
-            {step.blockers.length>0&&<ul>{step.blockers.map(b=><li key={b}>{blockers[b]??b}</li>)}</ul>}
-            {step.status!=='DONE'&&<><small>Permissions : {step.permissions.join(', ')}</small><div className="table-actions">
-                {d.agentsVisible?<button className="btn small secondary" aria-expanded={agents===step.code} onClick={()=>setAgents(agents===step.code?null:step.code)}>Agents habilités — {step.label}</button>:<small>La consultation des agents nécessite l’accès à l’annuaire de cette institution.</small>}
-                {step.code==='CONCORDANCE'&&<button className="btn small primary" aria-expanded={control} onClick={()=>setControl(v=>!v)}>{control?'Masquer le contrôle':'Effectuer le contrôle papier/numérique'}</button>}
-                {step.code==='CLOSE'&&<button className="btn small secondary" onClick={()=>navigate('/app/documents/'+d.documentId)}>Ouvrir la notice</button>}
-                {['SCHEDULE','PROPOSE','VALIDATE','ARCHIVE'].includes(step.code)&&<button className="btn small secondary" onClick={()=>navigate('/app/sort-final')}>Ouvrir {step.code==='SCHEDULE'?'la conservation':'le sort final'}</button>}
-            </div></>}
-            {agents===step.code&&<Agents key={step.code} api={api} elementId={elementId} step={step}/>}
+        <ol className="arch-steps" aria-label="Étapes de l’archivage">{d.steps.map((step,index)=>
+            <li key={step.code} className={'arch-step '+step.status.toLowerCase()}>
+            <i aria-hidden="true">{step.status==='DONE'?<Icon name="check" size={14}/>:index+1}</i>
+            <div>
+                <p className="arch-head"><strong>{step.label}</strong><span>{labels[step.status]}</span></p>
+                <p>{step.detail}</p>
+                {step.blockers.length>0&&<ul>{step.blockers.map(b=><li key={b}>{blockers[b]??b}</li>)}</ul>}
+                {step.status!=='DONE'&&<>
+                    <small>Habilitations nécessaires : {step.permissions.map(code=>PERMISSION_WORDS[code]??code).join(', ')}</small>
+                    <div className="table-actions">
+                        {step.code==='CONCORDANCE'&&<button className="btn small primary" aria-expanded={control} onClick={()=>setControl(v=>!v)}>
+                            {control?'Masquer le contrôle':'Effectuer le contrôle papier/numérique'}</button>}
+                        {step.code==='CLOSE'&&<button className="btn small secondary"
+                            onClick={()=>navigate('/app/documents/'+d.documentId)}>Ouvrir la notice</button>}
+                        {['SCHEDULE','PROPOSE','VALIDATE','ARCHIVE'].includes(step.code)&&
+                            <button className="btn small secondary" onClick={()=>navigate('/app/sort-final')}>
+                                Ouvrir {step.code==='SCHEDULE'?'la conservation':'le sort final'}</button>}
+                        {d.agentsVisible?<button className="text-link" aria-expanded={agents===step.code}
+                            onClick={()=>setAgents(agents===step.code?null:step.code)}>Agents habilités — {step.label}</button>
+                            :<small>La consultation des agents nécessite l’accès à l’annuaire de cette institution.</small>}
+                    </div></>}
+                {agents===step.code&&<Agents key={step.code} api={api} elementId={elementId} step={step}/>}
+            </div>
         </li>)}</ol>
         <p className="page-note">Le constat physique doit être effectué sur place. L’OCR ne remplace pas la comparaison avec l’original. Toute modification de la cote, du rangement ou du document peut imposer un nouveau contrôle.</p>
         {control&&<ArchivalConcordancePanel documentId={d.documentId} onChanged={q.refresh}/>}

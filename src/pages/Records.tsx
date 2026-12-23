@@ -19,6 +19,8 @@ import { RecordForm } from './RecordForm';
 import { AddDocumentDialog } from '../ui/AddDocumentDialog';
 import { RecordHistory } from '../ui/RecordHistory';
 import { DocumentAccess } from '../ui/DocumentAccess';
+import { LockedDocumentPage } from '../ui/RestrictedDocument';
+import { ApiError } from '../core/http';
 import { WorkflowPanel } from '../ui/DocumentWorkflow';
 import { can } from '../core/policy';
 import type { RecordCatalog, RecordDocument, Dossier, Page } from '../core/types';
@@ -97,7 +99,12 @@ export function RecordDetailPage({ kind, id }: {kind: RecordCatalog; id: string;
     // un fichier ajouté ou validé depuis l'en-tête : l'onglet affiché se relit
     const [revision,setRevision] = useState(0);
     if (q.loading) return <Busy />;
-    if (q.error) return <ErrorNotice error={q.error} onRetry={q.refresh}/>;
+    if (q.error) {
+        const failure = <ErrorNotice error={q.error} onRetry={q.refresh}/>;
+        // « introuvable » peut cacher une restriction d'accès : la dire, et permettre de la lever
+        return kind === 'documents' && q.error instanceof ApiError && q.error.status === 404
+            ? <LockedDocumentPage documentId={id} fallback={failure} onLifted={q.refresh}/> : failure;
+    }
     const e=q.data!;
     const isDocument=kind==='documents';
     // après un versement, l'institution d'archives agit sur le document et le service versant le consulte

@@ -14,6 +14,9 @@ import { uuid } from '../core/validation';
 import { LotsPanel, PagesSection } from '../ui/Scanning';
 import { TreatmentClassificationPanel } from '../ui/TreatmentClassification';
 import { ElementWorkflowPanel } from '../ui/ElementWorkflow';
+import { Fold } from '../ui/Fold';
+import { LockedDocumentNotice, useDocumentGate } from '../ui/RestrictedDocument';
+import '../ui/ElementSheet.css';
 import { OcrJobsPanel } from '../ui/OcrJobsPanel';
 import { FileAssetsPanel } from '../ui/FileAssetsPanel';
 import { AccessPdfPanel } from '../ui/AccessPdfPanel';
@@ -258,24 +261,43 @@ function ElementDetailDialog({ element, canManage, onClose, onChanged }: {
         contributionsQ.refresh();
     };
     const lotsQ = useResource<ScanLot[]>(s => digitization!.lotsByProject(element.projetNumerisationId, s), 'element-detail-lots:' + element.projetNumerisationId + ':' + epoch);
+    const { gate, refresh: refreshGate } = useDocumentGate(element.documentId);
+    const locked = gate.state === 'restricted' || gate.state === 'refused';
+    // La rubrique de l'étape en cours s'ouvre d'elle-même ; les autres restent repliées.
+    const stage = element.statut === 'SUSPENDU' ? element.etapeSuspension ?? element.statut : element.statut;
+    const openAt = (...stages: string[]) => stages.includes(stage) || undefined;
+    const count = (list: unknown[] | undefined, one: (n: number) => string, many: (n: number) => string) =>
+        list === undefined ? undefined : list.length === 0 ? 'aucun' : list.length === 1 ? one(1) : many(list.length);
     return <Modal title="Élément de numérisation" subtitle={element.descriptionSource ?? undefined} onClose={onClose} wide>
-        <div className="form-grid">
-            <ElementWorkflowPanel key={filesRevision} element={element} onChanged={onChanged}/>
-            <TreatmentClassificationPanel key={element.documentId} documentId={element.documentId} onChanged={filesChanged}/>
-            {canManage && isWorkingStage(element.statut) && <div className="table-actions"><button className="btn small secondary" onClick={() => setLinkingFile(true)}>Rattacher un fichier</button></div>}
-            <PagesSection element={element} lots={lotsQ.data ?? []} canManage={canManage || canWith(me, 'DIGITIZATION_SCAN', projectScope) || canWith(me, 'DIGITIZATION_QC', projectScope)} onChanged={filesChanged}/>
-            <div>
-                <div className="section-heading"><h4>Contrôles qualité</h4>{canWith(me, 'DIGITIZATION_QC', projectScope) && element.statut === 'CONTROLE_QUALITE' && <button className="btn small secondary" onClick={() => setCreatingQc(true)}>Ajouter un contrôle</button>}</div>
+        <div className="element-sheet">
+            <ElementWorkflowPanel key={filesRevision} element={element} onChanged={onChanged} documentLocked={locked}/>
+            {locked && <LockedDocumentNotice gate={gate} canLift={can(me, 'RIGHTS_RESTRICTION_MANAGE', projectScope)}
+                onLifted={() => { refreshGate(); filesChanged(); }}/>}
+            {!locked && gate.state !== 'checking' && <Fold title="Classement et description" open={openAt('METADONNEES', 'VALIDATION')}>
+                <TreatmentClassificationPanel key={element.documentId} documentId={element.documentId} onChanged={filesChanged}/>
+            </Fold>}
+            <Fold title="Pages et fichiers" open={openAt('RECEPTION', 'NUMERISATION', 'CONTROLE_QUALITE')}>
+                {canManage && isWorkingStage(element.statut) && <div className="table-actions">
+                    <button className="btn small secondary" onClick={() => setLinkingFile(true)}>Rattacher un fichier</button></div>}
+                <PagesSection element={element} lots={lotsQ.data ?? []} canManage={canManage || canWith(me, 'DIGITIZATION_SCAN', projectScope) || canWith(me, 'DIGITIZATION_QC', projectScope)} onChanged={filesChanged}/>
+                <FileAssetsPanel key={'assets-' + filesRevision} element={element}/>
+                <AccessPdfPanel key={'access-' + filesRevision} element={element}/>
+            </Fold>
+            <Fold title="Reconnaissance de texte (OCR)" open={openAt('OCR_INDEXATION')}>
+                <OcrJobsPanel key={'jobs-' + filesRevision} element={element}/>
+                <OcrSection elementId={element.id} canManage={canWith(me, 'DIGITIZATION_OCR', projectScope)} onChanged={filesChanged}/>
+            </Fold>
+            <Fold title="Contrôles qualité" open={openAt('CONTROLE_QUALITE')}
+                hint={count(qcQ.data, n => `${n} contrôle`, n => `${n} contrôles`)}>
+                {canWith(me, 'DIGITIZATION_QC', projectScope) && element.statut === 'CONTROLE_QUALITE' && <div className="table-actions">
+                    <button className="btn small secondary" onClick={() => setCreatingQc(true)}>Ajouter un contrôle</button></div>}
                 {qcQ.loading ? <Busy /> : qcQ.error ? <ErrorNotice error={qcQ.error} onRetry={qcQ.refresh}/> : qcQ.data?.length ? <div className="table-scroll"><table><thead><tr><th>Date</th><th>DPI</th><th>Conforme</th><th>Décision</th></tr></thead><tbody>{qcQ.data.map(c => <tr key={c.id}><td>{formatDate(c.dateControle)}<ResourceDetailsButton resource="qualityControl" id={c.id} /></td><td>{c.dpi ?? '—'}</td><td>{c.conforme ? 'Oui' : 'Non'}</td><td>{display(c.decision)}</td></tr>)}</tbody></table></div> : <Empty title="Aucun contrôle qualité"/>}
-            </div>
-            <OcrJobsPanel key={filesRevision} element={element}/>
-            <FileAssetsPanel key={filesRevision} element={element}/>
-            <AccessPdfPanel key={filesRevision} element={element}/>
-            <OcrSection elementId={element.id} canManage={canWith(me, 'DIGITIZATION_OCR', projectScope)} onChanged={filesChanged}/>
-            <div>
-                <div className="section-heading"><h4>Contributions</h4>{canManage && <button className="btn small secondary" onClick={() => setCreatingContribution(true)}>Ajouter une contribution</button>}</div>
+            </Fold>
+            <Fold title="Contributions" hint={count(contributionsQ.data, n => `${n} contribution`, n => `${n} contributions`)}>
+                {canManage && <div className="table-actions">
+                    <button className="btn small secondary" onClick={() => setCreatingContribution(true)}>Ajouter une contribution</button></div>}
                 {contributionsQ.loading ? <Busy /> : contributionsQ.error ? <ErrorNotice error={contributionsQ.error} onRetry={contributionsQ.refresh}/> : contributionsQ.data?.length ? <div className="table-scroll"><table><thead><tr><th>Type</th><th>Statut</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{contributionsQ.data.map(c => <tr key={c.id}><td>{c.typeContribution}<ResourceDetailsButton resource="contribution" id={c.id} /></td><td><Badge value={c.statut}/></td><td>{canManage && c.statut === 'SOUMISE' && <div className="table-actions"><button className="btn small secondary" onClick={() => moderate(c, true)}>Approuver</button><button className="btn small danger-outline" onClick={() => moderate(c, false)}>Rejeter</button></div>}</td></tr>)}</tbody></table></div> : <Empty title="Aucune contribution"/>}
-            </div>
+            </Fold>
         </div>
         <footer className="modal-footer"><button type="button" className="btn secondary" onClick={onClose}>Fermer</button></footer>
         {linkingFile && <LinkFileDialog element={element} onClose={() => setLinkingFile(false)} onLinked={filesChanged}/>}

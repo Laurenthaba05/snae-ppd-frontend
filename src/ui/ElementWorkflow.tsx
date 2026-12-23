@@ -4,6 +4,7 @@ import { Badge, Busy, ErrorNotice, Field, Modal, Notice, formatDate, useResource
 import { Icon } from './icons';
 import { QualityPanel } from './QualityPanel';
 import { ArchivalWorkflowPanel } from './ArchivalWorkflow';
+import { Fold } from './Fold';
 import { SEAL_NOTICE, STAGES, canAdvance, classificationContextText, isTerminalStage, sealingContextText, sealingSummary, shortHash, sinceText, splitOptions, stageIndex, stageName, transitionLabel } from '../core/workflow';
 import type { DigitizationElement, ElementTransition, ElementWorkflow, ScanPage, TransitionOption, WorkflowBlocker } from '../core/types';
 
@@ -85,7 +86,12 @@ function History({ elementId, stamp }: { elementId: string; stamp: string }) {
 }
 
 /** Étape de traitement d'un élément : où il en est, ce qui bloque le passage suivant, et les passages offerts (avancer, renvoyer, suspendre). */
-export function ElementWorkflowPanel({ element: initialElement, onChanged }: { element: DigitizationElement; onChanged: () => void }) {
+export function ElementWorkflowPanel({ element: initialElement, onChanged, documentLocked = false }: {
+    element: DigitizationElement;
+    onChanged: () => void;
+    /** Le document ne s'ouvre pas : le parcours d'archivage, qui le lit, n'a rien à montrer. */
+    documentLocked?: boolean;
+}) {
     const { me, digitization, epoch } = useSession();
     const stamp = [initialElement.id, initialElement.statut, initialElement.versionLock].join(':');
     const q = useResource<ElementWorkflow>(s => digitization!.elementWorkflow(initialElement.id, s), 'element-workflow:' + stamp + ':' + epoch);
@@ -106,7 +112,7 @@ export function ElementWorkflowPanel({ element: initialElement, onChanged }: { e
     const refresh = () => { q.refresh(); onChanged(); };
     const toScanning = element.statut === 'CONTROLE_QUALITE' ? split.renvois.find(o => o.vers === 'NUMERISATION' && o.peutAgir) : undefined;
     const sendBack = toScanning ? (pages: number[]) => { setPreselected(pages); setChosen(toScanning); } : undefined;
-    return <section className="wf" aria-label="Étape de traitement">
+    return <><section className="wf" aria-label="Étape de traitement">
         <div className="wf-head"><h4>Parcours de traitement</h4><span className="wf-state"><Badge value={element.statut} label={stageName(element.statut)} />{q.data?.depuis && !terminal ? <small>{sinceText(q.data.depuis)}</small> : null}</span></div>
         <Stepper element={element} />
         {element.statut === 'SUSPENDU' && <Notice tone="warning">Élément suspendu : il reprendra à l’étape « {element.etapeSuspension ? stageName(element.etapeSuspension).toLowerCase() : '—'} ».</Notice>}
@@ -127,10 +133,14 @@ export function ElementWorkflowPanel({ element: initialElement, onChanged }: { e
             </div>
             {!canAdvance(me) && <small className="wf-note">Vous consultez cet élément : faire avancer une étape demande l’habilitation correspondante.</small>}
         </>}
-        {q.data?.archivingAvailable && <ArchivalWorkflowPanel elementId={element.id} />}
         <button type="button" className="text-link wf-history-toggle" aria-expanded={showHistory} onClick={() => setShowHistory(v => !v)}>{showHistory ? 'Masquer le journal des étapes' : 'Journal des étapes'}</button>
         {(element.statut === 'NUMERISATION' || element.statut === 'CONTROLE_QUALITE') && <QualityPanel element={element} onSendBack={sendBack} />}
         {showHistory && <History elementId={element.id} stamp={stamp} />}
-        {chosen && <TransitionDialog element={element} option={chosen} initialRescan={preselected} onClose={() => { setChosen(null); setPreselected([]); }} onDone={refresh} />}
-    </section>;
+        {chosen && <TransitionDialog element={element} option={chosen} initialRescan={preselected}
+            onClose={() => { setChosen(null); setPreselected([]); }} onDone={refresh} />}
+    </section>
+        {q.data?.archivingAvailable && !documentLocked && <Fold title="Du traitement à l’archivage définitif" open={element.statut === 'TERMINE' || undefined}>
+            <ArchivalWorkflowPanel elementId={element.id} />
+        </Fold>}
+    </>;
 }

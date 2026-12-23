@@ -1,0 +1,17 @@
+/* Étapes de l'archivage : un numéro, un état lisible, ce qui manque, puis le geste */
+.arch-steps{display:grid;margin:0;padding:0 16px;list-style:none}
+.arch-step{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.arch-step:first-child{border-top:0}
+.arch-step>i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#eef2f5;color:#5d7176;font-style:normal;font-size:13px;font-weight:700}
+.arch-step.done>i{background:#1f7a55;color:#fff}
+.arch-step.blocked>i{background:#fdf1cd;color:#8a6213}
+.arch-step>div{display:grid;gap:7px;min-width:0}
+.arch-step p{margin:0;font-size:14px}
+.arch-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.arch-head strong{font-size:14.5px}
+.arch-head span{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:#eef2f5;color:#4d6166}
+.arch-step.done .arch-head span{background:#e5f3ea;color:#1f6a48}
+.arch-step.blocked .arch-head span{background:#fdf1cd;color:#8a6213}
+.arch-step ul{display:grid;gap:3px;margin:0;padding-left:18px;font-size:13.5px;color:#8a5a00}
+.arch-step small{color:#65746f}
+.arch-step .table-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:8px 14px}

@@ -1,0 +1,10 @@
+/* Document fermé : une seule explication, à la couleur d'une chose à faire (pas d'une panne) */
+.locked-doc{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border:1px solid #ecd9a8;border-radius:11px;background:#fdf7e6}
+.locked-doc>svg{flex:none;margin-top:2px;color:#8a5a00}
+.locked-doc>div{min-width:0;display:grid;gap:8px}
+.locked-doc h3{margin:0;font-size:15.5px;color:#5f4100}
+.locked-doc p{margin:0;font-size:14px;line-height:1.5;color:#5a4a1f}
+.locked-doc ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.locked-doc li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;
+    padding:10px 12px;border:1px solid #ecd9a8;border-radius:8px;background:#fff;font-size:14px;overflow-wrap:anywhere}
+.locked-doc .locked-doc-next{font-size:13.5px;color:#7a6530}

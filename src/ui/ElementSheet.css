@@ -1,0 +1,13 @@
+/* Fenêtre d'un élément de numérisation : une seule colonne, le parcours d'abord, puis des rubriques repliables */
+.element-sheet{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:20px 0 16px}
+.element-sheet>*{min-width:0;margin-bottom:0;overflow-wrap:anywhere}
+.element-sheet>.fold>.fold-body{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:14px 4px 6px}
+.element-sheet>.fold>.fold-body>*{min-width:0;margin:0}
+.element-sheet .fold-body .panel{margin:0}
+/* le repli porte déjà le titre du classement et du parcours d'archivage */
+.element-sheet [aria-label="Classement et description du document"]>h3,
+.element-sheet [aria-label="Parcours d’archivage"]>.section-heading>h3{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.element-sheet [aria-label="Parcours d’archivage"]>.section-heading{justify-content:flex-end}
+.element-sheet .empty{display:block;min-height:0;max-width:none;margin:0;padding:10px 4px;text-align:left}
+.element-sheet .empty .empty-icon,.element-sheet .empty p{display:none}
+.element-sheet .empty h2{margin:0;font-size:13.5px;font-weight:400;color:#65746f}

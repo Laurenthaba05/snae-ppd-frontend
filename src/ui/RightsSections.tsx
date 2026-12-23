@@ -207,7 +207,7 @@ function OpenRestrictionDialog({ documentId, sources, onClose, onCreated }: Docu
     </Modal>;
 }
 
-function ReleaseRestrictionDialog({ restriction, onClose, onReleased }: {
+export function ReleaseRestrictionDialog({ restriction, onClose, onReleased }: {
     restriction: AccessRestriction;
     onClose: () => void;
     onReleased: () => void;
