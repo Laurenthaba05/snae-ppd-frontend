@@ -1,6 +1,7 @@
 import React from 'react';
 import { formatDay } from '../core/format';
 import type { RecordDocument } from '../core/types';
+import { DocumentFunctionRow } from './DocumentFunctions';
 import { EntityName } from './names';
 import { ClassificationName, DocumentTypeName, DossierLink } from './RecordInfo';
 
@@ -18,6 +19,7 @@ export function DocumentEssentials({ document: d }: { document: RecordDocument }
     if (d.departmentId) rows.push(['Département', <EntityName kind="departments" id={d.departmentId} />]);
     return <section className="panel document-essentials" aria-label="L’essentiel">
         <div className="section-heading"><h3>L’essentiel</h3></div>
-        <dl>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        <dl>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+            <DocumentFunctionRow document={d} /></dl>
     </section>;
 }

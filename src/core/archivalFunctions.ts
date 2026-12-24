@@ -131,3 +131,35 @@ export function functionLinkProblems(input:FunctionLinkInput):string[] {
     if((input.description?.length??0)>10000)problems.push('Le commentaire dépasse 10 000 caractères.');
     return problems;
 }
+
+export type DescriptionLevel = 'FONDS' | 'SOUS_FONDS' | 'SERIE' | 'SOUS_SERIE' | 'DOSSIER' | 'PIECE';
+/** La description par laquelle une fonction couvre un document, dite en toutes lettres. */
+export const VIA_TEXT: Record<DescriptionLevel, (title: string) => string> = {
+    FONDS: title => `d’après le fonds « ${title} »`,
+    SOUS_FONDS: title => `d’après le sous-fonds « ${title} »`,
+    SERIE: title => `d’après la série « ${title} »`,
+    SOUS_SERIE: title => `d’après la sous-série « ${title} »`,
+    DOSSIER: title => `d’après le dossier « ${title} »`,
+    PIECE: title => `d’après la pièce « ${title} »`
+};
+export interface DocumentFunction {
+    id: string; code: string; name: string; kind: FunctionKind; path: string[]; status: FunctionStatus; nature: FunctionLinkNature;
+    viaCode: string; viaTitle: string; viaLevel: DescriptionLevel;
+}
+export interface FunctionDocument {
+    id: string; reference: string; title: string; businessStatus: string; viaCode: string; viaTitle: string; viaLevel: DescriptionLevel;
+}
+export interface FunctionDocumentPage { items: FunctionDocument[]; page: number; size: number; hasMore: boolean }
+
+/** Le nom d'une fonction précédé de ceux de ses mères : « Gestion du personnel › Recrutement ». */
+export function functionPath(row: FunctionView, all: readonly FunctionView[]): string {
+    const names = [row.input.name];
+    let parent = row.input.parentId;
+    for (let step = 0; parent && step < 20; step++) {
+        const above = all.find(f => f.id === parent);
+        if (!above) break;
+        names.unshift(above.input.name);
+        parent = above.input.parentId;
+    }
+    return names.join(' › ');
+}

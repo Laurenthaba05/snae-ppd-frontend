@@ -1,0 +1,16 @@
+1	No document for this function
+2	No function in this institution
+3	Choose a function
+4	based on the item “{1}”
+5	based on the series “{1}”
+6	based on the sub-series “{1}”
+7	based on the file “{1}”
+8	based on the fonds “{1}”
+9	based on the sub-fonds “{1}”
+10	The mission the documents belong to; its sub-functions are included.
+11	Functions are created in “Fonds and producers”, under the “Functions” tab.
+12	By function
+13	Attached
+14	Link the function to a fonds, a file or an item in “Fonds and producers”.
+15	Select an institution in the workspace filter to search by function.
+16	View the documents

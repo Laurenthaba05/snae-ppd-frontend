@@ -4,6 +4,7 @@ import { uuid } from '../core/validation';
 import type { RelationInput, RelationView } from '../core/authorityRelations';
 import type { InstitutionFicheInput, InstitutionFicheView } from '../core/institutionFiche';
 import type { FunctionDetailView, FunctionInput, FunctionLinkInput, FunctionLinkView, FunctionView, FunctionLinkHistoryPage } from '../core/archivalFunctions';
+import type { DocumentFunction, FunctionDocumentPage } from '../core/archivalFunctions';
 export const archiveLevels = ['FONDS', 'SOUS_FONDS', 'SERIE', 'SOUS_SERIE', 'DOSSIER', 'PIECE'] as const;
 export type ArchiveLevel = typeof archiveLevels[number];
 export type ArchiveKind = 'descriptions' | 'authorities';
@@ -75,6 +76,12 @@ export class ArchivesApi {
     // ---- description des fonctions (ISDF)
     functions(institution: string, signal?: AbortSignal): Promise<FunctionView[]> { return this.transport.request(`/archives/functions?institutionId=${uuid(institution)}`, { signal }); }
     functionDetail(id: string, signal?: AbortSignal): Promise<FunctionDetailView> { return this.transport.request(`/archives/functions/${uuid(id)}`, { signal }); }
+    documentFunctions(documentId: string, signal?: AbortSignal): Promise<DocumentFunction[]> {
+        return this.transport.request(`/archives/documents/${uuid(documentId)}/functions`, { signal });
+    }
+    functionDocuments(functionId: string, page: number, signal?: AbortSignal): Promise<FunctionDocumentPage> {
+        return this.transport.request(`/archives/functions/${uuid(functionId)}/documents?page=${page}&size=20`, { signal });
+    }
     saveFunction(id: string | undefined, input: FunctionInput, key: string, signal?: AbortSignal): Promise<FunctionView> {
         return this.transport.request(`/archives/functions${id ? '/' + uuid(id) : ''}`, { method: id ? 'PUT' : 'POST', body: input, idempotencyKey: key, signal });
     }

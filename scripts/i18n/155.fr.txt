@@ -1,0 +1,16 @@
+1	Aucun document pour cette fonction
+2	Aucune fonction dans cette institution
+3	Choisir une fonction
+4	d’après la pièce « {n} »
+5	d’après la série « {n} »
+6	d’après la sous-série « {n} »
+7	d’après le dossier « {n} »
+8	d’après le fonds « {n} »
+9	d’après le sous-fonds « {n} »
+10	La mission dont relèvent les documents ; ses sous-fonctions sont comprises.
+11	Les fonctions se créent dans « Fonds et producteurs », onglet « Fonctions ».
+12	Par fonction
+13	Rattaché
+14	Reliez la fonction à un fonds, un dossier ou une pièce dans « Fonds et producteurs ».
+15	Sélectionnez une institution dans le filtre de l’espace de travail pour chercher par fonction.
+16	Voir les documents

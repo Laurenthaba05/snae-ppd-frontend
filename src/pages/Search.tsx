@@ -1,4 +1,5 @@
 import { ContentSearchPanel } from '../ui/ContentSearchPanel';
+import { FunctionSearch } from '../ui/FunctionSearch';
 import { SearchElsewhere } from '../ui/SearchElsewhere';
 import { SearchFilters } from '../ui/SearchFilters';
 import { SearchOcrPreview } from '../ui/SearchOcrPreview';
@@ -63,9 +64,12 @@ export function SearchPage() {
     const [input, setInput] = useState(initialQuery);
     const [query, setQuery] = useState(initialQuery);
     // « Dans le texte des documents » est une recherche à part : les documents, mais cherchés page par page dans leur texte
-    const [mode, setMode] = useState<SearchTargetType | 'CONTENT'>('ALL');
+    // « Par fonction » est aussi à part : on choisit une mission, sans mots à taper (la fiche d’un document y mène directement)
+    const asked = new URLSearchParams(location.search);
+    const [mode, setMode] = useState<SearchTargetType | 'CONTENT' | 'FUNCTION'>(asked.get('fonction') ? 'FUNCTION' : 'ALL');
     const inContent = mode === 'CONTENT';
-    const type: SearchTargetType = inContent ? 'DOCUMENT' : mode;
+    const byFunction = mode === 'FUNCTION';
+    const type: SearchTargetType = mode === 'CONTENT' || mode === 'FUNCTION' ? 'DOCUMENT' : mode;
     // « Tolérer les erreurs de lecture » : une ou deux lettres d'écart, car la lecture automatique d'un scan se trompe
     const [tolerant, setTolerant] = useState(false);
     // « Résultats vérifiés seulement » : écarte le texte reconnu par le moteur et pas encore validé par une personne
@@ -83,6 +87,12 @@ export function SearchPage() {
     const canContent = canAnywhere(me, 'DIGITIZATION_READ');
     // les archives physiques ont leur propre droit de lecture ; elles n'ont ni mots-clés ni métadonnées
     const canArchives = canAnywhere(me, 'PHYSICALARCHIVES_READ');
+    // les fonctions appartiennent à la description des fonds : elles se lisent avec ce droit
+    const canFunctions = canAnywhere(me, 'ARCHIVAL_DESCRIPTION_READ');
+    // venu d’une fiche, on cherche dans l’institution de son document, tant que le filtre de l’espace de travail ne change pas
+    const [scopeOnArrival] = useState(scope.institutionId);
+    const moved = scope.institutionId !== scopeOnArrival;
+    const functionInstitution = moved ? scope.institutionId : asked.get('institution') ?? scope.institutionId;
     const keywordIds = keywords.map(k => k.id);
     const metadataTermIds = metadataTerms.map(k => k.id);
     // les métadonnées ont leur propre droit de lecture : le filtre par terme de métadonnée ne se propose qu'à qui peut les lire
@@ -97,11 +107,11 @@ export function SearchPage() {
             : Promise.resolve({ hits: [], page: 0, size: contentSize, hasMore: false }),
         JSON.stringify(['search-content', inContent, query, page, verifiedOnly, tolerant, applied, epoch]));
     const q = useResource(
-        signal => !inContent && query && !periodReversed(applied)
+        signal => !inContent && !byFunction && query && !periodReversed(applied)
             ? search!.search(query, type, page, size, signal, type === 'ARCHIVE_PHYSIQUE' ? [] : keywordIds,
                 type === 'ARCHIVE_PHYSIQUE' ? [] : metadataTermIds, verifiedOnly, refined ? applied : undefined)
             : Promise.resolve({ hits: [], page: 0, size, hasMore: false }),
-        JSON.stringify(['search', inContent, query, type, page, keywordIds, metadataTermIds, verifiedOnly, applied, epoch]));
+        JSON.stringify(['search', inContent, byFunction, query, type, page, keywordIds, metadataTermIds, verifiedOnly, applied, epoch]));
     const showWord = (hit: SearchHit) => setOcrPreview(
         { id: hit.id, title: hit.titre ?? 'Sans titre', query, unverified: hit.texteNonVerifie === true });
     // l'état ne bloque jamais la page : en cas d'échec de la sonde, la recherche elle-même dira ce qui ne va pas
@@ -140,11 +150,12 @@ export function SearchPage() {
         {Boolean(reindexError) && <ErrorNotice error={reindexError}/>}
         {current && <ReindexNotice run={current} busy={reindexing} onResume={() => reindex(true)}/>}
         {health.data && <SearchStatusNotice status={health.data}/>}
-        <div className="panel"><form onSubmit={submit} className="table-toolbar"><div className="input-icon search-box"><Icon name="search"/><input aria-label="Rechercher" placeholder="Titre, référence, contenu…" value={input} onChange={e => setInput(e.target.value)}/></div><div className="toolbar-right"><select aria-label="Type" value={mode} onChange={e => { setMode(e.target.value as SearchTargetType | 'CONTENT'); setPage(0); }}><option value="ALL">Tous types</option><option value="DOCUMENT">Documents</option><option value="DOSSIER">Dossiers</option>{canArchives && <option value="ARCHIVE_PHYSIQUE">Archives physiques</option>}{canContent && <option value="CONTENT">Dans le texte des documents</option>}</select>{inContent && <label className="check-field" title="Accepte une ou deux lettres d’écart : « Dialio » trouve « Diallo ». Les expressions entre guillemets restent exactes."><input type="checkbox" aria-label="Tolérer les erreurs de lecture" checked={tolerant} onChange={e => { setTolerant(e.target.checked); setPage(0); }}/> Tolérer les erreurs de lecture</label>}{type !== 'ARCHIVE_PHYSIQUE' && <label className="check-field" title="Écarte le texte reconnu par le moteur et pas encore validé par une personne."><input type="checkbox" aria-label="Résultats vérifiés seulement" checked={verifiedOnly} onChange={e => { setVerifiedOnly(e.target.checked); setPage(0); }}/> Résultats vérifiés seulement</label>}<button type="submit" className="btn primary small">Rechercher</button></div></form>
-        {type !== 'ARCHIVE_PHYSIQUE' && !inContent && <div className="panel-padding"><KeywordFilter institutionId={scope.institutionId ?? null} selected={keywords} onChange={next => { setKeywords(next); setPage(0); }} />{canFilterMetadata && <KeywordFilter kind="metadata" institutionId={scope.institutionId ?? null} selected={metadataTerms} onChange={next => { setMetadataTerms(next); setPage(0); }} />}{canArchives && type === 'ALL' && (keywords.length > 0 || metadataTerms.length > 0) && <p className="wf-note">Les archives physiques n’ont ni mots-clés ni métadonnées : elles ne figurent pas dans une recherche filtrée.</p>}</div>}
-        <SearchFilters criteria={criteria} type={type} institutionId={scope.institutionId ?? null}
-            onChange={next => { setCriteria(next); setPage(0); }}/>
-        {periodReversed(criteria) ? null : !query
+        <div className="panel"><form onSubmit={submit} className="table-toolbar">{!byFunction && <div className="input-icon search-box"><Icon name="search"/><input aria-label="Rechercher" placeholder="Titre, référence, contenu…" value={input} onChange={e => setInput(e.target.value)}/></div>}<div className="toolbar-right"><select aria-label="Type" value={mode} onChange={e => { setMode(e.target.value as SearchTargetType | 'CONTENT' | 'FUNCTION'); setPage(0); }}><option value="ALL">Tous types</option><option value="DOCUMENT">Documents</option><option value="DOSSIER">Dossiers</option>{canArchives && <option value="ARCHIVE_PHYSIQUE">Archives physiques</option>}{canContent && <option value="CONTENT">Dans le texte des documents</option>}{canFunctions && <option value="FUNCTION">Par fonction</option>}</select>{inContent && <label className="check-field" title="Accepte une ou deux lettres d’écart : « Dialio » trouve « Diallo ». Les expressions entre guillemets restent exactes."><input type="checkbox" aria-label="Tolérer les erreurs de lecture" checked={tolerant} onChange={e => { setTolerant(e.target.checked); setPage(0); }}/> Tolérer les erreurs de lecture</label>}{type !== 'ARCHIVE_PHYSIQUE' && !byFunction && <label className="check-field" title="Écarte le texte reconnu par le moteur et pas encore validé par une personne."><input type="checkbox" aria-label="Résultats vérifiés seulement" checked={verifiedOnly} onChange={e => { setVerifiedOnly(e.target.checked); setPage(0); }}/> Résultats vérifiés seulement</label>}{!byFunction && <button type="submit" className="btn primary small">Rechercher</button>}</div></form>
+        {type !== 'ARCHIVE_PHYSIQUE' && !inContent && !byFunction && <div className="panel-padding"><KeywordFilter institutionId={scope.institutionId ?? null} selected={keywords} onChange={next => { setKeywords(next); setPage(0); }} />{canFilterMetadata && <KeywordFilter kind="metadata" institutionId={scope.institutionId ?? null} selected={metadataTerms} onChange={next => { setMetadataTerms(next); setPage(0); }} />}{canArchives && type === 'ALL' && (keywords.length > 0 || metadataTerms.length > 0) && <p className="wf-note">Les archives physiques n’ont ni mots-clés ni métadonnées : elles ne figurent pas dans une recherche filtrée.</p>}</div>}
+        {!byFunction && <SearchFilters criteria={criteria} type={type} institutionId={scope.institutionId ?? null}
+            onChange={next => { setCriteria(next); setPage(0); }}/>}
+        {byFunction ? <FunctionSearch institution={functionInstitution ?? null} initial={asked.get('fonction')}/>
+            : periodReversed(criteria) ? null : !query
             ? inContent ? <Notice>
                 Tapez un nom ou une expression, entre guillemets pour la lire telle quelle, pour la retrouver dans le texte des
                 documents accessibles dans votre périmètre.</Notice>
@@ -155,7 +166,7 @@ export function SearchPage() {
             : q.error ? <div className="panel-padding"><ErrorNotice error={q.error} onRetry={q.refresh}/></div>
             : hits.length ? <SearchResults hits={hits} onShowWord={canPreviewOcr ? showWord : undefined}/>
             : <Empty title="Aucun résultat" description="Essayez d’autres mots-clés, ou vérifiez que l’index a été alimenté (réindexation)."/>}
-        {query && !paging.loading && !paging.error && <div className="pagination"><span>{paging.count} résultat{paging.count > 1 ? 's' : ''} sur cette page · page {page + 1}</span><div><button className="btn small secondary" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Précédente</button><button className="btn small secondary" disabled={!paging.hasMore} onClick={() => setPage(p => p + 1)}>Suivante</button></div></div>}
+        {query && !byFunction && !paging.loading && !paging.error && <div className="pagination"><span>{paging.count} résultat{paging.count > 1 ? 's' : ''} sur cette page · page {page + 1}</span><div><button className="btn small secondary" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Précédente</button><button className="btn small secondary" disabled={!paging.hasMore} onClick={() => setPage(p => p + 1)}>Suivante</button></div></div>}
         </div>
         {query && mode === 'ALL' && <SearchElsewhere query={query} institutionId={scope.institutionId ?? null}/>}
         {ocrPreview && !inContent && <SearchOcrPreview key={ocrPreview.id + ocrPreview.query} documentId={ocrPreview.id} title={ocrPreview.title} query={ocrPreview.query} unverified={ocrPreview.unverified} onClose={() => setOcrPreview(null)}/>}
